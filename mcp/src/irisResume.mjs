@@ -146,7 +146,7 @@ export function resumeCommand({ dir, sid, promptFile, claudeBin = '', model = ''
   const tail = logFile ? ` >> ${q(logFile)} 2>&1` : '';
   // A Terminal window can inherit CLAUDE_CODE_* variables from the app that started Terminal; with them Claude thinks it is a child session
   // and does not save the conversation. A window run drops them first.
-  const clean = logFile ? '' : `unset $(env | sed -n 's/^\\(CLAUDE_CODE_[A-Z0-9_]*\\)=.*/\\1/p') && `;
+  const clean = logFile ? '' : `{ unset $(env | sed -n 's/^\\(CLAUDE_CODE_[A-Z0-9_]*\\)=.*/\\1/p') 2>/dev/null || true; } && `;
   return `cd ${q(dir)} && ${clean}${withPath}${bin}${p} --resume ${q(sid)} "$(cat ${q(promptFile)})"${modelFlags(model, effort)}${permissionFlags(permissionMode, deny, allow)}${budget}${tail}`;
 }
 
