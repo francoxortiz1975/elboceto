@@ -4,11 +4,14 @@ import {
   Plus,
   Calendar,
   BookOpen,
-  Pin
+  Pin,
+  Inbox
 } from 'lucide-react';
 import { DocumentBoardView } from '../components/DocumentBoardView';
 import { MobileBoardView } from '../components/MobileBoardView';
 import { PlanView } from '../components/PlanView';
+import { InboxView } from '../components/InboxView';
+import { inboxOf } from '../lib/inbox';
 import { AuthButton } from '../components/AuthButton';
 import { SaveButton } from '../components/SaveButton';
 import { LoadButton } from '../components/LoadButton';
@@ -74,7 +77,7 @@ export function MobileAppLayout({
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span className="brand-title" style={{ fontSize: '1.05rem' }}>el boceto</span>
           <span className="font-mono" style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {activeView === 'notes' ? 'Notas' : activeView === 'planner' ? 'Plan' : 'Lienzo'}
+            {activeView === 'notes' ? 'Notas' : activeView === 'planner' ? 'Plan' : activeView === 'inbox' ? 'Inbox' : 'Lienzo'}
           </span>
         </div>
 
@@ -162,6 +165,8 @@ export function MobileAppLayout({
           />
         )}
 
+        {activeView === 'inbox' && <InboxView plan={areaPlan} onChange={setAreaPlan} />}
+
         {activeView === 'planner' && (
           <PlanView
             tab={planTab}
@@ -197,6 +202,14 @@ export function MobileAppLayout({
         >
           <Plus size={16} />
           <span className="font-mono">Lienzo</span>
+        </button>
+
+        <button
+          className={`btn-icon ${activeView === 'inbox' ? 'active' : ''}`}
+          onClick={() => setActiveView('inbox')}
+        >
+          <Inbox size={16} />
+          <span className="font-mono">Inbox{inboxOf(areaPlan).length ? ` ${inboxOf(areaPlan).length}` : ''}</span>
         </button>
 
         <button

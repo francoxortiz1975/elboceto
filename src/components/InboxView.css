@@ -1,0 +1,27 @@
+/* Inbox for phones: capture field on top, list below. Same paper/ink tokens as the rest of the app. */
+.ib-root { height: 100%; display: flex; flex-direction: column; background: var(--bg-book); color: var(--text-ink); font-family: var(--font-body); -webkit-tap-highlight-color: transparent; }
+:where(.ib-root) button, :where(.ib-root) input { font-family: inherit; color: inherit; }
+
+.ib-capture { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px; border-bottom: var(--border-hairline); background: var(--bg-book); }
+/* 16px: iOS zooms the page in on smaller text fields */
+.ib-input, .ib-edit { min-height: 48px; padding: 0 14px; font-size: 16px; border: var(--border-strong); border-radius: var(--radius-md); background: var(--bg-note); outline: none; }
+.ib-input:focus, .ib-edit:focus { border-color: var(--text-ink); box-shadow: inset 0 0 0 1px var(--text-ink); }
+.ib-add { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--radius-md); background: var(--text-ink); color: var(--bg-book); font: 600 0.85rem var(--font-body); cursor: pointer; }
+.ib-add:disabled { opacity: 0.3; cursor: default; }
+
+.ib-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; font: 600 0.66rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.ib-head b { min-width: 20px; padding: 1px 6px; border-radius: 999px; text-align: center; background: rgba(var(--ink-rgb), 0.12); color: var(--text-ink); }
+
+.ib-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; list-style: none; display: grid; align-content: start; gap: 6px; padding: 4px 10px 110px; margin: 0; }
+.ib-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: stretch; min-height: 56px; border-radius: var(--radius-md); background: var(--bg-note); box-shadow: 0 1px 2px rgba(var(--ink-rgb), 0.07); }
+.ib-text { display: grid; gap: 2px; align-content: center; text-align: left; padding: 8px 14px; border: 0; background: transparent; cursor: pointer; min-width: 0; }
+.ib-text span { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.ib-text small { font: 500 0.64rem var(--font-mono); letter-spacing: 0.04em; color: var(--text-muted); }
+.ib-text:active { background: var(--bg-active); border-radius: var(--radius-md); }
+.ib-edit { margin: 4px; }
+.ib-del { border: 0; background: transparent; font-size: 1.5rem; line-height: 1; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-md); }
+.ib-del:active { background: var(--bg-active); color: var(--text-ink); }
+
+.ib-empty { flex: 1; display: grid; align-content: start; justify-items: center; gap: 6px; padding: 48px 28px; text-align: center; }
+.ib-empty strong { font: 400 1.25rem var(--font-title); }
+.ib-empty span { font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; }
