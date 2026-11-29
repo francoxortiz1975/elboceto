@@ -5,7 +5,8 @@ import {
   Calendar,
   BookOpen,
   Pin,
-  Inbox
+  Inbox,
+  Wallet
 } from 'lucide-react';
 import { DocumentBoardView } from '../components/DocumentBoardView';
 import { MobileBoardView } from '../components/MobileBoardView';
@@ -218,6 +219,15 @@ export function MobileAppLayout({
         >
           <Calendar size={16} />
           <span className="font-mono">Plan</span>
+        </button>
+
+        <button
+          className="btn-icon"
+          onClick={() => { window.location.href = '/finanzas'; }}
+          title="Abre tus finanzas"
+        >
+          <Wallet size={16} />
+          <span className="font-mono">Finanzas</span>
         </button>
       </div>
     </div>
