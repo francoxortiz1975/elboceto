@@ -213,4 +213,18 @@ if (nowMin >= 5 && nowMin < 23 * 60) {
   db.plan.areas = db.plan.areas.filter((a) => a.id !== 'medilyft'); db.plan.items = db.plan.items.filter((i) => i.area !== 'medilyft');
   t = await call('list_dev_stacks', { area: 'Life' }); ok(/Recordatorios/.test(t) && /Plan:/.test(t) && /Probar con paciente real/.test(t), 'list_dev_stacks shows features with their pieces and comments');
 } else { console.log('skip  IRIS+ launcher checks (too close to midnight to test with the real clock)'); }
+// ── Inbox tools ──
+t = await call('list_inbox'); ok(/INBOX \(0\)/.test(t) && /\(vacío\)/.test(t) && /Life, Loginet/.test(t), 'list_inbox: empty, and lists the areas');
+t = await call('add_inbox', { text: '  Llamar   al dentista ' }); ok(/Anotado en el Inbox: \[[^\]]+\] Llamar al dentista/.test(t) && db.plan.inbox.length === 1, 'add_inbox saves a clean one-line note');
+t = await call('add_inbox', { text: '   ' }); ok(t.startsWith('ERROR') && db.plan.inbox.length === 1, 'add_inbox rejects an empty note');
+db.plan.inbox.push({ id: 'old1', text: 'Ordenar facturas', at: Date.now() - 9 * 864e5 });
+t = await call('list_inbox'); ok(/INBOX \(2, 1 viejas\)/.test(t) && /\[old1\] Ordenar facturas · hace 9 d · VIEJA/.test(t) && !/Llamar al dentista.*VIEJA/.test(t), 'list_inbox marks only the notes older than a week');
+t = await call('place_inbox', { id: 'nada', area: 'Life', day: 'today' }); ok(t.startsWith('ERROR') && /list_inbox/.test(t), 'place_inbox: unknown note');
+t = await call('place_inbox', { id: 'old1', area: 'nope', day: 'today' }); ok(t.startsWith('ERROR') && /Life/.test(t) && db.plan.inbox.length === 2, 'place_inbox: unknown area leaves the note in the inbox');
+t = await call('place_inbox', { id: 'old1', area: 'Life' }); ok(t.startsWith('ERROR') && /día concreto/.test(t), 'place_inbox needs a real day');
+t = await call('place_inbox', { id: 'old1', area: 'LIFE', day: iso(new Date(today.getTime() + 3 * 864e5)), band: 'pm' });
+{ const it = db.plan.items.at(-1); ok(/Ubicada/.test(t) && it.text === 'Ordenar facturas' && it.area === 'life' && it.at === 'pm' && !it.urgent && db.plan.inbox.length === 1 && db.plan.inbox[0].id !== 'old1', 'place_inbox: note becomes a block (area, day, band) and leaves the inbox'); }
+const rest = db.plan.inbox[0].id;
+t = await call('place_inbox', { id: rest, area: 'Loginet', day: 'today', time: '16:00', urgent: true });
+{ const it = db.plan.items.at(-1); ok(it.at === 960 && typeof it.dur === 'number' && it.urgent === true && db.plan.inbox.length === 0, 'place_inbox: exact time with duration, urgent flag'); }
 await client.close(); srv.close();

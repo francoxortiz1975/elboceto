@@ -14,6 +14,7 @@ import { ticketStatus } from '../../src/lib/devStacks';
 import { devStacks, isDev, DEV_ROLES, addDevSlot, addDevStack, editDevItem, moveDevStack, setDevTime, setDevLaunch, setDevBatch } from '../../src/lib/devStacks';
 import { findByRef, assignCode, addModification, codeOf, codeConfig, nextFeatureCode } from '../../src/lib/devCodes';
 import { loadAreas } from './irisAreas.mjs';
+import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -292,6 +293,52 @@ server.registerTool('add_item', {
     return { plan: { ...plan, items: [...plan.items, item] }, result: lineOf(plan, item) };
   });
   return text(`Añadido:\n${out}`);
+}));
+
+// ── Inbox: one-line notes with no day, hour or area yet (captured on the phone). IRIS lists them and places them. ──
+const inboxLine = (n, now) => `[${n.id}] ${n.text} · ${ago(n.at, now)}${now - n.at >= STALE_DAYS * 86400000 ? ' · VIEJA (+' + STALE_DAYS + ' d sin clasificar: probablemente no es urgente)' : ''}`;
+
+server.registerTool('list_inbox', {
+  description: 'El Inbox de El Boceto: notas e ideas de una línea que el usuario anotó sin día, hora ni área. Cada nota trae su id. Las marcadas VIEJA llevan más de 7 días sin clasificar (probablemente no urgentes): son las que hay que ubicar tú. Para ubicar una usa place_inbox.',
+  inputSchema: {}
+}, safe(async () => {
+  const { plan } = await readPlan(cfg);
+  const now = Date.now();
+  const all = inboxOf(plan).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const old = staleNotes(plan, now).length;
+  return text(`INBOX (${all.length}${old ? `, ${old} viejas` : ''})\n${all.map((n) => inboxLine(n, now)).join('\n') || '(vacío)'}\n\nÁreas: ${plan.areas.map((a) => a.name).join(', ')}.`);
+}));
+
+server.registerTool('add_inbox', {
+  description: 'Anota algo en el Inbox sin decidir cuándo ni en qué área (para ideas o tareas que el usuario te dicta de pasada). Si ya sabes día y área, usa add_item.',
+  inputSchema: { text: z.string().min(1).describe('La nota, en una línea') }
+}, safe(async ({ text: t }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const next = addInbox(plan, t);
+    if (next === plan) throw new Error('La nota está vacía.');
+    return { plan: next, result: inboxOf(next).at(-1) };
+  });
+  return text(`Anotado en el Inbox: [${out.id}] ${out.text}`);
+}));
+
+server.registerTool('place_inbox', {
+  description: 'Saca una nota del Inbox y la convierte en un bloque normal del plan: elige el área y el día (y opcionalmente hora o franja). Úsala para las notas VIEJAS de list_inbox: elige el área entendiendo el texto y un día con hueco de la semana siguiente (revisa get_range antes). Con urgent=true queda arriba de todo el día. Dile al usuario qué ubicaste y dónde.',
+  inputSchema: { id: z.string().describe('Id de la nota (list_inbox)'), area: z.string(), ...timing, urgent: z.boolean().optional().describe('Marca el bloque como urgente (arriba del todo en su día)') }
+}, safe(async (a) => {
+  const day = resolveDay(a.day);
+  if (!day || day === 'later') throw new Error('place_inbox necesita un día concreto (AAAA-MM-DD, today o tomorrow). Si no hay día todavía, deja la nota en el Inbox.');
+  const out = await mutatePlan(cfg, (plan) => {
+    const note = inboxOf(plan).find((n) => n.id === a.id);
+    if (!note) throw new Error(`No hay ninguna nota en el Inbox con id ${a.id}. Usa list_inbox.`);
+    const area = areaOf(plan, a.area);
+    if (!area) throw new Error(noArea(plan, a.area));
+    const at = atFrom(a);
+    const dur = typeof at === 'number' ? (a.duration_minutes || kindDur(getScheduler(plan), area.id, 'task') || 60) : undefined;
+    const r = placeInbox(plan, a.id, area.id, day, { urgent: !!a.urgent, at, dur });
+    const item = r.plan.items.find((i) => i.id === r.itemId);
+    return { plan: r.plan, result: lineOf(r.plan, item) };
+  });
+  return text(`Ubicada:\n${out}`);
 }));
 
 server.registerTool('move_item', {

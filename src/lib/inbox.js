@@ -54,10 +54,10 @@ export function weekDay(plan, todayIso) {
 export const dayFor = (plan, when, todayIso) => (when === 'tomorrow' ? addDays(todayIso, 1) : when === 'week' ? weekDay(plan, todayIso) : todayIso);
 
 // Moves the note out of the inbox into plan.items as an untimed block of `areaId` on `day`. Returns { plan, itemId }, or the same plan when the note or the area is gone.
-export function placeInbox(plan, noteId, areaId, day, { urgent = false, newId = uid() } = {}) {
+export function placeInbox(plan, noteId, areaId, day, { urgent = false, newId = uid(), at = 'any', dur } = {}) {
   const note = inboxOf(plan).find((n) => n.id === noteId);
   if (!note || !(plan.areas || []).some((a) => a.id === areaId)) return { plan, itemId: null };
-  const item = { id: newId, area: areaId, text: note.text, done: false, day, at: 'any', ...(urgent ? { urgent: true } : {}) };
+  const item = { id: newId, area: areaId, text: note.text, done: false, day, at, ...(typeof at === 'number' && dur ? { dur } : {}), ...(urgent ? { urgent: true } : {}) };
   return { plan: { ...removeInbox(plan, noteId), hidden: (plan.hidden || []).filter((h) => h !== areaId), items: [...plan.items, item] }, itemId: newId };
 }
 
