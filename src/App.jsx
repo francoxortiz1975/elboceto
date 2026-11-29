@@ -15,6 +15,7 @@ import { loadAreaPlan, saveAreaPlan, importSchedule, isoOf } from './lib/areaPla
 import { TicketsPage } from './components/TicketsPage';
 import { FinanzasPage } from './components/FinanzasPage';
 import { SchoolPage } from './components/SchoolPage';
+import { MedilyftPage, SumayPage } from './components/AreaPanels';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
@@ -982,6 +983,9 @@ function parseTextToBlocks(rawText) {
   };
 
 
+  // /medilyft and /sumay: the two work areas at a glance (tickets; social media pieces)
+  if (window.location.pathname === '/medilyft') return <MedilyftPage plan={areaPlan} onChange={setAreaPlan} />;
+  if (window.location.pathname === '/sumay') return <SumayPage plan={areaPlan} onChange={setAreaPlan} />;
   // /school: courses, grades and what each one still needs
   if (window.location.pathname === '/school' || window.location.pathname.startsWith('/school/')) return <SchoolPage plan={areaPlan} onChange={setAreaPlan} />;
   // /finanzas: personal finances (same plan, same account)

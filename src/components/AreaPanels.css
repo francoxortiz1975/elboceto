@@ -1,0 +1,4 @@
+.ap-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+.ap-stats .nx-stat b { font-size: 1.25rem; }
+.ir-pill.warn { color: var(--amber); border-color: rgba(242,184,75,.45); }
+a.nx-btn { text-decoration: none; }

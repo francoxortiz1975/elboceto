@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, ChevronRight, Wallet, GraduationCap } from 'lucide-react';
+import { Palette, ChevronRight, Wallet, GraduationCap, Ticket, Clapperboard } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './AreasView.css';
@@ -9,6 +9,7 @@ import { AREA_COLORS, isoOf, durOf, fmtMin } from '../lib/areaPlan';
 import { hexRgb } from '../ui/widgetColors';
 import { hasFinance, totals, monthKey } from '../lib/finance';
 import { hasSchool, overall, upcoming, daysText } from '../lib/school';
+import { medilyftArea, sumayArea, ticketsOverview, contentOverview } from '../lib/panels';
 
 // The default widget color of an area follows the hue of the color it already has in the plan; the user can change it per widget.
 export function keyForHex(hex) {
@@ -46,6 +47,9 @@ export function AreasView({ plan, onChange, onOpenArea }) {
     return { has: hasFinance(plan), left: t.left, income: t.income };
   }, [plan]);
   const sch = useMemo(() => ({ has: hasSchool(plan), ...overall(plan), next: upcoming(plan, today)[0] || null }), [plan, today]);
+  const mlArea = medilyftArea(plan); const smArea = sumayArea(plan);
+  const ml = useMemo(() => (mlArea ? ticketsOverview(plan, mlArea.id) : null), [plan, mlArea]);
+  const sm = useMemo(() => (smArea ? contentOverview(plan, today, smArea.id) : null), [plan, today, smArea]);
   const totalOpen = stats.reduce((n, s) => n + s.open.length, 0);
 
   return (
@@ -68,6 +72,7 @@ export function AreasView({ plan, onChange, onOpenArea }) {
             const hex = AREA_COLORS[a.c % AREA_COLORS.length];
             const isLife = a.id === 'life' || /^life$/i.test(a.name);
             const isSchool = a.id === 'school';
+            const isMl = mlArea && a.id === mlArea.id; const isSm = smArea && a.id === smArea.id;
             const next = open[0];
             return (
               <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className="av-card">
@@ -96,6 +101,26 @@ export function AreasView({ plan, onChange, onOpenArea }) {
                     <span>
                       <b>Finanzas</b>
                       <small>{fin.has ? `Te queda ${eur(fin.left)} este mes` : 'Empieza tu presupuesto'}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </a>
+                )}
+                {isMl && ml && (
+                  <a className="av-sub" href="/medilyft" onClick={(e) => { if (edit) e.preventDefault(); }}>
+                    <Ticket size={18} />
+                    <span>
+                      <b>Tickets</b>
+                      <small>{ml.total === 0 ? 'Sin tickets todavía' : ml.counts.attention ? `${ml.counts.attention} ${ml.counts.attention === 1 ? 'espera' : 'esperan'} por ti · ${ml.counts.active} en curso` : `${ml.counts.active} en curso · ${ml.counts.pending} pendientes`}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </a>
+                )}
+                {isSm && sm && (
+                  <a className="av-sub" href="/sumay" onClick={(e) => { if (edit) e.preventDefault(); }}>
+                    <Clapperboard size={18} />
+                    <span>
+                      <b>Contenido</b>
+                      <small>{sm.total === 0 ? 'Sin piezas todavía' : sm.overdue.length ? `${sm.overdue.length} retrasadas · ${sm.pending} por publicar` : `${sm.weekPosted} de ${sm.weekTotal} esta semana · ${sm.pending} por publicar`}</small>
                     </span>
                     <ChevronRight size={16} />
                   </a>
