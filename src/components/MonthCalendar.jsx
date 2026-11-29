@@ -50,6 +50,7 @@ export function MonthCalendar({ areaPlan, plannerTasks, monthOffset, onOpenDay, 
 
   const startMove = (e, chip) => {
     if (e.button !== 0 || !chip.item || chip.locked) return;
+    if (e.pointerType === 'touch') return; // a finger scrolls; it never drags a block to another day
     const sx = e.clientX;
     const sy = e.clientY;
     let active = false;
