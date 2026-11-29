@@ -38,7 +38,7 @@
 
 .sch-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
 .sch-chip { font-size: .74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); color: var(--silver); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sch-chip.coef { color: #fff; background: rgba(var(--g1), .28); border-color: rgba(var(--g1), .6); font-size: .8rem; }
+.sch-chip.coef { color: #fff; background: rgba(47,107,240,.32); border-color: rgba(111,177,255,.7); font-size: .8rem; }
 .sch-chip.only { color: #1a1204; background: linear-gradient(160deg, #ffd58a, #f2a03d); border-color: transparent; font-size: .8rem; }
 .sch-chip.split { font-weight: 500; }
 .sch-slots { padding: 10px 16px 0; display: grid; gap: 8px; }

@@ -439,7 +439,7 @@ export function SchoolPage({ plan, onChange }) {
                     <button type="button" className="nx-iconbtn sm" aria-label={`Editar ${c.name}`} onClick={() => setSheet({ type: 'course', course: c.id })}><Pencil /></button>
                   </div>
                   <div className="sch-chips">
-                    {(() => { const sh = Sch.semShare(plan, c); return <span className="sch-chip coef" title={`Vale ${num(sh.pct)}% de tu ${sh.scope}`}>Coef. {num(c.coef)} · {num(sh.num)}/{num(sh.den)} · {num(sh.pct)}%</span>; })()}
+                    {(() => { const sh = Sch.semShare(plan, c); return <span className="sch-chip coef" title={`Vale ${num(sh.num)}/${num(sh.den)} de tu ${sh.scope}`}>{Math.round(sh.pct)}% · {num(c.coef)} ECTS</span>; })()}
                     {examOnly ? <span className="sch-chip only">Solo examen</span> : (c.parts || []).length > 0 && <span className="sch-chip split">{Sch.splitText(c)}</span>}
                   </div>
                   <div className="sch-bar" role="img" aria-label={`${num(st.graded)}% calificado`}><i style={{ width: `${Math.min(100, st.graded)}%` }} /></div>
