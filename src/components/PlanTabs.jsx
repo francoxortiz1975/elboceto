@@ -24,6 +24,7 @@ export function PlanTabs({ value, onChange }) {
         );
       })}
       <button onClick={() => { window.location.href = '/tickets'; }} title="Abre la consola de tickets">Tickets ↗</button>
+      <button onClick={() => { window.location.href = '/finanzas'; }} title="Abre tus finanzas">Finanzas ↗</button>
     </div>
   );
 }

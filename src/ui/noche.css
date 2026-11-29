@@ -1,0 +1,134 @@
+/* Noche: the dark look of FLDSMDFR. Near-black with ambient light, thin-bordered widgets that carry their own color, line icons, Geist. */
+.nx-root {
+  --a1: #6fb1ff; --a2: #2f6bf0; --g1: 111,177,255; --gl: 1; --ink: #04060b;
+  --green: #4fd6a0; --red: #ff6b5e; --amber: #f2b84b; --t1: #eef2fa; --t2: #8391ad; --silver: #b4bcc9; --line: rgba(255,255,255,.07);
+  position: relative; min-height: 100dvh; background: var(--ink); color: var(--t1);
+  font-family: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+.nx-root::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(520px 480px at 105% -4%, rgba(40,90,225,.42), transparent 70%),
+    radial-gradient(460px 520px at 112% 58%, rgba(215,100,40,.30), transparent 70%),
+    radial-gradient(460px 420px at -12% 100%, rgba(40,70,165,.24), transparent 70%); }
+.nx-root *, .nx-root *::before, .nx-root *::after { box-sizing: border-box; }
+.nx-root button, .nx-root input, .nx-root select { font-family: inherit; color: inherit; }
+.nx-page { max-width: 520px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); display: grid; gap: 12px; align-content: start; }
+
+/* widget */
+.nx-w { position: relative; border-radius: 20px; border: 1px solid rgba(255,255,255,.075);
+  background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.035));
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 -22px 30px -26px rgba(var(--g1), calc(.55 * var(--gl))), inset 0 -1px 0 rgba(var(--g1), calc(.30 * var(--gl))), 0 14px 30px -16px rgba(0,0,0,.7); }
+.nx-w.tint { background: radial-gradient(130% 100% at 0% 100%, rgba(var(--g1), calc(.17 * var(--gl))), transparent 62%), linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.035)); }
+.nx-w.pad { padding: 16px; }
+.nx-edit .nx-w[data-wid] { cursor: pointer; outline: 1px dashed rgba(255,255,255,.3); outline-offset: 3px; }
+.nx-edit .nx-w[data-wid]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 5; }
+
+/* text */
+.nx-eyebrow { font-size: .8rem; color: var(--t2); }
+.nx-h1 { font-size: 1.75rem; font-weight: 500; letter-spacing: -.01em; line-height: 1.1; margin: 2px 0 0; }
+.nx-title { font-size: .92rem; font-weight: 500; }
+.nx-sub { font-size: .76rem; color: var(--t2); }
+.nx-note { font-size: .74rem; color: var(--t2); padding: 0 4px; line-height: 1.45; }
+.nx-pos { color: var(--green); } .nx-neg { color: var(--red); } .nx-warn { color: var(--amber); }
+.nx-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.nx-more { font-size: .74rem; color: var(--t2); }
+.nx-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nx-stat { display: grid; gap: 2px; } .nx-stat b { font-size: 1.3rem; font-weight: 500; } .nx-stat span { font-size: .72rem; color: var(--t2); }
+
+/* top bar */
+.nx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 2px; }
+.nx-top h1 { font-size: 1.35rem; font-weight: 500; margin: 0; }
+.nx-iconbtn { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--silver); cursor: pointer; text-decoration: none; flex: none; }
+.nx-iconbtn[aria-pressed="true"] { color: #fff; border-color: rgba(var(--g1), .6); background: rgba(var(--g1), .16); box-shadow: 0 0 16px rgba(var(--g1), .3); }
+.nx-iconbtn.sm { width: 36px; height: 36px; border-radius: 11px; }
+.nx-iconbtn svg { width: 18px; height: 18px; stroke-width: 1.6; }
+.nx-month { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; }
+.nx-month strong { text-align: center; font-size: 1rem; font-weight: 500; }
+
+/* buttons */
+.nx-btn { min-height: 44px; padding: 0 16px; border-radius: 13px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); font-size: .88rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.nx-btn.solid { background: linear-gradient(160deg, var(--a1), var(--a2)); border-color: transparent; color: #05080f; font-weight: 600; }
+.nx-btn.danger { color: var(--red); border-color: rgba(255,107,94,.45); }
+.nx-btn.block { width: 100%; }
+.nx-btn svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.nx-btn:disabled { opacity: .4; cursor: default; }
+.nx-btn:focus-visible, .nx-iconbtn:focus-visible, .nx-seg button:focus-visible, .nx-input:focus-visible, .nx-rowbtn:focus-visible, .nx-pick button:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+.nx-seg { display: flex; gap: 6px; }
+.nx-seg button { flex: 1; min-height: 42px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--t2); font-size: .86rem; font-weight: 500; cursor: pointer; }
+.nx-seg button[aria-selected="true"], .nx-seg button[aria-pressed="true"] { color: var(--t1); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); }
+
+/* lists */
+.nx-ib { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--silver); }
+.nx-ib svg { width: 18px; height: 18px; stroke-width: 1.6; }
+.nx-list { padding: 2px 14px; }
+.nx-cat { border-bottom: 1px solid var(--line); }
+.nx-cat:last-of-type { border-bottom: 0; }
+.nx-rowbtn { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; min-height: 60px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.nx-rowbtn .nx-n { font-size: .9rem; font-weight: 500; line-height: 1.25; }
+.nx-rowbtn .nx-s { display: block; font-size: .72rem; color: var(--t2); font-weight: 400; margin-top: 2px; }
+.nx-val { font-size: .95rem; font-weight: 500; text-align: right; white-space: nowrap; }
+.nx-catrow { display: grid; grid-template-columns: 1fr 36px; align-items: center; gap: 6px; }
+.nx-items { margin: 0 0 8px 50px; border-left: 1px solid rgba(255,255,255,.1); padding-left: 12px; }
+.nx-item { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; min-height: 46px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font-size: .86rem; }
+.nx-item .nx-s { display: block; font-size: .7rem; color: var(--t2); margin-top: 1px; }
+.nx-add { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; background: none; border: 0; padding: 0; color: var(--t2); font-size: .82rem; cursor: pointer; }
+.nx-add svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.nx-total { display: flex; justify-content: space-between; align-items: center; min-height: 52px; font-weight: 500; border-top: 1px solid var(--line); }
+.nx-wish { display: grid; grid-template-columns: 38px 1fr auto 36px; gap: 10px; align-items: center; min-height: 62px; border-bottom: 1px solid var(--line); }
+.nx-wish:last-of-type { border-bottom: 0; }
+.nx-wish .mv { display: grid; gap: 2px; }
+.nx-wish .mv button { width: 36px; height: 22px; border: 0; background: none; color: var(--t2); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.nx-wish .mv button:disabled { opacity: .25; cursor: default; }
+.nx-wish .mv svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.nx-chip { font-size: .74rem; font-weight: 500; white-space: nowrap; }
+.nx-empty { text-align: center; padding: 26px 18px; display: grid; gap: 12px; justify-items: center; }
+.nx-empty h2 { margin: 0; font-size: 1.2rem; font-weight: 500; }
+.nx-empty p { margin: 0; color: var(--t2); font-size: .86rem; max-width: 34ch; }
+.nx-rate { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); font-size: .86rem; }
+
+/* inputs and sheets */
+.nx-input { width: 100%; min-height: 46px; background: rgba(2,5,12,.5); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; color: var(--t1); padding: 0 14px; font-size: 16px; }
+.nx-input.num { text-align: right; width: 110px; }
+.nx-field { display: grid; gap: 6px; font-size: .76rem; color: var(--t2); }
+.nx-field > span { font-weight: 500; }
+.nx-err { color: var(--red); font-size: .8rem; margin: 0; }
+.nx-back { position: fixed; inset: 0; z-index: 1300; background: rgba(2,4,10,.62); display: flex; align-items: flex-end; justify-content: center; }
+.nx-sheet { width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; background: #0b0f18; border: 1px solid rgba(255,255,255,.1); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; box-shadow: 0 -20px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+.nx-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nx-sheet-head h2 { margin: 0; font-size: 1.15rem; font-weight: 500; }
+.nx-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.nx-actions .nx-btn.solid { flex: 1; }
+.nx-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.nx-swatches button { display: grid; justify-items: center; gap: 8px; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--t2); font-size: .78rem; }
+.nx-swatches i { width: 56px; height: 56px; border-radius: 16px; border: 2px solid transparent; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+.nx-swatches button[aria-pressed="true"] i { border-color: #fff; box-shadow: 0 0 18px rgba(255,255,255,.2); }
+.nx-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.nx-icons button { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--silver); display: grid; place-items: center; cursor: pointer; }
+.nx-icons button[aria-pressed="true"] { border-color: rgba(var(--g1), .7); color: #fff; background: rgba(var(--g1), .18); }
+.nx-icons svg { width: 20px; height: 20px; stroke-width: 1.6; }
+
+/* charts */
+.nx-line { display: block; overflow: visible; margin-top: 10px; }
+.nx-line .stroke { filter: drop-shadow(0 0 6px rgba(var(--g1), calc(.7 * var(--gl)))); }
+.nx-line .orb { filter: drop-shadow(0 0 8px var(--a1)); }
+.nx-ringbox { display: grid; place-items: center; position: relative; margin: 8px 0 2px; }
+.nx-ringbox .mid { position: absolute; text-align: center; }
+.nx-ringbox .mid b { font-size: 1.5rem; font-weight: 500; } .nx-ringbox .mid b small { font-size: .8rem; color: var(--t2); font-weight: 400; }
+.nx-ring-arc { filter: drop-shadow(0 0 7px rgba(var(--g1), calc(.55 * var(--gl)))); }
+.nx-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; align-items: end; height: 118px; position: relative; padding-top: 24px; }
+.nx-bars .b { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 8px; height: 100%; position: relative; min-width: 0; }
+.nx-bars .t { width: 8px; border-radius: 6px; background: rgba(255,255,255,.05); display: flex; align-items: flex-end; height: 86px; }
+.nx-bars .t i { display: block; width: 100%; border-radius: 6px; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 0 12px rgba(var(--g1), calc(.5 * var(--gl))); }
+.nx-bars .l { font-size: .64rem; color: var(--t2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-bars .b.hi .l { color: var(--t1); font-weight: 500; }
+.nx-bars .tip { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: .7rem; font-weight: 500; background: rgba(8,12,24,.92); border: 1px solid rgba(255,255,255,.12); border-radius: 9px; padding: 3px 8px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .nx-root * { transition: none !important; animation: none !important; } }
+.nx-linkbtn { background: none; border: 0; text-align: left; cursor: pointer; padding: 0; min-height: 44px; font-size: .9rem; font-weight: 500; line-height: 1.25; }
+.nx-linkbtn .nx-s { display: block; font-size: .72rem; color: var(--t2); font-weight: 400; margin-top: 2px; }
+.nx-hint { text-align: center; font-size: .8rem; color: var(--t1); background: rgba(var(--g1), .14); border: 1px dashed rgba(255,255,255,.3); border-radius: 12px; padding: 10px 12px; }
+/* the rest of the app sets serif titles and its own control styles: inside Noche everything is Geist */
+.nx-root h1, .nx-root h2, .nx-root h3, .nx-root strong, .nx-root p, .nx-root label, .nx-root span, .nx-root small, .nx-root button, .nx-root input, .nx-root select { font-family: inherit; font-style: normal; letter-spacing: normal; }
+.nx-root h1, .nx-root h2 { font-weight: 500; color: var(--t1); }
+.nx-root .nx-h1 { letter-spacing: -.01em; }

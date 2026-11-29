@@ -1,0 +1,14 @@
+import * as W from '../../src/ui/widgetColors.js';
+let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
+ok(W.WIDGET_COLORS.map((c) => c.key).join() === 'azul,violeta,naranja,verde,rojo,plata', 'six colors: blue, violet, orange, green, red, silver (no two-color gradients)');
+ok(W.WIDGET_COLORS.every((c) => /^#[0-9a-f]{6}$/.test(c.a1) && /^#[0-9a-f]{6}$/.test(c.a2)), 'every color has a light and a deep stop');
+const plan = { areas: [], items: [] };
+ok(W.widgetKey(plan, 'fin.hero', 'azul') === 'azul', 'a widget with no choice follows its default');
+const p1 = W.setWidgetColor(plan, 'fin.hero', 'verde');
+ok(W.widgetKey(p1, 'fin.hero', 'azul') === 'verde' && W.widgetColor(p1, 'fin.hero', 'azul').a2 === '#16a36a', 'a chosen color is saved on the plan and read back');
+ok(W.widgetKey(W.setWidgetColor(p1, 'x', 'magenta'), 'x', 'plata') === 'plata', 'an unknown color is ignored');
+ok(W.widgetKey(W.setWidgetColor(p1, 'fin.hero', null), 'fin.hero', 'azul') === 'azul', 'resetting removes the saved choice');
+ok(W.widgetKey({ ...plan, ui: { widgets: { a: 'nope' } } }, 'a', 'rojo') === 'rojo', 'a corrupt saved value falls back to the default');
+ok(plan.ui === undefined && p1.areas === plan.areas, 'the original plan is never mutated and the rest of it is kept');
+ok(W.widgetStyle(W.colorOf('azul'))['--g1'] === '111,177,255' && W.softOf('#000000') === '#b3b3b3', 'css variables and tint helper');
+process.exit(bad ? 1 : 0);
