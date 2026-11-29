@@ -60,4 +60,47 @@ const pt = S.pendingTasks(w, '2026-11-29');
 ok(pt.map((i) => i.id).join() === 'b,a,c' && pt[0].overdue && !pt[1].overdue, 'pending: only open school items, overdue first, later last');
 ok(S.pendingTasks({ areas: [], items: [] }, '2026-11-29').length === 0, 'no school area, no tasks');
 ok(S.schoolAreaId({ areas: [{ id: 'x', name: 'Universidad', c: 0 }] }) === 'x', 'the school area is found by name');
+
+// ── deadlines, references, seed ──
+let d = { areas: [{ id: 'school', name: 'School', c: 1 }], items: [] };
+d = S.addCourse(d, { name: 'Programmation objet avancée', code: '26_S1_POO', mode: 'mixto', coef: 3 }, 'poo').plan;
+d = S.addCourse(d, { name: 'Marketing', code: ' 26 S1/MARKETING ', mode: 'nope' }, 'mk').plan;
+ok(S.schoolOf(d).courses[0].code === '26_S1_POO' && S.schoolOf(d).courses[0].mode === 'mixto', 'a course keeps its folder code and mode');
+ok(S.schoolOf(d).courses[1].code === '26S1MARKETING' && !('mode' in S.schoolOf(d).courses[1]), 'a code is cleaned to safe characters; an unknown mode is ignored');
+d = S.editCourse(d, 'mk', { code: '26_S1_MARKETING', mode: 'examen' });
+ok(S.schoolOf(d).courses[1].code === '26_S1_MARKETING' && S.schoolOf(d).courses[1].mode === 'examen', 'code and mode are editable');
+ok(S.courseByRef(d, '26_S1_POO').id === 'poo' && S.courseByRef(d, 'poo').id === 'poo' && S.courseByRef(d, 'Marketing').id === 'mk' && S.courseByRef(d, 'marketing').id === 'mk' && S.courseByRef(d, 'MARKETING').id === 'mk', 'a course is found by code, id or name, in any case');
+ok(S.courseByRef(d, 'objet').id === 'poo' && S.courseByRef(d, 'zzz') === null && S.courseByRef(d, '') === null, 'by part of the name; unknown or empty gives null');
+
+ok(S.addDeadline(d, 'nope', { label: 'x', date: '2026-12-10' }).id === null && S.addDeadline(d, 'poo', { label: '', date: '2026-12-10' }).id === null, 'a deadline needs a course and a label');
+ok(S.addDeadline(d, 'poo', { label: 'Final', date: '2026-02-30x' }).id === null && S.addDeadline(d, 'poo', { label: 'Final', date: '2026-13-01' }).id === null && S.addDeadline(d, 'poo', { label: 'Final', date: '10/12/2026' }).id === null, 'a bad date is refused');
+ok(S.addDeadline(d, 'poo', { label: 'Final', date: '2026-12-10', kind: 'party' }).id === null, 'an unknown kind is refused');
+d = S.addDeadline(d, 'poo', { label: 'Examen final', date: '2026-12-10', kind: 'exam', note: ' sin documentos ' }, 'd1').plan;
+d = S.addDeadline(d, 'poo', { label: 'Entrega MapApp', date: '2026-12-02', kind: 'delivery' }, 'd2').plan;
+d = S.addDeadline(d, 'mk', { label: 'Parcial', date: '2026-11-20', kind: 'exam' }, 'd3').plan;
+ok(S.schoolOf(d).courses[0].deadlines.length === 2 && S.schoolOf(d).courses[0].deadlines[0].note === 'sin documentos', 'deadlines are added; the note is trimmed');
+ok(S.daysUntil('2026-12-10', '2026-11-29') === 11 && S.daysUntil('2026-11-29', '2026-11-29') === 0 && S.daysUntil('2026-11-20', '2026-11-29') === -9 && S.daysUntil('2027-01-01', '2026-12-31') === 1, 'days until: across months and years');
+ok(S.daysText(0) === 'hoy' && S.daysText(1) === 'mañana' && S.daysText(11) === 'en 11 días' && S.daysText(-3) === 'hace 3 d', 'days text');
+let up = S.upcoming(d, '2026-11-29');
+ok(up.map((x) => x.deadline.id).join() === 'd2,d1' && up[0].days === 3, 'upcoming: soonest first, the past one is left out');
+ok(S.upcoming(d, '2026-11-29', { withPast: true }).map((x) => x.deadline.id).join() === 'd3,d2,d1', 'upcoming with the past: oldest first');
+ok(S.nextDeadline(S.schoolOf(d).courses[0], '2026-11-29').deadline.id === 'd2' && S.nextDeadline(S.schoolOf(d).courses[1], '2026-11-29') === null, 'the next deadline of a course (none when everything is past)');
+d = S.editDeadline(d, 'poo', 'd1', { date: '2026-12-12', label: 'Final POO', note: '' });
+ok(S.schoolOf(d).courses[0].deadlines[0].date === '2026-12-12' && S.schoolOf(d).courses[0].deadlines[0].label === 'Final POO' && !('note' in S.schoolOf(d).courses[0].deadlines[0]), 'a deadline is edited; an empty note clears it');
+d = S.editDeadline(d, 'poo', 'd1', { date: 'mañana', kind: 'x' });
+ok(S.schoolOf(d).courses[0].deadlines[0].date === '2026-12-12' && S.schoolOf(d).courses[0].deadlines[0].kind === 'exam', 'an invalid edit never overwrites');
+d = S.deleteDeadline(d, 'poo', 'd2');
+ok(S.schoolOf(d).courses[0].deadlines.map((x) => x.id).join() === 'd1', 'a deadline is deleted');
+
+ok(S.courseDir(S.schoolOf(d).courses[0], '/Users/x/_26_MASTER') === '/Users/x/_26_MASTER/26_S1_POO' && S.courseDir(S.schoolOf(d).courses[0], '/Users/x/_26_MASTER/') === '/Users/x/_26_MASTER/26_S1_POO', 'the course folder is the courses root plus the code (a trailing slash is fine)');
+ok(S.courseDir({ name: 'x' }, '/r') === '' && S.courseDir(S.schoolOf(d).courses[0], '') === '', 'no code or no root means no folder');
+
+let sd = S.seedCourses({ areas: [], items: [] });
+ok(sd.added === 19 && S.schoolOf(sd.plan).courses.length === 19 && S.schoolOf(sd.plan).courses.every((c) => c.code && c.mode), 'the seed loads the 19 courses of the year with code and mode');
+ok(S.schoolOf(sd.plan).courses.find((c) => c.code === '26_S1_POO').mode === 'mixto', 'POO is exam + project');
+const again = S.seedCourses(sd.plan);
+ok(again.added === 0 && S.schoolOf(again.plan).courses.length === 19, 'seeding twice adds nothing');
+const edited = S.editCourse(sd.plan, S.courseByRef(sd.plan, '26_S1_ML').id, { name: 'ML (mi nombre)', coef: 4 });
+const re = S.seedCourses(S.deleteCourse(edited, S.courseByRef(edited, '26_S1_DROIT').id));
+ok(re.added === 1 && S.courseByRef(re.plan, '26_S1_ML').name === 'ML (mi nombre)', 'seeding only brings back the missing course and never overwrites an edited one');
 process.exit(bad ? 1 : 0);

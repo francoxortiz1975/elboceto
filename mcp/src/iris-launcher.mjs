@@ -200,12 +200,12 @@ export async function tick({ now = new Date(), dry = false } = {}) {
       }
     } catch (e) { log(`comprobación de main: ${e.message}`); }
   }
-  const peek = findDue(plan, now, conf.areas);
+  const peek = findDue(plan, now, conf.areas, { courseRoot: conf.courseRoot });
   if (!peek.due.length && !peek.missed.length && !peek.noDir.length) return { opened: [], missed: [], noDir: [], reported: finished.map((i) => i.id) };
   if (dry) {
     peek.due.forEach((d) => {
       const areaName = (plan.areas.find((x) => x.id === d.item.area) || {}).name || '';
-      log(`abriría: ${d.item.text} -> ${d.dir} [${conf.opener ? 'opener' : modeFor(conf, areaName)}]`);
+      log(`abriría: ${d.item.text} -> ${d.dir} [${conf.opener ? 'opener' : d.item.course ? conf.courseMode : modeFor(conf, areaName)}]`);
     });
     peek.missed.forEach((i) => log(`perdido: ${i.text}`));
     peek.noDir.forEach((i) => log(`sin carpeta para el área de: ${i.text}`));
@@ -216,7 +216,7 @@ export async function tick({ now = new Date(), dry = false } = {}) {
   let claimed = [];
   const missedIds = [];
   await mutatePlan(cfg, (p) => {
-    const cur = findDue(p, now, conf.areas);
+    const cur = findDue(p, now, conf.areas, { courseRoot: conf.courseRoot });
     const taken = new Set();
     claimed = [];
     // pushes to main go first (short, and the user is waiting on them); then the earliest request
@@ -225,7 +225,8 @@ export async function tick({ now = new Date(), dry = false } = {}) {
       if (claimed.length >= conf.maxPerTick) break;
       if (taken.has(d.item.id)) continue; // already travelling in another block's batch
       const areaName = (p.areas.find((a) => a.id === d.item.area) || {}).name || '';
-      const mode = conf.opener ? 'opener' : modeFor(conf, areaName);
+      // a study block of a course is a session with the user, never an unattended run: it opens (app/notify/terminal) in the course folder
+      const mode = conf.opener ? 'opener' : d.item.course ? conf.courseMode : modeFor(conf, areaName);
       // Late-night batching: the next blocks of the same area ride in this same conversation turn (only when the conversation can be resumed)
       const sid = mode === 'resume' ? pinnedSession(conf, areaName) : '';
       const night = !conf.batchNightOnly || isNight(d.item.at);

@@ -16,19 +16,23 @@ function CourseForm({ init, gradeCount, onSave, onDelete }) {
   const [name, setName] = useState(init.name || '');
   const [coef, setCoef] = useState(init.coef !== undefined ? String(init.coef).replace('.', ',') : '1');
   const [target, setTarget] = useState(init.target !== undefined ? String(init.target).replace('.', ',') : '');
+  const [code, setCode] = useState(init.code || '');
+  const [mode, setMode] = useState(init.mode || 'examen');
   const [err, setErr] = useState('');
   const submit = (e) => {
     e.preventDefault();
     if (!name.trim()) return setErr('Ponle un nombre.');
     if (!(Sch.parseCoef(coef) > 0)) return setErr('El coeficiente tiene que ser un número mayor que 0.');
     if (target.trim() && !(Sch.parseCoef(target) > 0)) return setErr('El objetivo tiene que ser un número, o déjalo vacío.');
-    onSave({ name, coef, target: target.trim() });
+    onSave({ name, coef, target: target.trim(), code, mode });
   };
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
       <label className="nx-field"><span>Nombre del curso</span><input className="nx-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={60} /></label>
       <label className="nx-field"><span>Coeficiente (cuánto pesa en tu promedio general)</span><input className="nx-input" inputMode="decimal" value={coef} onChange={(e) => setCoef(e.target.value)} /></label>
       <label className="nx-field"><span>Nota que quieres sacar (opcional; si está vacío, la de aprobar)</span><input className="nx-input" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="por ejemplo 14" /></label>
+      <label className="nx-field"><span>Carpeta del curso (el nombre de su carpeta en tu repo de clases; abre la conversación de estudio ahí)</span><input className="nx-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="26_S1_POO" maxLength={60} autoCapitalize="off" autoCorrect="off" /></label>
+      <div className="nx-field"><span>Cómo se evalúa</span><div className="nx-seg">{Sch.MODES.map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{m[0].toUpperCase() + m.slice(1)}</button>)}</div></div>
       {err && <p className="nx-err" role="alert">{err}</p>}
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" warning={`Se borra el curso y ${gradeCount} ${gradeCount === 1 ? 'nota' : 'notas'}. No se puede deshacer.`} onConfirm={onDelete} />}</div>
     </form>
@@ -55,6 +59,30 @@ function GradeForm({ init, max, onSave, onDelete }) {
         <label className="nx-field"><span>Nota (sobre {max})</span><input className="nx-input" inputMode="decimal" value={score} onChange={(e) => setScore(e.target.value)} placeholder="0" /></label>
         <label className="nx-field"><span>Peso en % del curso</span><input className="nx-input" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="20" /></label>
       </div>
+      {err && <p className="nx-err" role="alert">{err}</p>}
+      <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" onConfirm={onDelete} />}</div>
+    </form>
+  );
+}
+
+function DeadlineForm({ init, onSave, onDelete }) {
+  const [label, setLabel] = useState(init.label || '');
+  const [date, setDate] = useState(init.date || '');
+  const [kind, setKind] = useState(init.kind || 'exam');
+  const [note, setNote] = useState(init.note || '');
+  const [err, setErr] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    if (!label.trim()) return setErr('Ponle un nombre (por ejemplo “Examen final”).');
+    if (!Sch.validDay(date)) return setErr('Elige la fecha.');
+    onSave({ label, date, kind, note });
+  };
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+      <div className="nx-field"><span>Tipo</span><div className="nx-seg">{Sch.DEADLINE_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{Sch.DEADLINE_KIND_ES[k]}</button>)}</div></div>
+      <label className="nx-field"><span>Nombre</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus maxLength={60} /></label>
+      <label className="nx-field"><span>Fecha</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+      <label className="nx-field"><span>Nota (opcional: qué entra, duración, documentos…)</span><input className="nx-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} /></label>
       {err && <p className="nx-err" role="alert">{err}</p>}
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" onConfirm={onDelete} />}</div>
     </form>
@@ -106,6 +134,9 @@ export function SchoolPage({ plan, onChange }) {
   const apply = (fn) => { onChange(fn); close(); };
   const toggle = (id) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const course = sheet && sheet.course ? sch.courses.find((c) => c.id === sheet.course) : null;
+  const dl = sheet && sheet.type === 'deadline' && sheet.id && course ? (course.deadlines || []).find((d) => d.id === sheet.id) : null;
+  const soon = useMemo(() => Sch.upcoming(plan, today), [plan, today]);
+  const missing = Sch.SEED_COURSES.length - Sch.SEED_COURSES.filter(([code]) => sch.courses.some((c) => (c.code || '').toLowerCase() === code.toLowerCase())).length;
   const grade = sheet && sheet.type === 'grade' && sheet.id && course ? course.grades.find((g) => g.id === sheet.id) : null;
 
   return (
@@ -126,7 +157,8 @@ export function SchoolPage({ plan, onChange }) {
             <div className="nx-empty">
               <h2>Tus cursos y tus notas</h2>
               <p>Crea un curso, apunta cada nota con su peso, y te digo qué necesitas en lo que falta para llegar a la nota que quieres.</p>
-              <button type="button" className="nx-btn solid block" onClick={() => setSheet({ type: 'course' })}><Plus /> Crear mi primer curso</button>
+              <button type="button" className="nx-btn solid block" onClick={() => onChange((p) => Sch.seedCourses(p).plan)}>Cargar mis 19 cursos de 2026-27</button>
+              <button type="button" className="nx-btn block" onClick={() => setSheet({ type: 'course' })}><Plus /> Crear un curso a mano</button>
             </div>
           </Widget>
         ) : (
@@ -143,6 +175,22 @@ export function SchoolPage({ plan, onChange }) {
                   <div className="nx-sub">{all.graded} de {all.courses} cursos con notas · aprobar con {sch.pass}</div>
                 </div>
               </div>
+            </Widget>
+
+            <Widget id="sch.fechas" def="rojo" name="Próximas fechas" pad={false}>
+              <div className="nx-head" style={{ padding: '16px 16px 0' }}><div className="nx-title">Próximas fechas</div><span className="nx-sub">{soon.length}</span></div>
+              {soon.length === 0 ? <p className="nx-note" style={{ padding: '0 16px 16px' }}>Aún no hay fechas. Abre un curso y añade su examen o su entrega: así IRIS puede planear tus repasos hacia atrás.</p> : (
+                <ul className="sch-tasks">
+                  {soon.slice(0, 6).map(({ course: c, deadline: d, days }) => (
+                    <li key={d.id}>
+                      <span className={`sch-days${days <= 7 ? ' soon' : ''}`}>{days === 0 ? 'hoy' : `${days}d`}</span>
+                      <button type="button" className="sch-dl" onClick={() => setSheet({ type: 'deadline', course: c.id, id: d.id })}>
+                        <span>{d.label}</span><small>{c.name} · {Sch.DEADLINE_KIND_ES[d.kind]} · {dayLabel(d.date)}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Widget>
 
             <Widget id="sch.tareas" def="naranja" name="Pendiente de School" pad={false}>
@@ -175,8 +223,19 @@ export function SchoolPage({ plan, onChange }) {
                   </div>
                   <div className="sch-bar" role="img" aria-label={`${num(st.graded)}% calificado`}><i style={{ width: `${Math.min(100, st.graded)}%` }} /></div>
                   <div className={`sch-verdict ${v.cls}`}>{v.text}{st.over ? ' · los pesos suman más de 100%' : ''}</div>
+                  {(() => { const nx = Sch.nextDeadline(c, today); return nx ? <div className="sch-next">{Sch.DEADLINE_KIND_ES[nx.deadline.kind]}: {nx.deadline.label} · {Sch.daysText(nx.days)}</div> : null; })()}
                   {isOpen && (
                     <div className="sch-grades">
+                      <div className="sch-sec">Fechas</div>
+                      {(c.deadlines || []).length === 0 && <p className="nx-note">Sin fechas todavía.</p>}
+                      {(c.deadlines || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((d) => (
+                        <button key={d.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'deadline', course: c.id, id: d.id })}>
+                          <span>{d.label}<small>{Sch.DEADLINE_KIND_ES[d.kind]} · {dayLabel(d.date)}{d.note ? ` · ${d.note}` : ''}</small></span>
+                          <b className="sch-dtxt">{Sch.daysText(Sch.daysUntil(d.date, today))}</b>
+                        </button>
+                      ))}
+                      <button type="button" className="sch-link" onClick={() => setSheet({ type: 'deadline', course: c.id })}>+ Añadir fecha</button>
+                      <div className="sch-sec">Notas</div>
                       {c.grades.length === 0 && <p className="nx-note">Aún no hay notas en este curso.</p>}
                       {c.grades.map((g) => (
                         <button key={g.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'grade', course: c.id, id: g.id })}>
@@ -191,6 +250,7 @@ export function SchoolPage({ plan, onChange }) {
               );
             })}
             <button type="button" className="nx-btn block" onClick={() => setSheet({ type: 'course' })}><Plus /> Nuevo curso</button>
+            {missing > 0 && <button type="button" className="sch-link center" onClick={() => onChange((p) => Sch.seedCourses(p).plan)}>Añadir los {missing} cursos de 2026-27 que faltan</button>}
           </>
         )}
 
@@ -206,6 +266,13 @@ export function SchoolPage({ plan, onChange }) {
             <GradeForm init={grade || {}} max={sch.max}
               onSave={(v) => apply((p) => (grade ? Sch.editGrade(p, course.id, grade.id, v) : Sch.addGrade(p, course.id, v).plan))}
               onDelete={grade ? () => apply((p) => Sch.deleteGrade(p, course.id, grade.id)) : null} />
+          </Sheet>
+        )}
+        {sheet && sheet.type === 'deadline' && course && (
+          <Sheet title={dl ? 'Editar fecha' : `Nueva fecha · ${course.name}`} onClose={close}>
+            <DeadlineForm init={dl || {}}
+              onSave={(v) => apply((p) => (dl ? Sch.editDeadline(p, course.id, dl.id, v) : Sch.addDeadline(p, course.id, v).plan))}
+              onDelete={dl ? () => apply((p) => Sch.deleteDeadline(p, course.id, dl.id)) : null} />
           </Sheet>
         )}
         {sheet && sheet.type === 'scale' && (

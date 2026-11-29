@@ -5,7 +5,9 @@ import { parseAmount, round2 } from './finance';
 
 // plan.school = {
 //   max: 20, pass: 10,                          the grading scale (France: out of 20, pass at 10); both editable
-//   courses: [{ id, name, coef, target?, grades: [{ id, label, score, weight }] }]
+//   courses: [{ id, name, coef, target?, code?, mode?, deadlines?: [{ id, label, date, kind, note? }], grades: [{ id, label, score, weight }] }]
+// code: the folder name of the course conversation in the courses repo (for example 26_S1_POO). mode: 'examen' | 'proyecto' | 'mixto'.
+// deadlines: dates the user must hit (an exam, a delivery). kind: 'exam' | 'delivery' | 'other'.
 // }
 // coef: how much the course counts in the overall average. weight: percent of the course's final grade this work is worth (0-100).
 // target: the course average the user wants (defaults to the pass mark).
@@ -30,10 +32,14 @@ export function setScale(plan, { max, pass }) {
 
 // ── courses ──
 const cleanCoef = (v) => { const n = parseAmount(v); return n > 0 ? n : NaN; };
-export function addCourse(plan, { name, coef = 1, target }, id = uid()) {
+export const MODES = ['examen', 'proyecto', 'mixto'];
+const cleanCode = (v) => String(v || '').trim().replace(/[^\w.-]/g, '');
+export function addCourse(plan, { name, coef = 1, target, code, mode }, id = uid()) {
   const nm = String(name || '').trim(); const cf = cleanCoef(coef);
   if (!nm || Number.isNaN(cf)) return { plan, id: null };
   const c = { id, name: nm, coef: cf, grades: [] };
+  if (cleanCode(code)) c.code = cleanCode(code);
+  if (MODES.includes(mode)) c.mode = mode;
   const t = parseAmount(target); if (target !== undefined && target !== '' && t > 0) c.target = t;
   return { plan: put(plan, { courses: [...schoolOf(plan).courses, c] }), id };
 }
@@ -42,6 +48,8 @@ export function editCourse(plan, id, patch) {
     const n = { ...c };
     if (patch.name !== undefined && String(patch.name).trim()) n.name = String(patch.name).trim();
     if (patch.coef !== undefined) { const cf = cleanCoef(patch.coef); if (!Number.isNaN(cf)) n.coef = cf; }
+    if (patch.code !== undefined) { const cd = cleanCode(patch.code); if (cd) n.code = cd; else delete n.code; }
+    if (patch.mode !== undefined && MODES.includes(patch.mode)) n.mode = patch.mode;
     if (patch.target !== undefined) { const t = parseAmount(patch.target); if (t > 0) n.target = t; else if (patch.target === '' || patch.target === null) delete n.target; }
     return n;
   });
@@ -117,4 +125,78 @@ export function pendingTasks(plan, today) {
   if (!id) return [];
   const rank = (i) => (i.day === 'later' ? '9999' : i.day) + String(typeof i.at === 'number' ? i.at : 9999).padStart(5, '0');
   return plan.items.filter((i) => i.area === id && !i.done).map((i) => ({ ...i, overdue: i.day !== 'later' && i.day < today })).sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
+}
+
+// ── deadlines (exams, deliveries) ──
+export const DEADLINE_KINDS = ['exam', 'delivery', 'other'];
+export const DEADLINE_KIND_ES = { exam: 'Examen', delivery: 'Entrega', other: 'Fecha' };
+const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+export const validDay = (d) => ISO_DAY.test(String(d || ''));
+export function addDeadline(plan, courseId, { label, date, kind = 'exam', note }, id = uid()) {
+  const course = schoolOf(plan).courses.find((c) => c.id === courseId);
+  const lb = String(label || '').trim();
+  if (!course || !lb || !validDay(date) || !DEADLINE_KINDS.includes(kind)) return { plan, id: null };
+  const d = { id, label: lb, date, kind, ...(String(note || '').trim() ? { note: String(note).trim() } : {}) };
+  return { plan: mapCourse(plan, courseId, (c) => ({ ...c, deadlines: [...(c.deadlines || []), d] })), id };
+}
+export function editDeadline(plan, courseId, id, patch) {
+  return mapCourse(plan, courseId, (c) => ({
+    ...c,
+    deadlines: (c.deadlines || []).map((d) => {
+      if (d.id !== id) return d;
+      const n = { ...d };
+      if (patch.label !== undefined && String(patch.label).trim()) n.label = String(patch.label).trim();
+      if (patch.date !== undefined && validDay(patch.date)) n.date = patch.date;
+      if (patch.kind !== undefined && DEADLINE_KINDS.includes(patch.kind)) n.kind = patch.kind;
+      if (patch.note !== undefined) { if (String(patch.note).trim()) n.note = String(patch.note).trim(); else delete n.note; }
+      return n;
+    })
+  }));
+}
+export const deleteDeadline = (plan, courseId, id) => mapCourse(plan, courseId, (c) => ({ ...c, deadlines: (c.deadlines || []).filter((d) => d.id !== id) }));
+
+const dayNum = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+export const daysUntil = (date, today) => Math.round(dayNum(date) - dayNum(today));
+// Every deadline from today on (or the ones already past when withPast), soonest first: [{ course, deadline, days }]
+export function upcoming(plan, today, { withPast = false } = {}) {
+  const out = [];
+  schoolOf(plan).courses.forEach((course) => (course.deadlines || []).forEach((deadline) => {
+    const days = daysUntil(deadline.date, today);
+    if (days >= 0 || withPast) out.push({ course, deadline, days });
+  }));
+  return out.sort((a, b) => a.days - b.days);
+}
+export const nextDeadline = (course, today) => (course.deadlines || []).map((deadline) => ({ deadline, days: daysUntil(deadline.date, today) })).filter((x) => x.days >= 0).sort((a, b) => a.days - b.days)[0] || null;
+export const daysText = (n) => (n === 0 ? 'hoy' : n === 1 ? 'mañana' : n < 0 ? `hace ${-n} d` : `en ${n} días`);
+
+// A course by its id, its folder code or its name (case-insensitive), so a conversation can say "26_S1_POO" or "POO".
+export function courseByRef(plan, ref) {
+  const r = String(ref || '').trim().toLowerCase();
+  if (!r) return null;
+  const cs = schoolOf(plan).courses;
+  return cs.find((c) => c.id === r) || cs.find((c) => (c.code || '').toLowerCase() === r) || cs.find((c) => c.name.toLowerCase() === r)
+    || cs.find((c) => (c.code || '').toLowerCase().endsWith(`_${r}`)) || cs.find((c) => c.name.toLowerCase().includes(r)) || null;
+}
+// Folder of a course's conversation on this computer: the courses root (set on the Mac) + the course code.
+export const courseDir = (course, root) => (course && course.code && root ? `${String(root).replace(/\/+$/, '')}/${course.code}` : '');
+
+// The 2026-2027 Master courses, to load in one tap. Every one stays editable and deletable.
+export const SEED_COURSES = [
+  ['26_S1_ANGLAIS1', 'Anglais 1', 'proyecto'], ['26_S1_ML', 'Introduction to machine learning', 'examen'], ['26_S1_MARKETING', 'Marketing', 'examen'],
+  ['26_S1_DROIT', 'Notions générales de droit', 'examen'], ['26_S1_ORGA_COM', 'Organisation et communication', 'proyecto'], ['26_S1_POO', 'Programmation objet avancée', 'mixto'],
+  ['26_S1_SGBD', 'Systèmes de gestion de bases de données', 'examen'], ['26_S1_SIA1', "Systèmes d'information avancés 1", 'proyecto'], ['26_S1_SAR', 'Systèmes et algorithmiques répartis', 'examen'],
+  ['26_S2_ANALYSE_FIN', 'Analyse financière', 'examen'], ['26_S2_ANGLAIS2', 'Anglais 2', 'proyecto'], ['26_S2_IA', 'Artificial intelligence and reasoning', 'examen'],
+  ['26_S2_DECISION', 'Décision collective, décision multicritère', 'examen'], ['26_S2_JEUX_ENTREPRISES', "Jeux d'entreprises", 'proyecto'], ['26_S2_LOGISTIQUE', 'Logistique et gestion de production', 'examen'],
+  ['26_S2_WEB', 'Programmation web', 'proyecto'], ['26_S2_SECURITE', "Sécurité des systèmes d'information et réseaux", 'examen'], ['26_S2_SIA2', "Systèmes d'information avancés 2", 'proyecto'],
+  ['26_ANUAL_MEMOIRE', 'Mémoire', 'proyecto']
+];
+// Adds the courses that are not there yet (matched by code); never touches the ones that exist.
+export function seedCourses(plan) {
+  let p = plan; let added = 0;
+  const have = new Set(schoolOf(plan).courses.map((c) => (c.code || '').toLowerCase()));
+  SEED_COURSES.forEach(([code, name, mode]) => {
+    if (have.has(code.toLowerCase())) return;
+    p = addCourse(p, { name, coef: 1, code, mode }).plan; added += 1;
+  });
+  return { plan: p, added };
 }

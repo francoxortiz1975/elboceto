@@ -377,3 +377,22 @@ const v3 = { ...buried, items: [{ ...buried.items[0], dev: { ...buried.items[0].
 ok(!/Cambiar la escena 4/.test(briefFor(v3, v3.items[0])), 'only the correction of the current version is sent, not an older one');
 const cr3 = requestCorrection({ items: [{ id: 'z', area: 'm', text: 'Z', note: 'Descripción original', done: true, day: '2026-11-22', at: 600, dev: { s: 'z', r: 'build', code: 'MD009', v: true }, iris: { launch: true, state: 'launched' } }], iris: { notes: [] } }, 'z', { text: 'Arregla X', day: '2026-11-25', at: 600 }, new Date(2026, 10, 24, 1, 0));
 ok(/Encargo original:\nDescripción original/.test(cr3.plan.iris.notes.filter((n) => /^CORRECCIÓN/.test(n.text)).pop().text), 'the correction also carries the original description so it stands on its own');
+
+// ---- study blocks of a course open in the course folder ----
+import { addCourse, addDeadline } from '../../src/lib/school.js';
+let schp = { areas: [{ id: 's', name: 'School', c: 1 }], items: [], school: { max: 20, pass: 10, courses: [] } };
+schp = addCourse(schp, { name: 'POO', code: '26_S1_POO', mode: 'mixto' }, 'poo').plan;
+schp = addCourse(schp, { name: 'Sin carpeta' }, 'nc').plan;
+schp = addDeadline(schp, 'poo', { label: 'Examen final', date: '2026-12-10', kind: 'exam' }, 'd1').plan;
+const study = (id, extra) => ({ id, area: 's', course: 'poo', text: 'Repasar héritage', done: false, day: '2026-11-18', at: 21 * 60, dur: 90, iris: { launch: true, state: 'pending' }, ...extra });
+schp = { ...schp, items: [study('st1'), study('st2', { course: 'nc' }), study('st3', { course: undefined })] };
+r = findDue(schp, at(21, 0), { School: '/Users/x/school-repo' }, { courseRoot: '/Users/x/_26_MASTER' });
+ok(r.due.find((d) => d.item.id === 'st1').dir === '/Users/x/_26_MASTER/26_S1_POO', 'a study block opens in <courses root>/<course code>, not in the area folder');
+ok(r.due.find((d) => d.item.id === 'st3').dir === '/Users/x/school-repo', 'a block of the same area without a course still uses the area folder');
+ok(r.noDir.map((i) => i.id).join() === 'st2', 'a course without a folder code is reported, not opened');
+r = findDue(schp, at(21, 0), { School: '/Users/x/school-repo' }, {});
+ok(!r.due.some((d) => d.item.id === 'st1') && r.noDir.some((i) => i.id === 'st1'), 'without a courses root on this computer a study block is reported, not opened');
+const stprompt = launchPrompt(schp, schp.items[0]);
+ok(/Sesión de estudio de POO/.test(stprompt) && /21:00–22:30/.test(stprompt) && /90 min/.test(stprompt) && /objetivos\.md, progreso\.md y notas\//.test(stprompt) && /report_progress\(area="School", item_id="st1"/.test(stprompt), 'the study prompt names the course, the time, the files to read and how to report');
+ok(!/Trabaja en una rama/.test(stprompt) && !/Eres la conversación del área/.test(stprompt), 'it is a study session, not a code order');
+ok(!/Próxima fecha/.test(launchPrompt({ ...schp, school: { ...schp.school, courses: schp.school.courses.map((c) => ({ ...c, deadlines: [] })) } }, schp.items[0])), 'no deadline line when the course has none');

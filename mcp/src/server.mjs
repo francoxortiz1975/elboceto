@@ -16,6 +16,7 @@ import { findByRef, assignCode, addModification, codeOf, codeConfig, nextFeature
 import { loadAreas } from './irisAreas.mjs';
 import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
 import * as Fin from '../../src/lib/finance';
+import * as Sch from '../../src/lib/school';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,7 +58,7 @@ const when = (it) => {
 };
 const lineOf = (plan, it) => {
   const a = plan.areas.find((x) => x.id === it.area);
-  return `${it.done ? '[x]' : '[ ]'}${it.dev && it.dev.code ? ` [${it.dev.code}]` : ''}${it.lock ? ' [candado]' : ''}${it.iris && it.iris.launch ? ` [abre sola: ${({ pending: 'pendiente', launched: 'abierta', missed: 'perdida', skipped: 'omitida' })[it.iris.state] || it.iris.state}]` : ''}${it.kind === 'meeting' ? ' [reunión]' : ''} ${it.text} · ${a ? a.name : '?'} · ${when(it)} · id ${it.id}${it.note ? `\n      nota: ${it.note.split('\n')[0].slice(0, 120)}` : ''}`;
+  return `${it.done ? '[x]' : '[ ]'}${it.dev && it.dev.code ? ` [${it.dev.code}]` : ''}${it.lock ? ' [candado]' : ''}${it.iris && it.iris.launch ? ` [abre sola: ${({ pending: 'pendiente', launched: 'abierta', missed: 'perdida', skipped: 'omitida' })[it.iris.state] || it.iris.state}]` : ''}${it.kind === 'meeting' ? ' [reunión]' : ''}${it.course ? ` [curso: ${(Sch.schoolOf(plan).courses.find((c) => c.id === it.course) || {}).code || it.course}]` : ''} ${it.text} · ${a ? a.name : '?'} · ${when(it)} · id ${it.id}${it.note ? `\n      nota: ${it.note.split('\n')[0].slice(0, 120)}` : ''}`;
 };
 const sortKey = (it) => `${it.day}${typeof it.at === 'number' ? String(it.at).padStart(5, '0') : '99999'}`;
 const list = (plan, items, empty) => (items.length ? [...items].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1)).map((it) => lineOf(plan, it)).join('\n') : empty);
@@ -271,7 +272,8 @@ server.registerTool('add_item', {
   description: 'Añade una tarea o bloque al plan. Si no das día, va a "Más adelante". Dile al usuario lo que añadiste y cuándo.',
   inputSchema: {
     text: z.string().min(1).describe('Título corto de la tarea'),
-    area: z.string().describe('Nombre del área (ver list_areas)'),
+    area: z.string().optional().describe('Nombre del área (ver list_areas). Opcional si das "course": entonces es el área de School.'),
+    course: z.string().optional().describe('Para un bloque de ESTUDIO de un curso (código, nombre o id; ver school_summary). Va al área de School y, con autostart_item, abre la conversación de ESE curso en su carpeta.'),
     ...timing,
     note: z.string().optional(),
     kind: z.enum(['task', 'meeting']).optional().describe('"meeting" para una reunión (reserva su duración de reunión: 60 min por defecto). Por defecto "task".'),
@@ -281,12 +283,14 @@ server.registerTool('add_item', {
   const day = resolveDay(a.day) || 'later';
   const at = day === 'later' ? 'any' : atFrom(a);
   const out = await mutatePlan(cfg, (plan) => {
-    const area = areaOf(plan, a.area);
-    if (!area) throw new Error(noArea(plan, a.area));
+    const course = a.course ? needCourse(plan, a.course) : null;
+    const area = course && !a.area ? (plan.areas.find((x) => x.id === Sch.schoolAreaId(plan)) || null) : areaOf(plan, a.area || '');
+    if (!area) throw new Error(course && !a.area ? 'No encuentro el área de School en el plan: dime en qué área va el bloque (parámetro area).' : noArea(plan, a.area || ''));
     // Without an explicit duration, a block gets what its area reserves for that kind (meeting 60 min; Loginet task 30 min…).
     const dur = a.duration_minutes || kindDur(getScheduler(plan), area.id, a.kind === 'meeting' ? 'meeting' : 'task') || 60;
     const item = {
       id: uid(), area: area.id, text: a.text.trim(), done: false, day, at,
+      ...(course ? { course: course.id } : {}),
       ...(a.kind === 'meeting' ? { kind: 'meeting' } : {}),
       ...(typeof at === 'number' ? { dur } : {}),
       ...(a.note ? { note: a.note } : {}), ...(a.source ? { src: a.source } : {})
@@ -340,6 +344,138 @@ server.registerTool('place_inbox', {
     return { plan: r.plan, result: lineOf(r.plan, item) };
   });
   return text(`Ubicada:\n${out}`);
+}));
+
+// ── School: cursos, fechas de examen/entrega y notas (plan.school). Cada conversación de curso usa esto; la planificación la hace el centro. ──
+const noCourse = (plan, ref) => `No existe el curso "${ref}". Cursos: ${Sch.schoolOf(plan).courses.map((c) => c.code || c.name).join(', ') || '(ninguno: el usuario puede cargarlos en la pantalla School, o tú con school_add_course)'}.`;
+const needCourse = (plan, ref) => { const c = Sch.courseByRef(plan, ref); if (!c) throw new Error(noCourse(plan, ref)); return c; };
+const numTxt = (n) => (n === null || n === undefined ? '—' : String(Math.round(n * 100) / 100).replace('.', ','));
+const findGrade = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const g = c.grades.find((x) => x.id === id); if (g) return { course: c, grade: g }; } return null; };
+const findDeadline = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const d = (c.deadlines || []).find((x) => x.id === id); if (d) return { course: c, deadline: d }; } return null; };
+const dlLine = (d, days) => `[${d.id}] ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label} · ${d.date} (${Sch.daysText(days)})${d.note ? ` · ${d.note}` : ''}`;
+const courseTitle = (c) => `${c.name}${c.code ? ` (${c.code})` : ''} · ${c.mode || 'sin modo'} · coef ${numTxt(c.coef)}`;
+
+server.registerTool('school_summary', {
+  description: 'School: tus cursos con sus fechas (exámenes y entregas, con los días que faltan), notas con su id, promedio y lo que necesitas en lo que falta. Sin "course" da el panorama de todos (lo que usa el centro para planear); con "course" (código, nombre o id) el detalle de uno. Úsala antes de cualquier cambio para ver los ids.',
+  inputSchema: { course: z.string().optional().describe('Código de carpeta (26_S1_POO), nombre o id. Vacío = todos.') }
+}, safe(async ({ course }) => {
+  const { plan } = await readPlan(cfg);
+  const sch = Sch.schoolOf(plan); const td = today();
+  if (!sch.courses.length) return text('SCHOOL\n(no hay cursos todavía: el usuario puede cargarlos con un toque en la pantalla School, o tú con school_add_course)');
+  const one = course ? needCourse(plan, course) : null;
+  const list = one ? [one] : sch.courses;
+  const body = list.map((c) => {
+    const st = Sch.courseStats(c, sch);
+    const verdict = st.status === 'none' ? 'sin notas' : st.status === 'closed' ? `nota final ${numTxt(st.final)}` : st.status === 'secured' ? `objetivo ${numTxt(st.target)} asegurado` : st.status === 'impossible' ? `ya no llega a ${numTxt(st.target)}` : `necesita ${numTxt(st.needed)}/${sch.max} en el ${numTxt(st.remaining)}% que falta para ${numTxt(st.target)}`;
+    const dls = (c.deadlines || []).map((d) => ({ d, days: Sch.daysUntil(d.date, td) })).sort((a, b) => a.days - b.days).map(({ d, days }) => `    ${dlLine(d, days)}`).join('\n') || '    (sin fechas: pídele al usuario la fecha del examen o la entrega y guárdala con school_set_deadline)';
+    const grades = c.grades.map((g) => `    [${g.id}] ${g.label}: ${numTxt(g.score)}/${sch.max} · pesa ${numTxt(g.weight)}%`).join('\n') || '    (sin notas)';
+    return `${courseTitle(c)}\n  Promedio ${numTxt(st.avg)} · ${verdict}\n  Fechas:\n${dls}\n  Notas:\n${grades}`;
+  }).join('\n\n');
+  if (one) return text(`SCHOOL · ${body}`);
+  const up = Sch.upcoming(plan, td).map(({ course: c, deadline: d, days }) => `  ${d.date} (${Sch.daysText(days)}) · ${c.code || c.name} · ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label}`).join('\n') || '  (ninguna fecha cargada)';
+  const o = Sch.overall(plan);
+  return text(`SCHOOL (hoy ${td}) · escala ${sch.max}, aprobar ${sch.pass} · promedio general ${numTxt(o.avg)}\n\nPRÓXIMAS FECHAS\n${up}\n\nCURSOS\n${body}`);
+}));
+
+server.registerTool('school_add_course', {
+  description: 'Crea un curso. code = nombre de su carpeta en el repo de cursos (por ejemplo 26_S1_POO); mode = examen, proyecto o mixto. Si ya existe uno con ese código o nombre, falla.',
+  inputSchema: { name: z.string().min(1), code: z.string().optional(), mode: z.enum(['examen', 'proyecto', 'mixto']).optional(), coef: z.union([z.number(), z.string()]).optional().describe('Peso en el promedio general (por defecto 1)'), target: z.union([z.number(), z.string()]).optional().describe('Nota que quiere sacar (por defecto, la de aprobar)') }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    if (a.code && Sch.schoolOf(plan).courses.some((c) => (c.code || '').toLowerCase() === a.code.trim().toLowerCase())) throw new Error(`Ya existe un curso con el código ${a.code}.`);
+    if (Sch.schoolOf(plan).courses.some((c) => c.name.toLowerCase() === a.name.trim().toLowerCase())) throw new Error(`Ya existe un curso llamado "${a.name}".`);
+    const r = Sch.addCourse(plan, { name: a.name, code: a.code, mode: a.mode, coef: a.coef ?? 1, target: a.target });
+    if (!r.id) throw new Error('El curso necesita un nombre y un coeficiente mayor que 0.');
+    return { plan: r.plan, result: `${a.name.trim()} [${r.id}]${a.code ? ` · ${a.code}` : ''}` };
+  });
+  return text(`Curso creado: ${out}`);
+}));
+
+server.registerTool('school_edit_course', {
+  description: 'Cambia el nombre, el código de carpeta, el modo, el coeficiente o la nota objetivo de un curso. target "" quita el objetivo (vuelve a la nota de aprobar).',
+  inputSchema: { course: z.string().describe('Código, nombre o id'), name: z.string().optional(), code: z.string().optional(), mode: z.enum(['examen', 'proyecto', 'mixto']).optional(), coef: z.union([z.number(), z.string()]).optional(), target: z.union([z.number(), z.string()]).optional() }
+}, safe(async ({ course, ...patch }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const c = needCourse(plan, course);
+    return { plan: Sch.editCourse(plan, c.id, patch), result: c.name };
+  });
+  return text(`Curso actualizado: ${out}`);
+}));
+
+server.registerTool('school_set_deadline', {
+  description: 'Guarda una fecha de un curso: un examen, una entrega u otra. Sin "id" crea una; con "id" (de school_summary) la cambia. Es lo que permite al centro planear las sesiones de estudio hacia atrás. Dile al usuario qué fecha guardaste.',
+  inputSchema: { course: z.string().describe('Código, nombre o id del curso'), label: z.string().optional().describe('Por ejemplo "Examen final" o "Entrega MapApp"'), date: z.string().optional().describe('AAAA-MM-DD'), kind: z.enum(['exam', 'delivery', 'other']).optional(), note: z.string().optional().describe('Qué entra, duración, documentos permitidos…'), id: z.string().optional().describe('Id de la fecha a cambiar') }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const c = needCourse(plan, a.course);
+    if (a.date !== undefined && !Sch.validDay(a.date)) throw new Error(`La fecha "${a.date}" no es válida: usa AAAA-MM-DD.`);
+    if (a.id) {
+      const f = findDeadline(plan, a.id);
+      if (!f) throw new Error(`No hay ninguna fecha con id ${a.id}. Usa school_summary.`);
+      const next = Sch.editDeadline(plan, f.course.id, a.id, { label: a.label, date: a.date, kind: a.kind, note: a.note });
+      const d = findDeadline(next, a.id).deadline;
+      return { plan: next, result: `Fecha actualizada: ${f.course.code || f.course.name} · ${dlLine(d, Sch.daysUntil(d.date, today()))}` };
+    }
+    if (!a.label || !a.date) throw new Error('Para crear una fecha hacen falta label y date (AAAA-MM-DD).');
+    const r = Sch.addDeadline(plan, c.id, { label: a.label, date: a.date, kind: a.kind || 'exam', note: a.note });
+    if (!r.id) throw new Error('No se pudo guardar la fecha: revisa el nombre y el formato AAAA-MM-DD.');
+    const d = findDeadline(r.plan, r.id).deadline;
+    return { plan: r.plan, result: `Fecha guardada: ${c.code || c.name} · ${dlLine(d, Sch.daysUntil(d.date, today()))}` };
+  });
+  return text(out);
+}));
+
+server.registerTool('school_delete_deadline', {
+  description: 'Borra una fecha de un curso. Confirma con el usuario antes.',
+  inputSchema: { id: z.string() }
+}, safe(async ({ id }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const f = findDeadline(plan, id);
+    if (!f) throw new Error(`No hay ninguna fecha con id ${id}. Usa school_summary.`);
+    return { plan: Sch.deleteDeadline(plan, f.course.id, id), result: `${f.course.code || f.course.name} · ${f.deadline.label} (${f.deadline.date})` };
+  });
+  return text(`Fecha borrada: ${out}`);
+}));
+
+server.registerTool('school_add_grade', {
+  description: 'Apunta una nota de un curso: nombre del trabajo o examen, nota (sobre la escala del usuario, normalmente 20) y su peso en % de la nota final del curso. Devuelve lo que necesita en lo que falta. Nunca inventes una nota: pregúntala.',
+  inputSchema: { course: z.string(), label: z.string().min(1), score: z.union([z.number(), z.string()]), weight: z.union([z.number(), z.string()]).describe('Peso en % del curso (1-100)') }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const c = needCourse(plan, a.course);
+    const r = Sch.addGrade(plan, c.id, { label: a.label, score: a.score, weight: a.weight });
+    if (!r.id) throw new Error(`No se pudo apuntar la nota: la nota va entre 0 y ${Sch.schoolOf(plan).max}, el peso entre 1 y 100, y hace falta un nombre.`);
+    const c2 = Sch.courseByRef(r.plan, c.id); const st = Sch.courseStats(c2, Sch.schoolOf(r.plan));
+    const w = st.status === 'open' ? ` Necesita ${numTxt(st.needed)} en el ${numTxt(st.remaining)}% que falta para ${numTxt(st.target)}.` : st.status === 'closed' ? ` Curso cerrado: nota final ${numTxt(st.final)}.` : '';
+    return { plan: r.plan, result: `[${r.id}] ${a.label.trim()} en ${c.name}. Promedio ahora ${numTxt(st.avg)}.${w}${st.over ? ' OJO: los pesos suman más de 100%.' : ''}` };
+  });
+  return text(`Nota apuntada: ${out}`);
+}));
+
+server.registerTool('school_edit_grade', {
+  description: 'Corrige una nota (nombre, nota o peso) por su id (de school_summary).',
+  inputSchema: { id: z.string(), label: z.string().optional(), score: z.union([z.number(), z.string()]).optional(), weight: z.union([z.number(), z.string()]).optional() }
+}, safe(async ({ id, ...patch }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const f = findGrade(plan, id);
+    if (!f) throw new Error(`No hay ninguna nota con id ${id}. Usa school_summary.`);
+    const next = Sch.editGrade(plan, f.course.id, id, patch);
+    const g = findGrade(next, id).grade;
+    return { plan: next, result: `${f.course.name} · ${g.label}: ${numTxt(g.score)}/${Sch.schoolOf(next).max}, pesa ${numTxt(g.weight)}%` };
+  });
+  return text(`Nota actualizada: ${out}`);
+}));
+
+server.registerTool('school_delete_grade', {
+  description: 'Borra una nota. Confirma con el usuario antes.',
+  inputSchema: { id: z.string() }
+}, safe(async ({ id }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const f = findGrade(plan, id);
+    if (!f) throw new Error(`No hay ninguna nota con id ${id}. Usa school_summary.`);
+    return { plan: Sch.deleteGrade(plan, f.course.id, id), result: `${f.course.name} · ${f.grade.label}` };
+  });
+  return text(`Nota borrada: ${out}`);
 }));
 
 // ── Finanzas: gastos, ingresos, deseos y cambios (plan.finance). IRIS lee y escribe lo mismo que la pantalla Finanzas del celular. ──
@@ -755,7 +891,11 @@ server.registerTool('autostart_item', {
     if (!it) throw new Error(`No hay ninguna tarea con id ${id}.`);
     if (on && typeof it.at !== 'number') throw new Error('Para que se abra sola hacen falta día y hora exactos.');
     const area = plan.areas.find((a) => a.id === it.area);
-    if (on && area && !Object.keys(loadAreas().areas).some((k) => k.trim().toLowerCase() === area.name.trim().toLowerCase())) warn = `\nOJO: el área ${area.name} no tiene carpeta registrada en este ordenador, así que no se abrirá sola. Corre: npm run iris:install -- "${area.name}" /ruta/al/repo`;
+    const cr = it.course ? Sch.courseByRef(plan, it.course) : null;
+    if (on && it.course) {
+      if (!cr || !cr.code) warn = '\nOJO: el curso de este bloque no tiene código de carpeta: ponselo con school_edit_course (code) o no se abrirá sola.';
+      else if (!loadAreas().courseRoot) warn = `\nOJO: este ordenador no sabe dónde están las carpetas de los cursos, así que no se abrirá sola. Define "courseRoot" en ~/.config/boceto-mcp/iris-areas.json (por ejemplo /Users/…/Documents/_26_MASTER).`;
+    } else if (on && area && !Object.keys(loadAreas().areas).some((k) => k.trim().toLowerCase() === area.name.trim().toLowerCase())) warn = `\nOJO: el área ${area.name} no tiene carpeta registrada en este ordenador, así que no se abrirá sola. Corre: npm run iris:install -- "${area.name}" /ruta/al/repo`;
     const { iris: _i, ...rest } = it;
     const upd = on ? { ...rest, iris: { launch: true, state: 'pending' } } : rest;
     return { plan: { ...plan, items: plan.items.map((i) => (i.id === id ? upd : i)) }, result: `${lineOf(plan, upd)}${on ? `\n(se abrirá sola a las ${fmtMin(it.at)})` : ''}` };

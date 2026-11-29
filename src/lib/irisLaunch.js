@@ -5,6 +5,7 @@
 
 import { durOf, fmtMin, isoOf, addDays } from './areaPlan';
 import { notesOf } from './iris';
+import { schoolOf, courseDir, nextDeadline, daysText } from './school';
 
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -13,7 +14,7 @@ export const stateOf = (it) => (it.iris && it.iris.state) || 'pending';
 
 // now: a Date (local time). areas: { "MediLyft": "/path/to/repo", ... } (area name, case-insensitive).
 // Returns { due: [items to open now], missed: [items whose time passed without opening], noDir: [items due but their area has no folder] }.
-export function findDue(plan, now, areas = {}) {
+export function findDue(plan, now, areas = {}, opts = {}) {
   const today = isoOf(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const dirOf = (areaId) => {
@@ -21,6 +22,11 @@ export function findDue(plan, now, areas = {}) {
     if (!a) return null;
     const key = Object.keys(areas).find((k) => k.trim().toLowerCase() === a.name.trim().toLowerCase());
     return key ? areas[key] : null;
+  };
+  // A study block of a course (item.course) opens in that course's folder (courses root + course code); any other block in its area's folder.
+  const dirFor = (it) => {
+    if (it.course) { const c = schoolOf(plan).courses.find((x) => x.id === it.course); return courseDir(c, opts.courseRoot) || null; }
+    return dirOf(it.area);
   };
   const due = []; const missed = []; const noDir = [];
   plan.items.forEach((it) => {
@@ -31,9 +37,9 @@ export function findDue(plan, now, areas = {}) {
     // it runs, for up to a day. Only blocks that never became due are missed.
     const queued = it.iris && it.iris.notified === true && it.day >= addDays(today, -1);
     if (past && !queued) { missed.push(it); return; }
-    if (past && queued) { const dir = dirOf(it.area); if (dir) due.push({ item: it, dir }); else noDir.push(it); return; }
+    if (past && queued) { const dir = dirFor(it); if (dir) due.push({ item: it, dir }); else noDir.push(it); return; }
     if (it.day === today && nowMin >= it.at) {
-      const dir = dirOf(it.area);
+      const dir = dirFor(it);
       if (dir) due.push({ item: it, dir }); else noDir.push(it);
     }
   });
@@ -79,6 +85,18 @@ export function orderBrief(plan, item) {
 // max: the longest brief to put inside the message. A long order is cut: the full text is in the area's IRIS inbox,
 // which the hook shows when the conversation starts, so nothing is lost (and a link to the app stays short enough).
 export function launchPrompt(plan, item, { max = 1500 } = {}) {
+  const course = item.course ? schoolOf(plan).courses.find((x) => x.id === item.course) : null;
+  if (course) {
+    const next = nextDeadline(course, isoOf(new Date()));
+    const aname = (plan.areas.find((a) => a.id === item.area) || {}).name || item.area;
+    return [
+      `Sesión de estudio de ${course.name}: "${item.text}" (${fmtMin(item.at)}–${fmtMin(item.at + durOf(item))}, ${durOf(item)} min).`,
+      next ? `Próxima fecha: ${next.deadline.label} el ${next.deadline.date} (${daysText(next.days)}).` : '',
+      '',
+      'Empieza como dice tu CLAUDE.md: lee objetivos.md, progreso.md y notas/, resume en tres líneas dónde quedamos y propón el plan de esta sesión. Espera mi OK.',
+      `Al terminar, actualiza progreso.md y objetivos.md, y avisa al centro con report_progress(area="${aname}", item_id="${item.id}", text="…", done=true si completé lo planeado).`
+    ].filter((l, i) => l !== '' || i > 0).join('\n');
+  }
   const area = (plan.areas.find((a) => a.id === item.area) || {}).name || item.area;
   let brief = orderBrief(plan, item) || `(El centro de mando no dejó detalle. Mira tu buzón y los bloques de tu área.)`;
   if (brief.length > max) brief = `${brief.slice(0, max).trimEnd()}…\n(El encargo sigue; está completo en tu buzón de IRIS, que ya se te muestra al empezar.)`;

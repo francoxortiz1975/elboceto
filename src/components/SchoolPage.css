@@ -23,3 +23,13 @@
 .sch-grade > span { display: grid; gap: 1px; }
 .sch-grade b { font-weight: 500; font-size: 1.05rem; }
 .sch-add { padding: 12px 16px 16px; }
+
+.sch-days { font-size: .82rem; font-weight: 600; color: var(--silver); width: 44px; }
+.sch-days.soon { color: var(--amber); }
+.sch-dl { display: grid; gap: 1px; text-align: left; background: none; border: 0; padding: 0; min-height: 52px; cursor: pointer; align-content: center; font-size: .9rem; }
+.sch-dl small { font-size: .72rem; color: var(--t2); font-weight: 400; }
+.sch-sec { margin: 10px 0 0; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--t2); }
+.sch-next { padding: 4px 16px 0; font-size: .78rem; color: var(--amber); }
+.sch-dtxt { font-size: .8rem; font-weight: 500; color: var(--silver); }
+.sch-link { background: none; border: 0; color: var(--a1); font-size: .86rem; min-height: 44px; text-align: left; cursor: pointer; padding: 0; }
+.sch-link.center { text-align: center; color: var(--t2); }

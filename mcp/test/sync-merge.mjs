@@ -103,3 +103,16 @@ ok(m.finance.cats.length === 1 && !('inbox' in m), 'finance created on one side 
   const m2 = mergePlans(B, { ...P0, ...sc([g('g1', 10)]), school: { ...B.school, max: 100, courses: B.school.courses } }, { ...P0, ...sc([g('g1', 10), g('g3', 15)]) });
   ok(m2.school.max === 100 && m2.school.courses[0].grades.length === 2, 'school: the scale changed here and a grade added there both survive');
 }
+
+// school deadlines: one added here, another from IRIS in the same course; one deleted on a side
+{
+  const dl = (id, date = '2026-12-10') => ({ id, label: id, date, kind: 'exam' });
+  const sc = (deadlines) => ({ school: { max: 20, pass: 10, courses: [{ id: 'c1', name: 'POO', coef: 1, grades: [], deadlines }] } });
+  const B = { ...P0, ...sc([dl('d1'), dl('d2')]) };
+  const mm = mergePlans(B, { ...P0, ...sc([dl('d1'), dl('d2'), dl('d3')]) }, { ...P0, ...sc([dl('d1', '2026-12-11'), dl('d2'), dl('d4')]) });
+  ok(mm.school.courses[0].deadlines.map((x) => x.id).sort().join() === 'd1,d2,d3,d4', 'school: deadlines added on both sides are both kept');
+  ok(mm.school.courses[0].deadlines.find((x) => x.id === 'd1').date === '2026-12-11', 'school: a deadline moved on one side keeps its new date');
+  const m3 = mergePlans(B, { ...P0, ...sc([dl('d1')]) }, { ...P0, ...sc([dl('d1'), dl('d2')]) });
+  ok(m3.school.courses[0].deadlines.map((x) => x.id).join() === 'd1', 'school: a deadline deleted on one side (untouched on the other) stays deleted');
+}
+

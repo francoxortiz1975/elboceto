@@ -102,7 +102,7 @@ function mergeSchool(base, local, cloud) {
   const bc = byId(b), lc = byId(l), cc = byId(c);
   const merged = mergeById(b.courses, l.courses, c.courses).map((k) => {
     const bk = bc[k.id] || {}; const lk = lc[k.id]; const ck = cc[k.id];
-    return lk && ck ? { ...k, grades: mergeById(bk.grades, lk.grades, ck.grades) } : k;
+    return lk && ck ? { ...k, grades: mergeById(bk.grades, lk.grades, ck.grades), deadlines: mergeById(bk.deadlines, lk.deadlines, ck.deadlines) } : k;
   });
   return { ...mergeKeys({ max: b.max, pass: b.pass }, { max: l.max, pass: l.pass }, { max: c.max, pass: c.pass }), courses: merged };
 }
