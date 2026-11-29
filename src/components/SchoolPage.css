@@ -35,3 +35,20 @@
 .sch-link.center { text-align: center; color: var(--t2); }
 .sch-cnt { color: var(--t2); font-weight: 400; margin-left: 2px; }
 .nx-seg button[aria-selected="true"] .sch-cnt { color: var(--silver); }
+
+.sch-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
+.sch-chip { font-size: .74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); color: var(--silver); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-chip.coef { color: #fff; background: rgba(var(--g1), .28); border-color: rgba(var(--g1), .6); font-size: .8rem; }
+.sch-chip.only { color: #1a1204; background: linear-gradient(160deg, #ffd58a, #f2a03d); border-color: transparent; font-size: .8rem; }
+.sch-chip.split { font-weight: 500; }
+.sch-slots { padding: 10px 16px 0; display: grid; gap: 8px; }
+.sch-slot { display: grid; grid-template-columns: 1fr 76px 92px; gap: 8px; align-items: center; min-height: 48px; }
+.sch-slotname { background: none; border: 0; text-align: left; font-size: .9rem; padding: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.sch-slot.empty .sch-slotname { color: var(--silver); }
+.sch-slotbox { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; border-radius: 12px; background: rgba(2,5,12,.5); border: 1px solid rgba(255,255,255,.12); font-size: .8rem; color: var(--t2); }
+.sch-slotbox input { width: 100%; min-width: 0; background: none; border: 0; outline: 0; color: var(--t1); font-size: 16px; text-align: right; padding: 0; }
+.sch-slotbox:focus-within { border-color: var(--a1); }
+.sch-slotbox.grade input { font-weight: 600; }
+.sch-slot:not(.empty) .sch-slotbox.grade { border-color: rgba(var(--g1), .55); background: rgba(var(--g1), .12); }
+.sch-slotbox.many { cursor: pointer; justify-content: flex-end; color: var(--t1); font-weight: 600; }
+.sch-slots .sch-link { min-height: 40px; }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ArrowLeft, Palette, Plus, Pencil, Settings2, ChevronDown, Check } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
@@ -152,6 +152,39 @@ function ScaleForm({ init, onSave }) {
   );
 }
 
+// One part of the evaluation as a slot: its name, its percentage (editable here) and its grade (typed here). Nothing to link.
+function Slot({ course, part, max, onWeight, onScore, onOpen }) {
+  const many = Sch.partGradeCount(course, part.id) > 1;
+  const score = Sch.partScore(course, part.id);
+  const fmt = (n) => (n === null ? '' : String(Math.round(n * 100) / 100).replace('.', ','));
+  const [w, setW] = useState(String(part.weight).replace('.', ','));
+  const [g, setG] = useState(fmt(score));
+  useEffect(() => { setW(String(part.weight).replace('.', ',')); }, [part.weight]);
+  useEffect(() => { setG(fmt(score)); }, [score]); // eslint-disable-line react-hooks/exhaustive-deps
+  const commitW = () => { const v = Sch.parseCoef(w); if (v > 0 && v <= 100) { if (v !== part.weight) onWeight(v); } else setW(String(part.weight).replace('.', ',')); };
+  const commitG = () => {
+    if (g.trim() === '') { if (score !== null) onScore(''); return; }
+    const v = Sch.parseCoef(g);
+    if (v >= 0 && v <= max) { if (v !== score) onScore(g); } else setG(fmt(score));
+  };
+  const key = (fn) => (e) => { if (e.key === 'Enter') { e.currentTarget.blur(); fn(); } };
+  return (
+    <div className={`sch-slot${score === null ? ' empty' : ''}`}>
+      <button type="button" className="sch-slotname" onClick={onOpen} aria-label={`Editar la parte ${part.label}`}>{part.label}</button>
+      <label className="sch-slotbox" aria-label={`Porcentaje de ${part.label}`}>
+        <input value={w} inputMode="decimal" onChange={(e) => setW(e.target.value)} onBlur={commitW} onKeyDown={key(commitW)} /><span>%</span>
+      </label>
+      {many ? (
+        <button type="button" className="sch-slotbox many" onClick={onOpen} title="Varias notas: promedio">{fmt(score)}<span>prom.</span></button>
+      ) : (
+        <label className="sch-slotbox grade" aria-label={`Nota de ${part.label}`}>
+          <input value={g} inputMode="decimal" placeholder="—" onChange={(e) => setG(e.target.value)} onBlur={commitG} onKeyDown={key(commitG)} /><span>/{max}</span>
+        </label>
+      )}
+    </div>
+  );
+}
+
 function verdict(st, max) {
   if (st.status === 'none') return { text: 'Sin notas todavía', cls: '' };
   if (st.status === 'closed') return { text: `Nota final ${num(st.final)}`, cls: st.final >= st.target ? 'nx-pos' : 'nx-neg' };
@@ -257,31 +290,38 @@ export function SchoolPage({ plan, onChange }) {
               const st = Sch.courseStats(c, sch);
               const v = verdict(st, sch.max);
               const isOpen = open.has(c.id);
+              const examOnly = Sch.isExamOnly(c);
+              const loose = c.grades.filter((g) => !g.part || Sch.partGradeCount(c, g.part) > 1 || !(c.parts || []).some((x) => x.id === g.part));
               return (
                 <Widget key={c.id} id={`sch.c.${c.id}`} def="violeta" name={c.name} tint pad={false}>
                   <div className="sch-chead">
                     <button type="button" className="sch-ctitle" aria-expanded={isOpen} onClick={() => toggle(c.id)}>
                       <span className="sch-avg">{num(st.avg)}</span>
-                      <span className="sch-cname"><b>{c.name}</b><small>coef. {num(c.coef)} · {st.graded > 0 ? `${num(st.graded)}% calificado` : 'sin notas'}</small></span>
+                      <span className="sch-cname"><b>{c.name}</b><small>{st.graded > 0 ? `${num(st.graded)}% calificado` : 'sin notas'}</small></span>
                       <ChevronDown size={18} className={`sch-chev${isOpen ? ' up' : ''}`} />
                     </button>
                     <button type="button" className="nx-iconbtn sm" aria-label={`Editar ${c.name}`} onClick={() => setSheet({ type: 'course', course: c.id })}><Pencil /></button>
                   </div>
+                  <div className="sch-chips">
+                    <span className="sch-chip coef">Coef. {num(c.coef)}</span>
+                    {examOnly ? <span className="sch-chip only">Solo examen</span> : (c.parts || []).length > 0 && <span className="sch-chip split">{Sch.splitText(c)}</span>}
+                  </div>
                   <div className="sch-bar" role="img" aria-label={`${num(st.graded)}% calificado`}><i style={{ width: `${Math.min(100, st.graded)}%` }} /></div>
+                  <div className="sch-slots">
+                    {(c.parts || []).length === 0 && <p className="nx-note">Aún no hay partes. Añade las que tenga el curso (Examen, Contrôle continu, Projet…), con su porcentaje, y escribe cada nota ahí mismo.</p>}
+                    {(c.parts || []).map((pt) => (
+                      <Slot key={pt.id} course={c} part={pt} max={sch.max}
+                        onWeight={(x) => onChange((p) => Sch.editPart(p, c.id, pt.id, { weight: x }))}
+                        onScore={(x) => onChange((p) => Sch.setPartScore(p, c.id, pt.id, x))}
+                        onOpen={() => setSheet({ type: 'part', course: c.id, id: pt.id })} />
+                    ))}
+                    {(c.parts || []).length > 0 && Sch.partsTotal(c) !== 100 && <p className="nx-note nx-warn">Los porcentajes suman {num(Sch.partsTotal(c))}%, no 100%.</p>}
+                    <button type="button" className="sch-link" onClick={() => setSheet({ type: 'part', course: c.id })}>+ Añadir parte</button>
+                  </div>
                   <div className={`sch-verdict ${v.cls}`}>{v.text}{st.over ? ' · los pesos suman más de 100%' : ''}</div>
                   {(() => { const nx = Sch.nextDeadline(c, today); return nx ? <div className="sch-next">{Sch.DEADLINE_KIND_ES[nx.deadline.kind]}: {nx.deadline.label} · {Sch.daysText(nx.days)}</div> : null; })()}
                   {isOpen && (
                     <div className="sch-grades">
-                      <div className="sch-sec">Evaluación{(c.parts || []).length ? ` · ${Sch.partsTotal(c)}% definido` : ''}</div>
-                      {(c.parts || []).length === 0 && <p className="nx-note">Define cómo se reparte la nota (por ejemplo Examen 60%, Proyecto 40%) y cada nota se apunta contra una parte.</p>}
-                      {Sch.partsStatus(c).map(({ part: pt, score }) => (
-                        <button key={pt.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'part', course: c.id, id: pt.id })}>
-                          <span>{pt.label}<small>vale {num(pt.weight)}% · {score === null ? 'pendiente' : 'con nota'}</small></span>
-                          <b>{score === null ? '—' : num(score)}{score !== null && <small>/{sch.max}</small>}</b>
-                        </button>
-                      ))}
-                      {(c.parts || []).length > 0 && Sch.partsTotal(c) !== 100 && <p className="nx-note nx-warn">Las partes suman {Sch.partsTotal(c)}%, no 100%.</p>}
-                      <button type="button" className="sch-link" onClick={() => setSheet({ type: 'part', course: c.id })}>+ Añadir parte</button>
                       <div className="sch-sec">Fechas</div>
                       {(c.deadlines || []).length === 0 && <p className="nx-note">Sin fechas todavía.</p>}
                       {(c.deadlines || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((d) => (
@@ -291,17 +331,17 @@ export function SchoolPage({ plan, onChange }) {
                         </button>
                       ))}
                       <button type="button" className="sch-link" onClick={() => setSheet({ type: 'deadline', course: c.id })}>+ Añadir fecha</button>
-                      <div className="sch-sec">Notas</div>
-                      {c.grades.length === 0 && <p className="nx-note">Aún no hay notas en este curso.</p>}
-                      {c.grades.map((g) => (
+                      <div className="sch-sec">Otras notas (sueltas o de partes con varias notas)</div>
+                      {loose.length === 0 && <p className="nx-note">Ninguna. Las notas de cada parte se escriben arriba, en su casilla.</p>}
+                      {loose.map((g) => (
                         <button key={g.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'grade', course: c.id, id: g.id })}>
                           <span>{g.label}<small>pesa {num(g.weight)}%{g.part && (c.parts || []).find((x) => x.id === g.part) ? ` · ${(c.parts || []).find((x) => x.id === g.part).label}` : ''}</small></span>
                           <b>{num(g.score)}<small>/{sch.max}</small></b>
                         </button>
                       ))}
+                      <button type="button" className="sch-link" onClick={() => setSheet({ type: 'grade', course: c.id })}>+ Añadir otra nota</button>
                     </div>
                   )}
-                  <div className="sch-add"><button type="button" className="nx-btn block" onClick={() => setSheet({ type: 'grade', course: c.id })}><Plus /> Añadir nota</button></div>
                 </Widget>
               );
             })}

@@ -110,16 +110,16 @@ export function addPart(plan, courseId, { label, weight }, id = uid()) {
   return { plan: mapCourse(plan, courseId, (c) => ({ ...c, parts: [...(c.parts || []), { id, label: lb, weight: w }] })), id };
 }
 export function editPart(plan, courseId, id, patch) {
-  return mapCourse(plan, courseId, (c) => ({
-    ...c,
-    parts: (c.parts || []).map((p) => {
-      if (p.id !== id) return p;
-      const n = { ...p };
-      if (patch.label !== undefined && String(patch.label).trim()) n.label = String(patch.label).trim();
-      if (patch.weight !== undefined) { const w = parseAmount(patch.weight); if (w > 0 && w <= 100) n.weight = w; }
-      return n;
-    })
-  }));
+  return mapCourse(plan, courseId, (c) => {
+    const cur = (c.parts || []).find((p) => p.id === id);
+    if (!cur) return c;
+    const n = { ...cur };
+    if (patch.label !== undefined && String(patch.label).trim()) n.label = String(patch.label).trim();
+    if (patch.weight !== undefined) { const w = parseAmount(patch.weight); if (w > 0 && w <= 100) n.weight = w; }
+    // the grades that belong to the part always count what the part is worth, so changing the percentage is enough
+    const grades = n.weight !== cur.weight ? c.grades.map((g) => (g.part === id ? { ...g, weight: n.weight } : g)) : c.grades;
+    return { ...c, parts: c.parts.map((p) => (p.id === id ? n : p)), grades };
+  });
 }
 // Deleting a part keeps its grades (they just stop pointing at it).
 export const deletePart = (plan, courseId, id) => mapCourse(plan, courseId, (c) => ({ ...c, parts: (c.parts || []).filter((p) => p.id !== id), grades: c.grades.map((g) => { if (g.part !== id) return g; const { part: _p, ...rest } = g; return rest; }) }));
@@ -288,5 +288,27 @@ export function applyMcc(plan) {
   });
   return { plan: p, changed };
 }
+// The grade of a part, typed straight into its slot: creates it, changes it, or removes it when the box is emptied.
+// A part with several grades (for example three TPs inside the continuous control) is left alone: edit those one by one.
+export function setPartScore(plan, courseId, partId, score) {
+  const course = schoolOf(plan).courses.find((c) => c.id === courseId);
+  const part = course && (course.parts || []).find((p) => p.id === partId);
+  if (!part) return plan;
+  const mine = course.grades.filter((g) => g.part === partId);
+  if (mine.length > 1) return plan;
+  const blank = score === undefined || score === null || String(score).trim() === '';
+  if (blank) return mine.length ? deleteGrade(plan, courseId, mine[0].id) : plan;
+  const v = parseAmount(score);
+  if (!(v >= 0) || v > schoolOf(plan).max) return plan;
+  if (mine.length) return editGrade(plan, courseId, mine[0].id, { score: v, weight: part.weight });
+  return addGrade(plan, courseId, { label: part.label, score: v, weight: part.weight, part: partId }).plan;
+}
+// The single grade of a part, or the average of several; null when there is none.
+export const partScore = (course, partId) => { const st = partsStatus(course).find((x) => x.part.id === partId); return st ? st.score : null; };
+export const partGradeCount = (course, partId) => course.grades.filter((g) => g.part === partId).length;
+// The two things that matter most at a glance: a course that is only an exam, and how its grade is split.
+export const isExamOnly = (course) => (course.parts || []).length === 1 && /exam/i.test(course.parts[0].label);
+export const splitText = (course) => (course.parts || []).map((p) => `${p.label.replace(/\s*\(.*\)\s*$/, '')} ${p.weight % 1 ? p.weight : Math.round(p.weight)}%`).join(' · ');
+
 // How many seeded courses still lack their ECTS or parts (to offer the button only when it would do something).
 export const mccPending = (plan) => applyMcc(plan).changed;
