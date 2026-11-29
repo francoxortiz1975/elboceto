@@ -23,7 +23,7 @@ const SWIPE_MIN_PX = 72; // a day swipe is deliberate: long, mostly horizontal a
 const SWIPE_RATIO = 2.2;
 const SWIPE_MAX_MS = 700;
 
-const sortKey = (it) => (typeof it.at === 'number' ? it.at : BAND_START[it.at] ?? 24 * 60 + 1);
+const sortKey = (it) => (it.urgent && !it.done ? -1 : typeof it.at === 'number' ? it.at : BAND_START[it.at] ?? 24 * 60 + 1); // urgent first
 const clampAt = (m) => Math.max(DAY_FROM, Math.min(DAY_TO - SNAP, Math.round(m / SNAP) * SNAP));
 const toMin = (hhmm) => (/^\d{2}:\d{2}$/.test(hhmm || '') ? Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) : null);
 
@@ -37,9 +37,10 @@ function relName(iso, today) {
 }
 
 function timeLabel(it) {
-  if (typeof it.at === 'number') return `${fmtMin(it.at)}–${fmtMin(it.at + durOf(it))}`;
+  const tag = it.urgent && !it.done ? 'Urgente · ' : '';
+  if (typeof it.at === 'number') return `${tag}${fmtMin(it.at)}–${fmtMin(it.at + durOf(it))}`;
   const band = BANDS.find((b) => b.id === it.at);
-  return band ? band.label : 'Sin hora';
+  return `${tag}${band ? band.label : 'Sin hora'}`;
 }
 
 // Next date strictly after `iso` that falls on weekday `dow` (0 = Sunday).
