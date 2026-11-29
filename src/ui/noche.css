@@ -2,7 +2,7 @@
 .nx-root {
   --a1: #6fb1ff; --a2: #2f6bf0; --g1: 111,177,255; --gl: 1; --ink: #04060b;
   --green: #4fd6a0; --red: #ff6b5e; --amber: #f2b84b; --t1: #eef2fa; --t2: #8391ad; --silver: #b4bcc9; --line: rgba(255,255,255,.07);
-  position: relative; min-height: 100dvh; background: var(--ink); color: var(--t1);
+  position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; background: var(--ink); color: var(--t1);
   font-family: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; isolation: isolate;
   -webkit-tap-highlight-color: transparent;
 }
