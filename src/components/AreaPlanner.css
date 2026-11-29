@@ -147,3 +147,24 @@ body.ap-moving, body.ap-moving * { cursor: grabbing !important; user-select: non
 
 .ap-badge { display: inline-block; margin-left: 6px; min-width: 16px; padding: 0 5px; border-radius: 999px; background: var(--ap-now); color: #fff; font: 600 0.6rem/16px var(--font-mono); text-align: center; vertical-align: 1px; }
 .ap-seg button[aria-pressed="true"] .ap-badge { background: var(--bg-book); color: var(--text-ink); }
+
+/* Touch screens and narrow windows: a finger scrolls, it never drags, stretches, deletes or creates by accident.
+   Everything that was only reachable by hover or drag (grip, ×, kind, stretch handle, tap-to-create) is out of reach;
+   the explicit "+" buttons add, and the day checklist (Día) has the menu to move or delete a block. */
+.ap-hadd, .ap-addtouch { display: none; }
+@media (pointer: coarse), (max-width: 768px) {
+  .ap-grip { visibility: hidden; pointer-events: none; touch-action: auto; }
+  .ap-item, .ap-item.ghost { cursor: default; }
+  .ap-del, .ap-kind, .ap-rs { display: none; }
+  .ap-lock[aria-pressed="false"] { visibility: hidden; pointer-events: none; }
+  .ap-lock[aria-pressed="true"] { pointer-events: none; }
+  .ap-cell, .ap-cell.slot, .ap-cell.tall { cursor: default; }
+  .ap-cell:hover { background: transparent; } /* :hover sticks after a tap on a touch screen */
+  .ap-item:hover { background: transparent; }
+  .ap-hint { display: none; }
+  .ap-hadd { display: inline-grid; place-items: center; flex: none; margin-left: auto; width: 32px; height: 32px; margin-top: -4px; margin-bottom: -4px; border: 1px solid var(--text-subtle); border-radius: var(--radius-md); background: var(--bg-book); color: var(--text-ink); font: 500 1.2rem/1 var(--font-body); cursor: pointer; }
+  .ap-addtouch { display: inline-block; margin-left: 8px; min-height: 36px; }
+  .ap-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .ap-seg::-webkit-scrollbar { display: none; }
+  .ap-seg button { white-space: nowrap; min-height: 34px; }
+}

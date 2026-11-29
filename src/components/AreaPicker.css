@@ -7,3 +7,8 @@
 .apick-opt i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
 .apick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apick-opt kbd { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-subtle); border: var(--border-hairline); border-radius: 3px; padding: 0 4px; }
+
+@media (pointer: coarse), (max-width: 768px) {
+  .apick-opt { min-height: 44px; font-size: 0.95rem; }
+  .apick-opt kbd { display: none; }
+}

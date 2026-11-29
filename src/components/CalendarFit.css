@@ -22,6 +22,13 @@
 @media (pointer: coarse) {
   .wk-untimed .ap-del { opacity: 1; }
 }
+/* Touch screens add with an explicit "+" per day; nothing is created by tapping the background. */
+.wk-add { flex: none; width: 40px; height: 40px; border: 1px solid var(--text-subtle); border-radius: var(--radius-md); background: var(--bg-note); color: var(--text-ink); font: 500 1.3rem/1 var(--font-body); cursor: pointer; display: inline-grid; place-items: center; }
+.wk-add:active { background: var(--bg-active); }
+@media (pointer: coarse), (max-width: 768px) {
+  /* a 10px trash can next to the check box is too easy to hit: deleting is done from Plan → Día */
+  .planner-task-card .wk-del, .wk-untimed .ap-del { display: none; }
+}
 
 /* ── Time blocks ──────────────────────────────────────────────────────── */
 .planner-task-card { container: wkcard / inline-size; }

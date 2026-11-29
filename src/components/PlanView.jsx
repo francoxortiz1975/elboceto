@@ -3,6 +3,7 @@ import { AreaPlanner } from './AreaPlanner';
 import { WeeklyPlanner } from './WeeklyPlanner';
 import { SocialManager } from './SocialManager';
 import { SchedulerPage } from './SchedulerPage';
+import { MobileDayView } from './MobileDayView';
 import { PlanBadgeContext } from './planBadges';
 import { isoOf } from '../lib/areaPlan';
 import { overdueItems } from '../lib/scheduler/overdue';
@@ -20,6 +21,10 @@ export function PlanView(props) {
 }
 
 function PlanViewBody({ tab, onTabChange, areaPlan, onChangeAreaPlan, onBack, compact, ...weeklyProps }) {
+  // On the phone the day is a checklist (area bar + big check boxes), not the 15-minute grid.
+  if (tab === 'day' && compact) {
+    return <MobileDayView plan={areaPlan} onChange={onChangeAreaPlan} tab={tab} onTabChange={onTabChange} />;
+  }
   if (tab === 'board' || tab === 'day') {
     return (
       <AreaPlanner

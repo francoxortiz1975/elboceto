@@ -34,6 +34,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
   const [toast, setToast] = useState('');
   const [dayTarget, setDayTarget] = useState(''); // area that receives new blocks in the full-day lens
   const gestureEnd = useRef(0); // time a stretch/drag last ended; swallows its trailing click
+  const lastPointer = useRef('mouse'); // 'touch' | 'mouse' | 'pen': a finger never creates, drags or stretches anything
   const wrapRef = useRef(null);
   const toastTimer = useRef(null);
 
@@ -186,9 +187,9 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
   // inside the detailed grid the minute snaps to SNAP.
   const startMove = (e, it, eff) => {
     if (e.button !== 0) return;
-    const onGrip = e.target.closest('.ap-grip');
     if (e.target.closest('textarea, .ap-chk, .ap-del, .ap-rs, .ap-lock, .ap-kind')) return;
-    if (e.pointerType === 'touch' && !onGrip) return;
+    // A finger scrolls; it never drags a block. (Blocks are moved from the day checklist's menu, or with a mouse.)
+    if (e.pointerType === 'touch') return;
     const rect = e.currentTarget.getBoundingClientRect();
     const grabMin = typeof eff.at === 'number' ? (e.clientY - rect.top) / PX_PER_MIN : 0;
     const startX = e.clientX;
@@ -241,6 +242,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
   };
 
   const startResize = (e, it, eff) => {
+    if (e.pointerType === 'touch') return;
     e.preventDefault();
     e.stopPropagation();
     const startY = e.clientY;
@@ -259,6 +261,12 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
     window.addEventListener('pointerup', up);
   };
 
+  // Explicit "+" for touch screens: a block without hour in today's "Cuando sea" row, focused to type.
+  const addToday = (areaId) => {
+    const item = makeItem(areaId, { day: today, at: 'any' });
+    mutate((p) => ({ ...p, items: [...p.items, item] }));
+    setFocusId(item.id);
+  };
   const addArea = () => {
     const used = plan.areas.map((a) => a.c);
     const c = AREA_COLORS.findIndex((_, i) => !used.includes(i));
@@ -354,6 +362,8 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
 
   const onCellClick = (row, col, ev) => {
     if (col.kind === 'rest') return;
+    // A tap with a finger is a scroll that ended (or one that stopped the inertia): it never creates a block.
+    if (lastPointer.current === 'touch') return;
     // Releasing a stretch fires a click on whatever is under the pointer, and
     // clicking a block's padding or time label bubbles up here too; neither
     // should create a new block.
@@ -424,11 +434,12 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
             >
               {visibleAreas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
+            <button type="button" className="ap-btn ap-addtouch" onClick={() => addToday((visibleAreas.find((a) => a.id === dayTarget) || visibleAreas[0]).id)}>+ Añadir</button>
           </label>
         )}
       </div>
 
-      <div className="ap-wrap" ref={wrapRef}>
+      <div className="ap-wrap" ref={wrapRef} onPointerDownCapture={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}>
         <div className="ap-board" style={{ gridTemplateColumns: gridTemplate, minWidth: boardMinWidth }}>
           <div className="ap-hcell corner">{areaMode ? 'Tiempo ↓ / Área →' : 'Tiempo ↓'}</div>
           {cols.map((col) => {
@@ -462,6 +473,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
                       if (name !== a.name) mutate((p) => ({ ...p, areas: p.areas.map((x) => (x.id === a.id ? { ...x, name } : x)) }));
                     }}
                   />
+                  <button className="ap-hadd" aria-label={`Añadir tarea a ${a.name}`} onClick={() => addToday(a.id)}>+</button>
                 </div>
                 <div className="ap-acount">
                   {total ? `${open} pendiente${open === 1 ? '' : 's'} hoy` : 'nada hoy'}

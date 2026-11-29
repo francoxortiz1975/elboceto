@@ -169,7 +169,8 @@ export default function App() {
       const saved = localStorage.getItem(STORAGE_KEY_PLAN_TAB);
       if (saved === 'day' || saved === 'board' || saved === 'week' || saved === 'month' || saved === 'social' || saved === 'motor') return saved;
     } catch { /* storage unavailable */ }
-    return 'board';
+    // First time on a phone: open on the day checklist, the view that is useful there.
+    return typeof window !== 'undefined' && window.innerWidth <= 768 ? 'day' : 'board';
   });
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY_PLAN_TAB, planTab); } catch { /* storage unavailable */ }
@@ -786,7 +787,7 @@ function parseTextToBlocks(rawText) {
   useEffect(() => {
     const handleWheel = (e) => {
       // Scrolling the plan's own grids must not flip back to the canvas.
-      if (e.target.closest('.note-card') || e.target.closest('.freeform-node') || e.target.closest('.ap-wrap') || e.target.closest('.mc-wrap') || e.target.closest('.sm-wrap') || e.target.closest('.sc-wrap') || e.target.closest('.vertical-more-panel')) {
+      if (e.target.closest('.note-card') || e.target.closest('.freeform-node') || e.target.closest('.ap-wrap') || e.target.closest('.mc-wrap') || e.target.closest('.sm-wrap') || e.target.closest('.sc-wrap') || e.target.closest('.md-root') || e.target.closest('.vertical-more-panel')) {
         return;
       }
 

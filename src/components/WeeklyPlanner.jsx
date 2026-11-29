@@ -108,6 +108,11 @@ export function WeeklyPlanner({
   const [picker, setPicker] = useState(null); // "¿Para qué área?" popover: { x, y, create(areaId) }
   const [newBlockId, setNewBlockId] = useState(null); // block that should grab focus so you can type its title
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
+  // Touch screens: a finger scrolls, it never drags, stretches or creates a block. New blocks come from the "+" of
+  // each day; moving, editing and deleting a block is done from the day checklist (Plan → Día).
+  const [isTouch] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const explicitAdd = isMobile || isTouch;
+  const lastPointer = useRef('mouse'); // kind of the last pointer that touched the grid
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -586,7 +591,7 @@ export function WeeklyPlanner({
       )}
 
       {mode === 'week' && (
-            <div className="planner-grid-wrapper" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="planner-grid-wrapper" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }} onPointerDownCapture={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}>
         <div className="planner-grid-inner" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: '100%' }}>
 
           {/* Day headers */}
@@ -598,6 +603,9 @@ export function WeeklyPlanner({
                   <span className="font-title" style={{ fontSize: '1.05rem', fontStyle: 'italic', fontWeight: day.isToday ? 600 : 400 }}>{day.label}</span>
                   <span className="font-mono" style={{ fontSize: '0.65rem', color: day.isToday ? 'var(--text-ink)' : 'var(--text-muted)' }}>{day.formattedDate}</span>
                 </div>
+                {explicitAdd && (
+                  <button type="button" className="wk-add" aria-label={`Añadir tarea el ${day.label} ${day.formattedDate}`} onClick={(e) => addUntimedItem(day, e)}>+</button>
+                )}
               </div>
             ))}
           </div>
@@ -612,9 +620,8 @@ export function WeeklyPlanner({
                   <div
                     key={day.key}
                     style={{ borderLeft: 'var(--border-hairline)', padding: '3px 4px', display: 'grid', gap: '2px', alignContent: 'start', minWidth: 0, minHeight: '28px', cursor: 'crosshair' }}
-                    title="Doble clic para añadir una tarea sin hora"
-                    onClick={e => { if (isMobile && !e.target.closest('.ap-item')) addUntimedItem(day, e); }}
-                    onDoubleClick={e => { if (!isMobile && !e.target.closest('.ap-item')) addUntimedItem(day, e); }}
+                    title={explicitAdd ? undefined : 'Doble clic para añadir una tarea sin hora'}
+                    onDoubleClick={e => { if (!explicitAdd && lastPointer.current !== 'touch' && !e.target.closest('.ap-item')) addUntimedItem(day, e); }}
                     onDragOver={e => { if (hasAreaDrag(e)) e.preventDefault(); }}
                     onDrop={e => {
                       if (!hasAreaDrag(e)) return;
@@ -681,16 +688,8 @@ export function WeeklyPlanner({
                   key={day.key}
                   ref={el => colRefs.current[day.key] = el}
                   style={{ position: 'relative', borderLeft: 'var(--border-hairline)', background: day.isToday ? 'rgba(var(--ink-rgb), 0.018)' : 'var(--bg-book)', cursor: 'crosshair' }}
-                  onClick={(e) => {
-                    if (isMobile && !e.target.closest('.planner-task-card')) {
-                      const colEl = colRefs.current[day.key];
-                      if (!colEl) return;
-                      const rect = colEl.getBoundingClientRect();
-                      addTimeTask(day, e.clientY - rect.top, e);
-                    }
-                  }}
                   onDoubleClick={(e) => {
-                    if (!isMobile && !e.target.closest('.planner-task-card')) {
+                    if (!explicitAdd && lastPointer.current !== 'touch' && !e.target.closest('.planner-task-card')) {
                       const colEl = colRefs.current[day.key];
                       if (!colEl) return;
                       const rect = colEl.getBoundingClientRect();
@@ -753,7 +752,6 @@ export function WeeklyPlanner({
                           if (!task.reel || e.target.closest('button') || !from) return;
                           if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 4) openReel(task);
                         }}
-                        onTouchStart={(e) => startDragMove(e, task, day.key)}
                         style={{
                           position: 'absolute',
                           top: `${yPct}%`,
@@ -828,6 +826,7 @@ export function WeeklyPlanner({
                               )}
                               <button
                                 style={{ background: 'none', border: 'none', color: task.isEvent ? 'rgba(var(--book-rgb), 0.7)' : 'var(--text-subtle)', cursor: 'pointer', fontSize: '0.7rem', padding: '0 1px' }}
+                                className="wk-del"
                                 onMouseDown={e => e.stopPropagation()}
                                 onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
                               >
@@ -863,6 +862,7 @@ export function WeeklyPlanner({
                                 )}
                                 <button
                                   style={{ background: 'none', border: 'none', color: task.isEvent ? 'rgba(var(--book-rgb), 0.7)' : 'var(--text-subtle)', cursor: 'pointer', fontSize: '0.7rem', padding: '0 1px' }}
+                                  className="wk-del"
                                   onMouseDown={e => e.stopPropagation()}
                                   onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
                                 >
@@ -888,10 +888,9 @@ export function WeeklyPlanner({
                           </>
                         )}
 
-                        {/* Bottom resize handle */}
-                        <div
+                        {/* Bottom resize handle (mouse only) */}
+                        {!isMobile && <div
                           onMouseDown={(e) => startDragResize(e, task, day.key)}
-                          onTouchStart={(e) => startDragResize(e, task, day.key)}
                           style={{
                             position: 'absolute',
                             bottom: 0,
@@ -900,10 +899,9 @@ export function WeeklyPlanner({
                             height: '6px',
                             cursor: 'ns-resize',
                             background: 'transparent',
-                            borderBottom: '2px solid rgba(var(--ink-rgb), 0.2)',
-                            touchAction: 'none'
+                            borderBottom: '2px solid rgba(var(--ink-rgb), 0.2)'
                           }}
-                        />
+                        />}
                       </div>
                     );
                   })}
