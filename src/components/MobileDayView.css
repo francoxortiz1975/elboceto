@@ -105,6 +105,28 @@
 .md-btn.danger.on { background: var(--danger); color: #fff; border-color: var(--danger); }
 .md-note { font-size: 0.78rem; color: var(--text-muted); }
 
+.md-when { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font: 500 0.8rem var(--font-body); color: var(--text-muted); }
+.md-when i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.md-when b { color: var(--text-ink); font-weight: 600; flex-basis: 100%; overflow-wrap: anywhere; }
+.md-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.md-btn.accent { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
+.md-btn.accent:disabled { background: var(--bg-note); color: var(--text-subtle); border-color: rgba(var(--ink-rgb), 0.2); }
+.md-lockbox { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--text-subtle); border-radius: var(--radius-md); background: var(--bg-note); }
+.md-grid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.md-opt { min-height: 56px; display: grid; align-content: center; gap: 1px; padding: 6px 12px; text-align: left; border: var(--border-strong); border-radius: var(--radius-md); background: var(--bg-note); cursor: pointer; }
+.md-opt b { font: 600 0.9rem var(--font-body); }
+.md-opt small { font: 500 0.64rem var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.md-opt[aria-pressed="true"] { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
+.md-opt[aria-pressed="true"] small { color: rgba(var(--book-rgb), 0.75); }
+.md-chip small { font: 500 0.6rem var(--font-mono); color: var(--text-muted); }
+.md-chip.plain[aria-pressed="true"] { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); box-shadow: none; }
+.md-chip.plain[aria-pressed="true"] small { color: rgba(var(--book-rgb), 0.75); }
+
+/* what Reagendar just did, with undo / go to that day */
+.md-toast { position: absolute; left: 12px; right: 12px; bottom: 76px; z-index: 6; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--text-ink); color: var(--bg-book); font: 500 0.82rem var(--font-body); box-shadow: var(--shadow-floating); }
+.md-toast span { flex: 1; min-width: 0; }
+.md-toast button { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--bg-book); font: 700 0.82rem var(--font-body); text-decoration: underline; cursor: pointer; }
+
 @media (prefers-reduced-motion: reduce) {
   .md-bar > div, .md-box { transition: none; }
 }

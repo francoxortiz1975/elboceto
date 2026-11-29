@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   AREA_COLORS, BANDS, DAY_FROM, DAY_TO, SNAP,
-  uid, isoOf, addDays, dayLabel, fmtMin, durLabel, durOf, completePastClasses, daysBetween
+  uid, isoOf, fromIso, addDays, dayLabel, fmtMin, durLabel, durOf, completePastClasses, daysBetween
 } from '../lib/areaPlan';
 import { openReel } from '../lib/contentPlan';
 import { getScheduler, kindDur } from '../lib/scheduler/config';
@@ -42,6 +42,32 @@ function timeLabel(it) {
   return band ? band.label : 'Sin hora';
 }
 
+// Next date strictly after `iso` that falls on weekday `dow` (0 = Sunday).
+function nextDow(iso, dow) {
+  let d = addDays(iso, 1);
+  while (fromIso(d).getDay() !== dow) d = addDays(d, 1);
+  return d;
+}
+// "hoy dom 29 nov", "mañana lun 30 nov", "sáb 5 dic", "sin fecha"
+function whenText(iso, today) {
+  if (iso === 'later') return 'sin fecha';
+  const n = daysBetween(today, iso);
+  if (n === 0) return `hoy ${dayLabel(iso)}`;
+  if (n === 1) return `mañana ${dayLabel(iso)}`;
+  return dayLabel(iso);
+}
+const slotOf = (it) => {
+  if (typeof it.at === 'number') return { kind: 'time', min: it.at };
+  if (BANDS.some((b) => b.id === it.at)) return { kind: 'band', id: it.at };
+  return { kind: 'any' };
+};
+const sameSlot = (a, b) => a.kind === b.kind && a.min === b.min && a.id === b.id;
+function slotText(slot, dur) {
+  if (slot.kind === 'time') return `${fmtMin(slot.min)}–${fmtMin(slot.min + dur)}`;
+  if (slot.kind === 'band') return BANDS.find((b) => b.id === slot.id).label.toLowerCase();
+  return 'sin hora';
+}
+
 const LockIcon = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" className="md-lock">
     <rect x="2" y="5.2" width="8" height="5.6" rx="1" fill="currentColor" />
@@ -63,6 +89,9 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
   // Earlier-day items that were ticked while this view is open stay on the list (struck through), so the rows below
   // do not jump up under the finger while several are being ticked, and a mistaken tap can be undone.
   const [kept, setKept] = useState(() => new Set());
+  const [toast, setToast] = useState(null); // { id, text, prev, day }: what "Reagendar" just did, with Deshacer
+  const toastTimer = useRef(null);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
     const t = setInterval(() => setClock(new Date()), 60000);
@@ -108,6 +137,20 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
   const toggleDone = (it) => {
     if (!it.done && ISO.test(it.day || '') && it.day < today) setKept((k) => new Set(k).add(it.id));
     patchItem(it.id, { done: !it.done });
+  };
+  // Reagendar: any day (also out of this view), a time or a band. Says what happened and lets you undo it.
+  const reschedule = (it, patch, text) => {
+    const prev = { day: it.day, at: it.at, dur: it.dur };
+    patchItem(it.id, patch);
+    setSheet(null);
+    clearTimeout(toastTimer.current);
+    setToast({ id: it.id, text, prev, day: patch.day });
+    toastTimer.current = setTimeout(() => setToast(null), 8000);
+  };
+  const undoReschedule = () => {
+    if (!toast) return;
+    patchItem(toast.id, toast.prev);
+    setToast(null);
   };
   const addItem = ({ text, area, at }) => {
     const cfg = getScheduler(plan);
@@ -251,6 +294,16 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
         <span aria-hidden="true">+</span> Añadir
       </button>
 
+      {toast && (
+        <div className="md-toast" role="status">
+          <span>{toast.text}</span>
+          {ISO.test(toast.day || '') && toast.day !== viewDay && (
+            <button type="button" onClick={() => { setViewDay(toast.day); setToast(null); }}>Ver</button>
+          )}
+          <button type="button" onClick={undoReschedule}>Deshacer</button>
+        </div>
+      )}
+
       {sheet && sheet.kind === 'add' && (
         <AddSheet
           areas={areas} colorOf={colorOf} dayText={`${relName(viewDay < today ? today : viewDay, today)} · ${dayLabel(viewDay < today ? today : viewDay)}`}
@@ -262,7 +315,9 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
       {sheet && sheet.kind === 'item' && openItem && (
         <ItemSheet
           key={openItem.id} it={openItem} areas={areas} colorOf={colorOf} today={today} cfg={getScheduler(plan)}
+          pendingOn={(iso) => plan.items.filter((i) => i.day === iso && !i.done && i.id !== openItem.id).length}
           onPatch={(patch) => patchItem(openItem.id, patch)}
+          onReschedule={(patch, text) => reschedule(openItem, patch, text)}
           onDelete={() => { removeItem(openItem.id); setSheet(null); }}
           onClose={() => setSheet(null)}
         />
@@ -339,10 +394,10 @@ function AddSheet({ areas, colorOf, dayText, initialArea, onClose, onAdd }) {
   );
 }
 
-function ItemSheet({ it, areas, colorOf, today, cfg, onPatch, onDelete, onClose }) {
+function ItemSheet({ it, areas, colorOf, today, cfg, pendingOn, onPatch, onReschedule, onDelete, onClose }) {
+  const [view, setView] = useState('main'); // 'main' | 'move'
   const [text, setText] = useState(it.text || '');
   const [confirmDel, setConfirmDel] = useState(false);
-  const picker = useRef(null);
   // The second tap that really deletes is only valid for a few seconds.
   useEffect(() => {
     if (!confirmDel) return undefined;
@@ -350,84 +405,155 @@ function ItemSheet({ it, areas, colorOf, today, cfg, onPatch, onDelete, onClose 
     return () => clearTimeout(t);
   }, [confirmDel]);
   const locked = !!it.lock;
-  const timed = typeof it.at === 'number';
+  const area = areas.find((a) => a.id === it.area) || areas[0];
   const commitText = () => {
     const t = text.trim();
     if (!t) { setText(it.text || ''); return; }
     if (t !== it.text) onPatch({ text: t });
   };
-  const moveTo = (day) => {
-    if (locked) return;
-    if (day === 'later') { onPatch({ day: 'later', at: 'any', dur: undefined }); return; }
-    onPatch({ day });
-  };
-  const setTime = (hhmm) => {
-    if (locked) return;
-    const m = toMin(hhmm);
-    if (m === null) return;
-    const at = clampAt(m);
-    const dur = Math.min(it.dur || kindDur(cfg, it.area, it.kind === 'meeting' ? 'meeting' : 'task') || durOf(it), DAY_TO - at);
-    onPatch({ at, dur });
-  };
-  const durChoices = DURATIONS.includes(durOf(it)) ? DURATIONS : [...DURATIONS, durOf(it)].sort((a, b) => a - b);
-  const dayChoices = [['Hoy', today], ['Mañana', addDays(today, 1)], [dayLabel(addDays(today, 2)), addDays(today, 2)]];
+  const close = () => { commitText(); onClose(); };
+
+  if (view === 'move') {
+    return (
+      <Sheet title="Reagendar" onClose={close}>
+        <MovePanel it={it} today={today} cfg={cfg} pendingOn={pendingOn} onBack={() => setView('main')} onConfirm={onReschedule} />
+      </Sheet>
+    );
+  }
 
   return (
-    <Sheet title="Bloque" onClose={() => { commitText(); onClose(); }}>
+    <Sheet title="Bloque" onClose={close}>
       <label className="md-lab" htmlFor="md-item-text">Título</label>
       <input
         id="md-item-text" className="md-input" value={text} readOnly={!!it.reel} enterKeyHint="done"
         onChange={(e) => setText(e.target.value)} onBlur={commitText}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
       />
+      <p className="md-when" style={{ '--c': colorOf(area) }}>
+        <i />{area.name} · {whenText(it.day, today)}{it.day !== 'later' ? ` · ${timeLabel(it).toLowerCase()}` : ''}
+      </p>
 
-      <button type="button" className={`md-btn big${it.done ? ' on' : ''}`} onClick={() => onPatch({ done: !it.done })}>
-        {it.done ? '✓ Hecho · tocar para dejarlo pendiente' : 'Marcar como hecho'}
-      </button>
+      <div className="md-actions">
+        <button type="button" className={`md-btn big${it.done ? ' on' : ''}`} onClick={() => onPatch({ done: !it.done })}>
+          {it.done ? '✓ Hecha (deshacer)' : '✓ Marcar hecha'}
+        </button>
+        <button type="button" className="md-btn big accent" disabled={locked} onClick={() => setView('move')}>↻ Reagendar</button>
+      </div>
+      {locked && (
+        <div className="md-lockbox">
+          <p className="md-note">🔒 Tiene candado: tiene que hacerse en este bloque, así que no se puede reagendar.</p>
+          <button type="button" className="md-btn" onClick={() => onPatch({ lock: undefined })}>Quitar candado</button>
+        </div>
+      )}
 
       <span className="md-lab">Área</span>
       <AreaPicker areas={areas} colorOf={colorOf} value={it.area} onPick={(id) => onPatch({ area: id })} />
 
-      <span className="md-lab">Mover a</span>
-      {locked && <p className="md-note">Tiene candado: tiene que hacerse en este bloque. Quítalo para moverlo.</p>}
-      <div className="md-pick" role="group" aria-label="Día">
-        {dayChoices.map(([label, iso]) => (
-          <button key={iso} type="button" className="md-chip plain" aria-pressed={it.day === iso} disabled={locked} onClick={() => moveTo(iso)}>{label}</button>
-        ))}
-        <button type="button" className="md-chip plain" aria-pressed={it.day === 'later'} disabled={locked} onClick={() => moveTo('later')}>Sin fecha</button>
-        <button type="button" className="md-chip plain" disabled={locked} onClick={() => { try { picker.current.showPicker(); } catch { picker.current.focus(); picker.current.click(); } }}>Otra fecha…</button>
-        <input
-          ref={picker} type="date" className="md-datein" tabIndex={-1} aria-hidden="true" disabled={locked}
-          value={ISO.test(it.day || '') ? it.day : today} onChange={(e) => { if (ISO.test(e.target.value)) moveTo(e.target.value); }}
-        />
-      </div>
-
-      {it.day !== 'later' && (
-        <>
-          <label className="md-lab" htmlFor="md-item-time">Hora</label>
-          <div className="md-row2">
-            <input
-              id="md-item-time" className="md-input" type="time" step={SNAP * 60} min="07:00" max="23:45" disabled={locked}
-              value={timed ? fmtMin(it.at) : ''} onChange={(e) => setTime(e.target.value)}
-            />
-            {timed && (
-              <select className="md-input" aria-label="Duración" disabled={locked} value={durOf(it)} onChange={(e) => onPatch({ dur: Math.min(Number(e.target.value), DAY_TO - it.at) })}>
-                {durChoices.map((d) => <option key={d} value={d}>{durLabel(d)}</option>)}
-              </select>
-            )}
-            {timed && <button type="button" className="md-btn" disabled={locked} onClick={() => onPatch({ at: 'any', dur: undefined })}>Sin hora</button>}
-          </div>
-          <button type="button" className={`md-btn${locked ? ' on' : ''}`} onClick={() => onPatch({ lock: locked ? undefined : true })}>
-            {locked ? '🔒 Con candado · tocar para quitarlo' : 'Poner candado (tiene que hacerse en este bloque)'}
-          </button>
-        </>
+      {!locked && it.day !== 'later' && (
+        <button type="button" className="md-btn" onClick={() => onPatch({ lock: true })}>Poner candado (tiene que hacerse en este bloque)</button>
       )}
-
       {it.reel && it.stackId && <button type="button" className="md-btn" onClick={() => { onClose(); openReel(it); }}>Abrir guion del reel</button>}
 
       <button type="button" className={`md-btn danger${confirmDel ? ' on' : ''}`} onClick={() => { if (confirmDel) onDelete(); else setConfirmDel(true); }}>
         {confirmDel ? 'Toca otra vez para borrar' : 'Borrar'}
       </button>
     </Sheet>
+  );
+}
+
+// Second step of the sheet: pick a day (shortcuts, any date or no date) and an hour, a band (mañana / tarde / noche) or no
+// hour, then confirm. Nothing changes until the confirm button, so a stray tap here moves nothing.
+function MovePanel({ it, today, cfg, pendingOn, onBack, onConfirm }) {
+  const origSlot = slotOf(it);
+  const kind = it.kind === 'meeting' ? 'meeting' : 'task';
+  const origDur = typeof it.at === 'number' ? durOf(it) : (kindDur(cfg, it.area, kind) || 60);
+  const [day, setDay] = useState(it.day);
+  const [slot, setSlot] = useState(origSlot);
+  const [dur, setDur] = useState(origDur);
+  const picker = useRef(null);
+  const later = day === 'later';
+  const eff = later ? { kind: 'any' } : slot;
+  const shortcuts = [
+    ['Hoy', today],
+    ['Mañana', addDays(today, 1)],
+    ['Fin de semana', nextDow(today, 6)],
+    ['Próxima semana', nextDow(today, 1)]
+  ];
+  const custom = !later && !shortcuts.some(([, iso]) => iso === day);
+  const durChoices = DURATIONS.includes(dur) ? DURATIONS : [...DURATIONS, dur].sort((a, b) => a - b);
+
+  const unchanged = day === it.day
+    && sameSlot(eff, later ? { kind: 'any' } : origSlot)
+    && (eff.kind !== 'time' || dur === origDur);
+  const summary = `${whenText(day, today)}${later ? '' : ` · ${slotText(eff, dur)}`}`;
+  const busy = !later ? pendingOn(day) : 0;
+
+  const confirm = () => {
+    if (unchanged) return;
+    let patch;
+    if (later) patch = { day: 'later', at: 'any', dur: undefined };
+    else if (eff.kind === 'time') patch = { day, at: eff.min, dur: Math.min(dur, DAY_TO - eff.min) };
+    else if (eff.kind === 'band') patch = { day, at: eff.id, dur: undefined };
+    else patch = { day, at: 'any', dur: undefined };
+    onConfirm(patch, `Movida a ${summary}`);
+  };
+  const openPicker = () => { const el = picker.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } };
+
+  return (
+    <>
+      <p className="md-when"><b>{it.text || '(sin título)'}</b><br />ahora: {whenText(it.day, today)}{it.day !== 'later' ? ` · ${timeLabel(it).toLowerCase()}` : ''}</p>
+
+      <span className="md-lab">Día</span>
+      <div className="md-grid" role="group" aria-label="Día">
+        {shortcuts.map(([label, iso]) => (
+          <button key={label} type="button" className="md-opt" aria-pressed={day === iso} onClick={() => setDay(iso)}>
+            <b>{label}</b><small>{dayLabel(iso)}</small>
+          </button>
+        ))}
+        <button type="button" className="md-opt" aria-pressed={later} onClick={() => setDay('later')}>
+          <b>Sin fecha</b><small>más adelante</small>
+        </button>
+        <button type="button" className="md-opt" aria-pressed={custom} onClick={openPicker}>
+          <b>Elegir fecha…</b><small>{custom ? dayLabel(day) : 'calendario'}</small>
+        </button>
+        <input
+          ref={picker} type="date" className="md-datein" tabIndex={-1} aria-hidden="true" min={today}
+          value={ISO.test(day || '') ? day : today}
+          onChange={(e) => { if (ISO.test(e.target.value) && e.target.value >= today) setDay(e.target.value); }}
+        />
+      </div>
+
+      {!later && (
+        <>
+          <span className="md-lab">Hora o franja</span>
+          <div className="md-pick" role="group" aria-label="Franja">
+            {BANDS.map((b) => (
+              <button key={b.id} type="button" className="md-chip plain" aria-pressed={eff.kind === 'band' && eff.id === b.id} onClick={() => setSlot({ kind: 'band', id: b.id })}>
+                {b.label} <small>{b.note}</small>
+              </button>
+            ))}
+            <button type="button" className="md-chip plain" aria-pressed={eff.kind === 'any'} onClick={() => setSlot({ kind: 'any' })}>Sin hora</button>
+          </div>
+          <div className="md-row2">
+            <input
+              className="md-input" type="time" step={SNAP * 60} min="07:00" max="23:45" aria-label="Hora exacta"
+              value={eff.kind === 'time' ? fmtMin(eff.min) : ''}
+              onChange={(e) => { const m = toMin(e.target.value); if (m !== null) setSlot({ kind: 'time', min: clampAt(m) }); }}
+            />
+            {eff.kind === 'time' && (
+              <select className="md-input" aria-label="Duración" value={dur} onChange={(e) => setDur(Number(e.target.value))}>
+                {durChoices.map((d) => <option key={d} value={d}>{durLabel(d)}</option>)}
+              </select>
+            )}
+          </div>
+        </>
+      )}
+
+      {busy > 0 && <p className="md-note">Ese día ya tiene {busy} pendiente{busy === 1 ? '' : 's'}.</p>}
+      <button type="button" className="md-btn primary" disabled={unchanged} onClick={confirm}>
+        {unchanged ? 'Elige otro día u hora' : `Reagendar a ${summary}`}
+      </button>
+      <button type="button" className="md-btn" onClick={onBack}>‹ Volver</button>
+    </>
   );
 }
