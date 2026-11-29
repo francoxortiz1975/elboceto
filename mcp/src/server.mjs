@@ -364,7 +364,7 @@ server.registerTool('school_summary', {
   const sch = Sch.schoolOf(plan); const td = today();
   if (!sch.courses.length) return text('SCHOOL\n(no hay cursos todavía: el usuario puede cargarlos con un toque en la pantalla School, o tú con school_add_course)');
   const one = course ? needCourse(plan, course) : null;
-  const list = one ? [one] : Sch.coursesOf(plan, semester);
+  const list = one ? [one] : Sch.byCoef(Sch.coursesOf(plan, semester));
   if (!list.length) return text(`SCHOOL\n(no hay cursos${semester ? ` en ${Sch.SEMESTER_ES[semester]}` : ''})`);
   const body = list.map((c) => {
     const st = Sch.courseStats(c, sch);

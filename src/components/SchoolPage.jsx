@@ -168,7 +168,7 @@ export function SchoolPage({ plan, onChange }) {
   const sch = Sch.schoolOf(plan);
   const today = isoOf(new Date());
   const all = useMemo(() => Sch.overall(plan, sem), [plan, sem]);
-  const shown = useMemo(() => Sch.coursesOf(plan, sem), [plan, sem]);
+  const shown = useMemo(() => Sch.byCoef(Sch.coursesOf(plan, sem)), [plan, sem]);
   const tasks = useMemo(() => Sch.pendingTasks(plan, today), [plan, today]);
   const close = () => setSheet(null);
   const apply = (fn) => { onChange(fn); close(); };

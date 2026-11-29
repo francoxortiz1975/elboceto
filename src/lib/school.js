@@ -47,6 +47,8 @@ export function semOf(course) {
   return 'S1';
 }
 export const coursesOf = (plan, sem) => schoolOf(plan).courses.filter((c) => !sem || semOf(c) === sem);
+// Highest coefficient (ECTS) first; courses with the same coefficient keep the order they have.
+export const byCoef = (courses) => courses.map((c, i) => ({ c, i })).sort((a, b) => b.c.coef - a.c.coef || a.i - b.i).map((x) => x.c);
 // The semester to show first: September to January is S1, February to July is S2.
 export const currentSemester = (d = new Date()) => (d.getMonth() >= 1 && d.getMonth() <= 7 ? 'S2' : 'S1');
 const cleanCode = (v) => String(v || '').trim().replace(/[^\w.-]/g, '');

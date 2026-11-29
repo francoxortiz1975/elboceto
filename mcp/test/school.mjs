@@ -169,4 +169,10 @@ ok(byCode(ap.plan, 'ml').coef === 2.5 && byCode(ap.plan, 'ml').parts.length === 
 ok(byCode(ap.plan, 'x').coef === 1 && (byCode(ap.plan, 'x').parts || []).length === 0, 'a course outside the regulation is left alone');
 ok(S.applyMcc(ap.plan).changed === 0 && S.mccPending(ap.plan) === 0, 'applying twice changes nothing');
 ok(S.mccPending(mcc) === 0, 'a freshly seeded plan has nothing pending');
+
+// ── order by coefficient ──
+const oc = S.byCoef(S.coursesOf(mcc, 'S1')).map((c) => `${c.coef}`).join();
+ok(oc === '5,4,4,3,3,3,3,3,2', 'S1 courses go from the highest coefficient to the lowest');
+ok(S.byCoef(S.coursesOf(mcc, 'S1')).filter((c) => c.coef === 3).map((c) => c.code).join() === '26_S1_MARKETING,26_S1_DROIT,26_S1_ORGA_COM,26_S1_POO,26_S1_SGBD', 'equal coefficients keep their order');
+ok(S.byCoef([]).length === 0 && S.coursesOf(mcc, 'S1')[0].coef === 2, 'it does not modify the original list');
 process.exit(bad ? 1 : 0);
