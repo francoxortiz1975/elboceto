@@ -11,7 +11,8 @@ const MAP = {
   'coffee': Coffee, 'gift': Gift, 'plane': Plane, 'car': Car, 'zap': Zap, 'wifi': Wifi, 'smartphone': Smartphone, 'music': Music, 'shirt': Shirt, 'dumbbell': Dumbbell, 'fuel': Fuel,
   'sparkles': Sparkles, 'graduation-cap': GraduationCap, 'book-open': BookOpen, 'heart': Heart
 };
-export const ICON_NAMES = Object.keys(MAP);
+import { FINANCE_ICONS } from '../lib/finance';
+export const ICON_NAMES = FINANCE_ICONS.filter((n) => MAP[n]);
 export function Icon({ name, size = 18, ...rest }) {
   const C = MAP[name] || Wallet;
   return <C size={size} strokeWidth={1.6} aria-hidden="true" {...rest} />;

@@ -66,3 +66,29 @@ const mkCloud = (plan) => { const c = { plan, v: 1 }; return {
   r = await savePlan({ plan: P0, expected: 'v1', base: P0, api: gone.api });
   ok(r.status === 'pushed', 'the cloud row is gone: it is created again, nothing is lost');
 }
+
+// ── finance, inbox and widget colors merge line by line (the phone and IRIS both write them) ──
+const fl = (id, extra = {}) => ({ id, cat: 'c1', label: id, amount: 10, ...extra });
+const FB = { areas: [], items: [], finance: { rates: { USD: 0.86 }, cats: [{ id: 'c1', name: 'Comida', icon: 'utensils', kind: 'expense' }], months: { '2026-11': { items: [fl('f1'), fl('f2')], incomes: [{ id: 'n1', name: 'Work', amount: 1000, cur: 'EUR' }] } }, wish: [{ id: 'w1', name: 'Teclado', price: 85, icon: 'keyboard' }] }, inbox: [{ id: 'i1', text: 'uno', at: 1 }], ui: { widgets: { 'fin.hero': 'azul' } } };
+const withF = (p, fn) => ({ ...p, finance: fn(p.finance) });
+const phone = withF(FB, (f) => ({ ...f, months: { '2026-11': { ...f.months['2026-11'], items: [...f.months['2026-11'].items, fl('f-phone', { amount: 7 })] } } }));
+const iris = withF(FB, (f) => ({ ...f, months: { '2026-11': { ...f.months['2026-11'], items: [...f.months['2026-11'].items, fl('f-iris', { amount: 12 })], incomes: [...f.months['2026-11'].incomes, { id: 'n2', name: 'MediLyft', amount: 300, cur: 'USD' }] } } }));
+m = mergePlans(FB, phone, iris);
+ok(m.finance.months['2026-11'].items.map((x) => x.id).sort().join() === 'f-iris,f-phone,f1,f2', 'finance: a line added on the phone and one added by IRIS in the same month both survive');
+ok(m.finance.months['2026-11'].incomes.length === 2, 'finance: the income IRIS added is kept');
+m = mergePlans(FB, withF(FB, (f) => ({ ...f, months: { '2026-11': { ...f.months['2026-11'], items: f.months['2026-11'].items.filter((x) => x.id !== 'f1') } } })), withF(FB, (f) => ({ ...f, months: { '2026-11': { ...f.months['2026-11'], items: f.months['2026-11'].items.map((x) => (x.id === 'f2' ? { ...x, amount: 99 } : x)) } } })));
+ok(m.finance.months['2026-11'].items.length === 1 && m.finance.months['2026-11'].items[0].amount === 99, 'finance: delete on one side and edit of another line on the other side both apply');
+m = mergePlans(FB, withF(FB, (f) => ({ ...f, cats: [], months: { '2026-11': { items: [], incomes: f.months['2026-11'].incomes } } })), withF(FB, (f) => f));
+ok(m.finance.cats.length === 0 && m.finance.months['2026-11'].items.length === 0, 'finance: a category deleted on the phone (with its lines) stays deleted');
+m = mergePlans(FB, withF(FB, (f) => ({ ...f, rates: { USD: 0.9 } })), withF(FB, (f) => ({ ...f, wish: [...f.wish, { id: 'w2', name: 'Mochila', price: 70, icon: 'backpack' }] })));
+ok(m.finance.rates.USD === 0.9 && m.finance.wish.length === 2, 'finance: a rate changed here and a wish added in the cloud are both kept');
+m = mergePlans(FB, withF(FB, (f) => ({ ...f, months: { ...f.months, '2026-12': { items: [fl('d1')], incomes: [] } } })), withF(FB, (f) => ({ ...f, months: { ...f.months, '2027-01': { items: [fl('e1')], incomes: [] } } })));
+ok(Object.keys(m.finance.months).sort().join() === '2026-11,2026-12,2027-01', 'finance: new months from both sides are kept');
+m = mergePlans(FB, { ...FB, inbox: [...FB.inbox, { id: 'i-phone', text: 'x', at: 2 }] }, { ...FB, inbox: [...FB.inbox, { id: 'i-iris', text: 'y', at: 3 }] });
+ok(m.inbox.map((x) => x.id).sort().join() === 'i-iris,i-phone,i1', 'inbox: a note written on the phone and one by IRIS both survive');
+m = mergePlans(FB, { ...FB, inbox: [] }, { ...FB, inbox: [{ id: 'i1', text: 'uno', at: 1 }] });
+ok(m.inbox.length === 0, 'inbox: a note placed (removed) on one side stays gone');
+m = mergePlans(FB, { ...FB, ui: { widgets: { 'fin.hero': 'verde' } } }, { ...FB, ui: { widgets: { 'fin.hero': 'azul', 'fin.gastado': 'rojo' } } });
+ok(m.ui.widgets['fin.hero'] === 'verde' && m.ui.widgets['fin.gastado'] === 'rojo', 'widget colors: each widget merges on its own');
+m = mergePlans({ areas: [], items: [] }, { areas: [], items: [] , finance: FB.finance }, { areas: [], items: [] });
+ok(m.finance.cats.length === 1 && !('inbox' in m), 'finance created on one side only is kept and nothing extra appears');

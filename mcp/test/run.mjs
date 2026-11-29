@@ -227,4 +227,38 @@ t = await call('place_inbox', { id: 'old1', area: 'LIFE', day: iso(new Date(toda
 const rest = db.plan.inbox[0].id;
 t = await call('place_inbox', { id: rest, area: 'Loginet', day: 'today', time: '16:00', urgent: true });
 { const it = db.plan.items.at(-1); ok(it.at === 960 && typeof it.dur === 'number' && it.urgent === true && db.plan.inbox.length === 0, 'place_inbox: exact time with duration, urgent flag'); }
+// ── Finance tools ──
+const mk = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const MES = mk(today), MES_ANT = mk(new Date(today.getFullYear(), today.getMonth() - 1, 15));
+t = await call('finance_summary'); ok(/no hay nada todavía/.test(t), 'finance_summary: empty');
+t = await call('finance_add_expense', { label: 'Train', amount: 80, category: 'Transporte' }); ok(t.startsWith('ERROR') && /ninguna/.test(t), 'finance_add_expense: no categories yet explains how to create one');
+t = await call('finance_add_category', { name: 'Transporte', icon: 'train-front' }); ok(/Categoría creada: Transporte \[/.test(t) && db.plan.finance.cats.length === 1, 'finance_add_category');
+t = await call('finance_add_category', { name: 'transporte' }); ok(t.startsWith('ERROR') && /Ya existe/.test(t), 'finance_add_category: duplicate by name (case-insensitive)');
+t = await call('finance_add_category', { name: 'Ahorro', icon: 'no-existe', kind: 'saving' }); ok(db.plan.finance.cats[1].icon === 'wallet' && db.plan.finance.cats[1].kind === 'saving', 'finance_add_category: unknown icon falls back, saving kind');
+t = await call('finance_add_expense', { label: 'Train', amount: '80,5', category: 'transporte', note: 'bono' }); ok(/Gasto anotado/.test(t) && db.plan.finance.months[MES].items[0].amount === 80.5, 'finance_add_expense: comma decimal, category by name, current month');
+const itemId = db.plan.finance.months[MES].items[0].id;
+t = await call('finance_add_expense', { label: 'x', amount: 'abc', category: 'Transporte' }); ok(t.startsWith('ERROR') && /importe/.test(t) && db.plan.finance.months[MES].items.length === 1, 'finance_add_expense: invalid amount is refused');
+t = await call('finance_add_expense', { label: 'x', amount: 5, category: 'Nope' }); ok(t.startsWith('ERROR') && /Transporte, Ahorro/.test(t), 'finance_add_expense: unknown category lists the existing ones');
+t = await call('finance_add_expense', { label: 'x', amount: 5, category: 'Transporte', month: '2026-13' }); ok(t.startsWith('ERROR') && /AAAA-MM/.test(t), 'finance: a bad month is refused');
+t = await call('finance_add_expense', { label: 'Savings', amount: 200, category: 'Ahorro', month: MES_ANT }); ok(db.plan.finance.months[MES_ANT].items.length === 1, 'finance_add_expense: another month');
+t = await call('finance_edit_expense', { id: itemId, amount: 90, category: 'Ahorro' }); ok(/Línea actualizada/.test(t) && db.plan.finance.months[MES].items[0].amount === 90 && db.plan.finance.months[MES].items[0].cat === db.plan.finance.cats[1].id, 'finance_edit_expense: amount and category');
+t = await call('finance_edit_expense', { id: 'nada', amount: 1 }); ok(t.startsWith('ERROR') && /finance_summary/.test(t), 'finance_edit_expense: unknown id');
+t = await call('finance_set_rate', { rate: '0,9' }); ok(db.plan.finance.rates.USD === 0.9, 'finance_set_rate');
+t = await call('finance_set_rate', { rate: 0 }); ok(t.startsWith('ERROR') && db.plan.finance.rates.USD === 0.9, 'finance_set_rate: zero refused, the rate stays');
+t = await call('finance_add_income', { name: 'Work', amount: 1000 }); ok(/Ingreso anotado/.test(t) && /1000 €/.test(t), 'finance_add_income: EUR');
+t = await call('finance_add_income', { name: 'MediLyft', amount: 300, currency: 'USD' }); ok(/= 270 €/.test(t), 'finance_add_income: USD converts with the general rate');
+t = await call('finance_add_income', { name: 'Loginet', amount: 200, currency: 'USD', rate: 0.8 }); ok(/= 160 €/.test(t), 'finance_add_income: its own rate');
+const incId = db.plan.finance.months[MES].incomes[1].id;
+t = await call('finance_edit_income', { id: incId, amount: 400 }); ok(/= 360 €/.test(t), 'finance_edit_income');
+t = await call('finance_add_wish', { name: 'Teclado', price: 85 }); t = await call('finance_add_wish', { name: 'Mochila', price: 5000 }); t = await call('finance_add_wish', { name: 'Zapatillas', price: 95 });
+t = await call('finance_summary'); ok(/Queda 1430 €/.test(t) && /\[[^\]]+\] Train: 90 €/.test(t) && /Teclado: 85 € · alcanza/.test(t) && /Mochila: 5000 € · falta 3655 €/.test(t) && /Zapatillas: 95 € · alcanza/.test(t), 'finance_summary: totals, line ids, wishlist fit (an unaffordable wish does not block the next)');
+const wId = db.plan.finance.wish[2].id;
+t = await call('finance_edit_wish', { id: wId, move: 'up' }); ok(db.plan.finance.wish.map((w) => w.name).join() === 'Teclado,Zapatillas,Mochila', 'finance_edit_wish: moves up in priority');
+t = await call('finance_edit_wish', { id: wId, price: 100 }); ok(db.plan.finance.wish[1].price === 100, 'finance_edit_wish: price');
+t = await call('finance_delete_wish', { id: wId }); ok(db.plan.finance.wish.length === 2, 'finance_delete_wish');
+t = await call('finance_delete_income', { id: incId }); ok(db.plan.finance.months[MES].incomes.length === 2, 'finance_delete_income');
+t = await call('finance_delete_expense', { id: itemId }); ok(/Borrada: Train/.test(t) && db.plan.finance.months[MES].items.length === 0, 'finance_delete_expense');
+t = await call('finance_copy_month', { month: MES }); ok(t.startsWith('ERROR') && /ya tiene datos/.test(t), 'finance_copy_month: refuses to copy onto a month with data');
+t = await call('finance_copy_month', { month: mk(new Date(today.getFullYear(), today.getMonth() + 1, 15)) }); ok(/Mes copiado/.test(t) && db.plan.finance.months[mk(new Date(today.getFullYear(), today.getMonth() + 1, 15))].incomes.length === 2, 'finance_copy_month: next month starts from the last one with data');
+ok(db.plan.areas.length >= 2 && db.plan.items.length >= 3, 'finance tools never touch areas or blocks');
 await client.close(); srv.close();

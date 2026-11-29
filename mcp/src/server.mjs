@@ -15,6 +15,7 @@ import { devStacks, isDev, DEV_ROLES, addDevSlot, addDevStack, editDevItem, move
 import { findByRef, assignCode, addModification, codeOf, codeConfig, nextFeatureCode } from '../../src/lib/devCodes';
 import { loadAreas } from './irisAreas.mjs';
 import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
+import * as Fin from '../../src/lib/finance';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -339,6 +340,198 @@ server.registerTool('place_inbox', {
     return { plan: r.plan, result: lineOf(r.plan, item) };
   });
   return text(`Ubicada:\n${out}`);
+}));
+
+// ── Finanzas: gastos, ingresos, deseos y cambios (plan.finance). IRIS lee y escribe lo mismo que la pantalla Finanzas del celular. ──
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const monthArg = (m) => { if (!m) return Fin.monthKey(new Date()); if (!MONTH_RE.test(m)) throw new Error('El mes tiene que ser AAAA-MM, por ejemplo 2026-11.'); return m; };
+const eurTxt = (n) => `${(Math.round(n * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+const noCat = (plan, ref) => `No existe la categoría "${ref}". Categorías: ${Fin.financeOf(plan).cats.map((c) => c.name).join(', ') || '(ninguna: crea una con finance_add_category)'}.`;
+const finMonth = z.string().optional().describe('Mes AAAA-MM; por defecto el mes actual');
+
+server.registerTool('finance_summary', {
+  description: 'Finanzas de un mes: ingresos (convertidos a euros), gastos por categoría con el id de cada línea, cuánto queda, y la lista de deseos con lo que alcanza este mes. Úsala antes de cualquier cambio para ver los ids.',
+  inputSchema: { month: finMonth }
+}, safe(async ({ month }) => {
+  const { plan } = await readPlan(cfg);
+  const key = monthArg(month);
+  const f = Fin.financeOf(plan), m = Fin.monthOf(plan, key), t = Fin.totals(plan, key);
+  if (!f.cats.length && !m.incomes.length) return text(`FINANZAS ${Fin.monthLabel(key)}\n(no hay nada todavía: el usuario puede empezar en la pantalla Finanzas, o tú con finance_add_category y finance_add_expense)`);
+  const inc = m.incomes.map((i) => `  [${i.id}] ${i.name}: ${i.cur === 'EUR' ? eurTxt(i.amount) : `${i.amount} ${i.cur} (cambio ${Fin.rateFor(plan, i)}) = ${eurTxt(Fin.incomeEur(plan, i))}`}`).join('\n') || '  (sin ingresos este mes)';
+  const cats = t.byCat.map((c) => `  ${c.cat.name}${c.cat.kind === 'saving' ? ' (ahorro)' : ''} · ${eurTxt(c.total)}\n${c.items.map((i) => `    [${i.id}] ${i.label}: ${eurTxt(i.amount)}${i.note ? ` · ${i.note}` : ''}`).join('\n') || '    (sin líneas)'}`).join('\n') || '  (sin categorías)';
+  const wish = Fin.wishFit(plan, key).map((w, i) => `  ${i + 1}. [${w.wish.id}] ${w.wish.name}: ${eurTxt(w.wish.price)} · ${w.ok ? 'alcanza' : `falta ${eurTxt(w.missing)}`}`).join('\n') || '  (vacía)';
+  return text(`FINANZAS ${Fin.monthLabel(key)}\nIngresos ${eurTxt(t.income)} · Gastos ${eurTxt(t.spend)} (de ellos ahorro ${eurTxt(t.saving)}) · Queda ${eurTxt(t.left)}\nCambio USD→EUR: ${f.rates.USD || '(sin definir: se usa 1)'}\n\nINGRESOS\n${inc}\n\nGASTOS\n${cats}\n\nDESEOS (en orden de prioridad)\n${wish}`);
+}));
+
+server.registerTool('finance_add_category', {
+  description: 'Crea una categoría de gastos (por ejemplo "Salud"). kind "saving" para ahorro. icon: uno de ' + Fin.FINANCE_ICONS.join(', ') + '.',
+  inputSchema: { name: z.string().min(1), icon: z.string().optional(), kind: z.enum(['expense', 'saving']).optional() }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    if (Fin.catByRef(plan, a.name)) throw new Error(`Ya existe la categoría "${a.name}".`);
+    const r = Fin.addCategory(plan, { name: a.name, icon: a.icon && Fin.FINANCE_ICONS.includes(a.icon) ? a.icon : 'wallet', kind: a.kind });
+    if (!r.id) throw new Error('La categoría necesita un nombre.');
+    return { plan: r.plan, result: `${a.name.trim()} [${r.id}]` };
+  });
+  return text(`Categoría creada: ${out}`);
+}));
+
+server.registerTool('finance_add_expense', {
+  description: 'Anota un gasto (una línea) en una categoría de un mes. Importe en euros; un descuento o ayuda va en negativo. Si la categoría no existe, el error lista las que hay. Dile al usuario qué anotaste.',
+  inputSchema: { label: z.string().min(1).describe('Nombre de la línea, por ejemplo "Train"'), amount: z.union([z.number(), z.string()]).describe('Importe en euros'), category: z.string(), month: finMonth, note: z.string().optional() }
+}, safe(async (a) => {
+  const key = monthArg(a.month);
+  const out = await mutatePlan(cfg, (plan) => {
+    const cat = Fin.catByRef(plan, a.category);
+    if (!cat) throw new Error(noCat(plan, a.category));
+    if (Number.isNaN(Fin.parseAmount(a.amount))) throw new Error(`"${a.amount}" no es un importe válido.`);
+    const r = Fin.addItem(plan, key, { cat: cat.id, label: a.label, amount: a.amount, note: a.note });
+    if (!r.id) throw new Error('No se pudo anotar el gasto: revisa el nombre y el importe.');
+    return { plan: r.plan, result: `[${r.id}] ${a.label.trim()}: ${eurTxt(Fin.parseAmount(a.amount))} en ${cat.name}, ${Fin.monthLabel(key)}` };
+  });
+  return text(`Gasto anotado: ${out}`);
+}));
+
+server.registerTool('finance_edit_expense', {
+  description: 'Cambia una línea de gastos por su id (de finance_summary): nombre, importe, categoría o nota.',
+  inputSchema: { id: z.string(), label: z.string().optional(), amount: z.union([z.number(), z.string()]).optional(), category: z.string().optional(), note: z.string().optional() }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const found = Fin.findItem(plan, a.id);
+    if (!found) throw new Error(`No hay ninguna línea con id ${a.id}. Usa finance_summary.`);
+    const patch = {};
+    if (a.label !== undefined) patch.label = a.label;
+    if (a.amount !== undefined) { if (Number.isNaN(Fin.parseAmount(a.amount))) throw new Error(`"${a.amount}" no es un importe válido.`); patch.amount = a.amount; }
+    if (a.note !== undefined) patch.note = a.note;
+    if (a.category !== undefined) { const cat = Fin.catByRef(plan, a.category); if (!cat) throw new Error(noCat(plan, a.category)); patch.cat = cat.id; }
+    const next = Fin.editItem(plan, found.key, a.id, patch);
+    const now = Fin.findItem(next, a.id).item;
+    return { plan: next, result: `[${now.id}] ${now.label}: ${eurTxt(now.amount)}` };
+  });
+  return text(`Línea actualizada: ${out}`);
+}));
+
+server.registerTool('finance_delete_expense', {
+  description: 'Borra una línea de gastos por su id. Pide confirmación al usuario antes: no se puede deshacer.',
+  inputSchema: { id: z.string() }
+}, safe(async ({ id }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const found = Fin.findItem(plan, id);
+    if (!found) throw new Error(`No hay ninguna línea con id ${id}. Usa finance_summary.`);
+    return { plan: Fin.deleteItem(plan, found.key, id), result: `${found.item.label} (${eurTxt(found.item.amount)}, ${Fin.monthLabel(found.key)})` };
+  });
+  return text(`Borrada: ${out}`);
+}));
+
+server.registerTool('finance_add_income', {
+  description: 'Anota un ingreso de un mes. currency EUR o USD; si es USD se convierte con el cambio general (finance_set_rate) o con "rate" solo para esta fuente.',
+  inputSchema: { name: z.string().min(1), amount: z.union([z.number(), z.string()]), currency: z.enum(['EUR', 'USD']).optional(), rate: z.union([z.number(), z.string()]).optional(), month: finMonth }
+}, safe(async (a) => {
+  const key = monthArg(a.month);
+  const out = await mutatePlan(cfg, (plan) => {
+    const r = Fin.addIncome(plan, key, { name: a.name, amount: a.amount, cur: a.currency || 'EUR', rate: a.rate });
+    if (!r.id) throw new Error('No se pudo anotar el ingreso: revisa el nombre, el importe y el cambio.');
+    const inc = Fin.monthOf(r.plan, key).incomes.find((i) => i.id === r.id);
+    return { plan: r.plan, result: `[${r.id}] ${inc.name}: ${inc.amount} ${inc.cur} = ${eurTxt(Fin.incomeEur(r.plan, inc))}, ${Fin.monthLabel(key)}` };
+  });
+  return text(`Ingreso anotado: ${out}`);
+}));
+
+server.registerTool('finance_edit_income', {
+  description: 'Cambia un ingreso por su id: nombre, importe, moneda o cambio propio.',
+  inputSchema: { id: z.string(), name: z.string().optional(), amount: z.union([z.number(), z.string()]).optional(), currency: z.enum(['EUR', 'USD']).optional(), rate: z.union([z.number(), z.string()]).optional() }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const found = Fin.findIncome(plan, a.id);
+    if (!found) throw new Error(`No hay ningún ingreso con id ${a.id}. Usa finance_summary.`);
+    const patch = {};
+    if (a.name !== undefined) patch.name = a.name; if (a.amount !== undefined) patch.amount = a.amount; if (a.currency !== undefined) patch.cur = a.currency; if (a.rate !== undefined) patch.rate = a.rate;
+    const next = Fin.editIncome(plan, found.key, a.id, patch);
+    if (next === plan) throw new Error('El cambio no es válido: revisa nombre, importe, moneda y cambio.');
+    const inc = Fin.findIncome(next, a.id).item;
+    return { plan: next, result: `[${inc.id}] ${inc.name}: ${inc.amount} ${inc.cur} = ${eurTxt(Fin.incomeEur(next, inc))}` };
+  });
+  return text(`Ingreso actualizado: ${out}`);
+}));
+
+server.registerTool('finance_delete_income', {
+  description: 'Borra un ingreso por su id. Pide confirmación al usuario antes.',
+  inputSchema: { id: z.string() }
+}, safe(async ({ id }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const found = Fin.findIncome(plan, id);
+    if (!found) throw new Error(`No hay ningún ingreso con id ${id}. Usa finance_summary.`);
+    return { plan: Fin.deleteIncome(plan, found.key, id), result: `${found.item.name} (${Fin.monthLabel(found.key)})` };
+  });
+  return text(`Borrado: ${out}`);
+}));
+
+server.registerTool('finance_set_rate', {
+  description: 'Fija el cambio general de dólares a euros (cuántos euros vale 1 USD, por ejemplo 0.86). Lo usan los ingresos en USD que no traen su propio cambio.',
+  inputSchema: { rate: z.union([z.number(), z.string()]) }
+}, safe(async ({ rate }) => {
+  await mutatePlan(cfg, (plan) => {
+    const next = Fin.setRate(plan, 'USD', rate);
+    if (next === plan) throw new Error('El cambio tiene que ser un número mayor que cero.');
+    return { plan: next, result: null };
+  });
+  return text(`Cambio USD→EUR fijado en ${Fin.parseAmount(rate)}.`);
+}));
+
+server.registerTool('finance_add_wish', {
+  description: 'Añade algo a la lista de deseos (al final: la última prioridad). Precio en euros.',
+  inputSchema: { name: z.string().min(1), price: z.union([z.number(), z.string()]), icon: z.string().optional() }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const r = Fin.addWish(plan, { name: a.name, price: a.price, icon: a.icon && Fin.FINANCE_ICONS.includes(a.icon) ? a.icon : 'gift' });
+    if (!r.id) throw new Error('No se pudo añadir: revisa el nombre y el precio.');
+    return { plan: r.plan, result: `[${r.id}] ${a.name.trim()}: ${eurTxt(Fin.parseAmount(a.price))}` };
+  });
+  return text(`Deseo añadido: ${out}`);
+}));
+
+server.registerTool('finance_edit_wish', {
+  description: 'Cambia un deseo por su id: nombre o precio. Para cambiar la prioridad usa move: "up" o "down".',
+  inputSchema: { id: z.string(), name: z.string().optional(), price: z.union([z.number(), z.string()]).optional(), move: z.enum(['up', 'down']).optional() }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    if (!Fin.financeOf(plan).wish.some((w) => w.id === a.id)) throw new Error(`No hay ningún deseo con id ${a.id}. Usa finance_summary.`);
+    let next = plan;
+    const patch = {};
+    if (a.name !== undefined) patch.name = a.name; if (a.price !== undefined) patch.price = a.price;
+    if (Object.keys(patch).length) { next = Fin.editWish(next, a.id, patch); if (next === plan) throw new Error('El nombre o el precio no son válidos.'); }
+    if (a.move) next = Fin.moveWish(next, a.id, a.move === 'up' ? -1 : 1);
+    const w = Fin.financeOf(next).wish.find((x) => x.id === a.id);
+    return { plan: next, result: `[${w.id}] ${w.name}: ${eurTxt(w.price)}` };
+  });
+  return text(`Deseo actualizado: ${out}`);
+}));
+
+server.registerTool('finance_delete_wish', {
+  description: 'Quita un deseo de la lista por su id. Pide confirmación al usuario antes.',
+  inputSchema: { id: z.string() }
+}, safe(async ({ id }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const w = Fin.financeOf(plan).wish.find((x) => x.id === id);
+    if (!w) throw new Error(`No hay ningún deseo con id ${id}. Usa finance_summary.`);
+    return { plan: Fin.deleteWish(plan, id), result: w.name };
+  });
+  return text(`Quitado de la lista: ${out}`);
+}));
+
+server.registerTool('finance_copy_month', {
+  description: 'Empieza un mes copiando las líneas e ingresos del último mes que tiene datos (mismos importes, para cambiar solo lo que difiera). No hace nada si el mes ya tiene datos.',
+  inputSchema: { month: finMonth }
+}, safe(async ({ month }) => {
+  const key = monthArg(month);
+  const out = await mutatePlan(cfg, (plan) => {
+    const from = Fin.prevMonthWithData(plan, key);
+    if (!from) throw new Error('No hay ningún mes anterior con datos para copiar.');
+    const next = Fin.copyMonth(plan, from, key);
+    if (next === plan) throw new Error(`${Fin.monthLabel(key)} ya tiene datos: no copio encima.`);
+    return { plan: next, result: `${Fin.monthLabel(from)} → ${Fin.monthLabel(key)}` };
+  });
+  return text(`Mes copiado: ${out}`);
 }));
 
 server.registerTool('move_item', {

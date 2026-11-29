@@ -9,6 +9,8 @@ import { uid } from './areaPlan';
 //   wish:  [{ id, name, price, icon }]          the order is the priority
 // }
 export const CURRENCIES = ['EUR', 'USD'];
+// Icons a category or wish can use (the UI draws them with Lucide; anything else falls back to a wallet).
+export const FINANCE_ICONS = ['house', 'shopping-cart', 'utensils', 'train-front', 'party-popper', 'repeat', 'piggy-bank', 'wallet', 'briefcase', 'heart-pulse', 'code-xml', 'landmark', 'keyboard', 'backpack', 'footprints', 'coffee', 'gift', 'plane', 'car', 'zap', 'wifi', 'smartphone', 'music', 'shirt', 'dumbbell', 'fuel', 'sparkles', 'graduation-cap', 'book-open', 'heart'];
 const EMPTY = { rates: {}, cats: [], months: {}, wish: [] };
 
 export const financeOf = (plan) => {
@@ -158,3 +160,14 @@ export function seedFromNote(plan, key) {
   }
   return setRate(p, 'USD', 0.86);
 }
+
+// Finds a line (or income) by id in any month. Returns { key, item } or null.
+export function findItem(plan, id) {
+  for (const [key, m] of Object.entries(financeOf(plan).months)) { const item = (m.items || []).find((i) => i.id === id); if (item) return { key, item }; }
+  return null;
+}
+export function findIncome(plan, id) {
+  for (const [key, m] of Object.entries(financeOf(plan).months)) { const item = (m.incomes || []).find((i) => i.id === id); if (item) return { key, item }; }
+  return null;
+}
+export const catByRef = (plan, ref) => { const r = String(ref || '').trim().toLowerCase(); return financeOf(plan).cats.find((c) => c.id.toLowerCase() === r || c.name.trim().toLowerCase() === r) || null; };

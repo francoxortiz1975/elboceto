@@ -75,6 +75,26 @@ function mergeScheduler(base, local, cloud) {
   return out;
 }
 
+// Key by key: a key only one side changed is taken from that side; if both changed the same key, local wins.
+function mergeKeys(base, local, cloud) {
+  const b = base || {}; const l = local || {}; const c = cloud || {};
+  const out = {};
+  new Set([...Object.keys(l), ...Object.keys(c)]).forEach((k) => { out[k] = same(l[k], b[k]) ? c[k] : l[k]; });
+  Object.keys(out).forEach((k) => { if (out[k] === undefined) delete out[k]; });
+  return out;
+}
+
+// plan.finance: categories, wishlist and every month's lines and incomes merge line by line, so a phone and IRIS adding to the same month both survive.
+function mergeFinance(base, local, cloud) {
+  const b = base || {}; const l = local || {}; const c = cloud || {};
+  const months = {};
+  new Set([...Object.keys(l.months || {}), ...Object.keys(c.months || {})]).forEach((k) => {
+    const bm = (b.months || {})[k] || {}; const lm = (l.months || {})[k] || {}; const cm = (c.months || {})[k] || {};
+    months[k] = { items: mergeById(bm.items, lm.items, cm.items), incomes: mergeById(bm.incomes, lm.incomes, cm.incomes) };
+  });
+  return { rates: mergeKeys(b.rates, l.rates, c.rates), cats: mergeById(b.cats, l.cats, c.cats), months, wish: mergeById(b.wish, l.wish, c.wish) };
+}
+
 export function mergePlans(base, local, cloud) {
   const b = base || {};
   const keys = new Set([...Object.keys(local || {}), ...Object.keys(cloud || {})]);
@@ -84,6 +104,9 @@ export function mergePlans(base, local, cloud) {
     else if (k === 'areas') out.areas = mergeById(b.areas, local.areas, cloud.areas);
     else if (k === 'iris') out.iris = { ...(cloud.iris || {}), ...(local.iris || {}), notes: mergeNotes((local.iris || {}).notes, (cloud.iris || {}).notes) };
     else if (k === 'scheduler') out.scheduler = mergeScheduler(b.scheduler, local.scheduler, cloud.scheduler);
+    else if (k === 'finance') out.finance = mergeFinance(b.finance, local.finance, cloud.finance);
+    else if (k === 'inbox') out.inbox = mergeById(b.inbox, local.inbox, cloud.inbox);
+    else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];
   });
   Object.keys(out).forEach((k) => { if (out[k] === undefined) delete out[k]; });
