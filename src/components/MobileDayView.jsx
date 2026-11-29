@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   AREA_COLORS, BANDS, DAY_FROM, DAY_TO, SNAP,
-  uid, isoOf, fromIso, addDays, dayLabel, fmtMin, durLabel, durOf, completePastClasses, daysBetween
+  hidesDone, toggleHideDone, uid, isoOf, fromIso, addDays, dayLabel, fmtMin, durLabel, durOf, completePastClasses, daysBetween
 } from '../lib/areaPlan';
 import { openReel } from '../lib/contentPlan';
 import { getScheduler, kindDur } from '../lib/scheduler/config';
@@ -90,6 +90,11 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
   // Earlier-day items that were ticked while this view is open stay on the list (struck through), so the rows below
   // do not jump up under the finger while several are being ticked, and a mistaken tap can be undone.
   const [kept, setKept] = useState(() => new Set());
+  // With "Ocultar hechas" on, a block you just ticked stays struck through for a moment (so you see it worked and can undo), then goes.
+  const hide = hidesDone(plan);
+  const [recent, setRecent] = useState(() => new Set());
+  const recentTimers = useRef({});
+  useEffect(() => () => Object.values(recentTimers.current).forEach(clearTimeout), []);
   const [toast, setToast] = useState(null); // { id, text, prev, day }: what "Reagendar" just did, with Deshacer
   const toastTimer = useRef(null);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
@@ -118,17 +123,20 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
       .map((x) => x.it);
     const own = plan.items.filter((it) => it.day === viewDay);
     const late = viewDay === today
-      ? plan.items.filter((it) => (!it.done || kept.has(it.id)) && ISO.test(it.day || '') && it.day < today)
+      ? plan.items.filter((it) => (!it.done || kept.has(it.id) || recent.has(it.id)) && ISO.test(it.day || '') && it.day < today)
       : [];
     const byDay = (list) => list.slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : sortKey(a) - sortKey(b)));
     return { overdue: byDay(late), dayItems: order(own) };
-  }, [plan.items, viewDay, today, kept]);
+  }, [plan.items, viewDay, today, kept, recent]);
 
   const inFilter = (it) => !activeFilter || it.area === activeFilter;
-  const shownOverdue = overdue.filter(inFilter);
-  const shownDay = dayItems.filter(inFilter);
+  const visible = (it) => !(hide && it.done && !recent.has(it.id));
+  const everyOne = [...overdue.filter(inFilter), ...dayItems.filter(inFilter)]; // the counts include the ones that are hidden
+  const shownOverdue = overdue.filter(inFilter).filter(visible);
+  const shownDay = dayItems.filter(inFilter).filter(visible);
   const shown = [...shownOverdue, ...shownDay];
-  const doneCount = shown.filter((it) => it.done).length;
+  const doneCount = everyOne.filter((it) => it.done).length;
+  const hiddenDone = everyOne.filter((it) => it.done && !visible(it)).length;
   const pendingBy = (areaId) => [...overdue, ...dayItems].filter((it) => it.area === areaId && !it.done).length;
   const pendingAll = [...overdue, ...dayItems].filter((it) => !it.done).length;
 
@@ -137,6 +145,11 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
   const removeItem = (id) => onChange((p) => ({ ...p, items: p.items.filter((i) => i.id !== id) }));
   const toggleDone = (it) => {
     if (!it.done && ISO.test(it.day || '') && it.day < today) setKept((k) => new Set(k).add(it.id));
+    if (!it.done) {
+      setRecent((r) => new Set(r).add(it.id));
+      clearTimeout(recentTimers.current[it.id]);
+      recentTimers.current[it.id] = setTimeout(() => setRecent((r) => { const n = new Set(r); n.delete(it.id); return n; }), 2500);
+    }
     patchItem(it.id, { done: !it.done });
   };
   // Reagendar: any day (also out of this view), a time or a band. Says what happened and lets you undo it.
@@ -233,7 +246,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
           <button type="button" className="md-navbtn" aria-label="Día anterior" onClick={() => goDay(-1)}>‹</button>
           <button type="button" className="md-daybtn" onClick={openDatePicker} aria-label={`${dayName} ${dayLabel(viewDay)}. Elegir otra fecha`}>
             <strong>{dayName}</strong>
-            <span>{dayLabel(viewDay)}{shown.length ? ` · ${doneCount} de ${shown.length} hechas` : ' · sin tareas'}</span>
+            <span>{dayLabel(viewDay)}{everyOne.length ? ` · ${doneCount} de ${everyOne.length} hechas` : ' · sin tareas'}</span>
           </button>
           <input
             ref={dateInput} type="date" className="md-datein" tabIndex={-1} aria-hidden="true"
@@ -243,8 +256,8 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
           <button type="button" className="md-today" onClick={() => setViewDay(today)} disabled={isToday} aria-label="Volver a hoy">Hoy</button>
         </div>
 
-        <div className="md-bar" role="progressbar" aria-label="Tareas hechas" aria-valuemin={0} aria-valuemax={shown.length} aria-valuenow={doneCount}>
-          <div style={{ width: shown.length ? `${Math.round((doneCount / shown.length) * 100)}%` : 0 }} />
+        <div className="md-bar" role="progressbar" aria-label="Tareas hechas" aria-valuemin={0} aria-valuemax={everyOne.length} aria-valuenow={doneCount}>
+          <div style={{ width: everyOne.length ? `${Math.round((doneCount / everyOne.length) * 100)}%` : 0 }} />
         </div>
 
         <div className="md-cats" role="group" aria-label="Áreas">
@@ -283,7 +296,14 @@ export function MobileDayView({ plan, onChange, tab, onTabChange }) {
             <ul>{shownDay.map((it) => renderRow(it, { showDay: false }))}</ul>
           </section>
         )}
-        {shown.length === 0 && (
+        {shown.length === 0 && hiddenDone > 0 && (
+          <div className="md-empty">
+            <p>Todo hecho ✓</p>
+            <small>{hiddenDone === 1 ? 'Hay 1 hecha oculta.' : `Hay ${hiddenDone} hechas ocultas.`}</small>
+            <button type="button" className="md-showdone" onClick={() => onChange(toggleHideDone)}>Mostrar hechas</button>
+          </div>
+        )}
+        {shown.length === 0 && hiddenDone === 0 && (
           <div className="md-empty">
             <p>{activeFilter ? `Nada de ${areaById(activeFilter).name} ${isToday ? 'hoy' : 'este día'}.` : `Nada para ${isToday ? 'hoy' : 'este día'}.`}</p>
             <small>Desliza para cambiar de día o toca «+ Añadir».</small>

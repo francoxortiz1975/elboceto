@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronUp } from 'lucide-react';
 import {
-  AREA_COLORS, AREA_DRAG_TYPE, SLOTS, BANDS, SLOT_STEP, SNAP, DAY_FROM, DAY_TO,
+  hidesDone, toggleHideDone, AREA_COLORS, AREA_DRAG_TYPE, SLOTS, BANDS, SLOT_STEP, SNAP, DAY_FROM, DAY_TO,
   hasAreaDrag, placeAreaItem, pickArea, uid, isoOf, addDays, dayLabel, fmtMin, durLabel, durOf, rowStart, effectiveSlot, computeLanes, completePastClasses
 } from '../lib/areaPlan';
 import { openReel } from '../lib/contentPlan';
@@ -70,7 +70,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
   // "Más adelante" is only for items with no date. Dated items further than a week ahead are not in this view
   // (they show in Semana and Mes), so they do not pile up in the backlog.
   const entries = plan.items
-    .filter((it) => !(plan.hideDone && it.done))
+    .filter((it) => !(hidesDone(plan) && it.done))
     .map((it) => ({ it, eff: effectiveSlot(it, today) }))
     .filter((e) => !(e.eff.day === 'later' && e.it.day !== 'later'));
   const visibleAreas = plan.areas.filter((a) => !isHidden(a.id));
@@ -419,9 +419,9 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
           onClick={() => mutate((p) => ({ ...p, hidden: [] }))}
         >Todas</button>
         <button
-          className="ap-chip" style={{ '--c': 'var(--text-ink)' }} aria-pressed={!!plan.hideDone}
+          className="ap-chip" style={{ '--c': 'var(--text-ink)' }} aria-pressed={hidesDone(plan)}
           title="Al marcar una tarea como hecha, se oculta en todas las vistas"
-          onClick={() => mutate((p) => ({ ...p, hideDone: !p.hideDone }))}
+          onClick={() => mutate(toggleHideDone)}
         ><i />Ocultar hechas</button>
         {!areaMode && visibleAreas.length > 0 && (
           <label className="ap-flabel ap-target">

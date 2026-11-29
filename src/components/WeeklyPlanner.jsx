@@ -14,7 +14,7 @@ import { MonthCalendar } from './MonthCalendar';
 import { PlanTabs } from './PlanTabs';
 import { AreaPicker } from './AreaPicker';
 import { openReel } from '../lib/contentPlan';
-import { AREA_COLORS, AREA_DRAG_TYPE, BANDS, addDays, daysBetween, durOf, hasAreaDrag, placeAreaItem, pickArea, rollingMonth, isoOf, uid as areaUid } from '../lib/areaPlan';
+import { hidesDone, toggleHideDone, AREA_COLORS, AREA_DRAG_TYPE, BANDS, addDays, daysBetween, durOf, hasAreaDrag, placeAreaItem, pickArea, rollingMonth, isoOf, uid as areaUid } from '../lib/areaPlan';
 import './AreaPlanner.css';
 import './CalendarFit.css';
 
@@ -155,7 +155,7 @@ export function WeeklyPlanner({
   const plan = areaPlan || { areas: [], items: [], hidden: [] };
   const areaById = Object.fromEntries(plan.areas.map(a => [a.id, a]));
   const colorOf = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
-  const areaItemsOn = (iso) => plan.items.filter(it => it.day === iso && areaById[it.area] && !plan.hidden.includes(it.area) && !(plan.hideDone && it.done));
+  const areaItemsOn = (iso) => plan.items.filter(it => it.day === iso && areaById[it.area] && !plan.hidden.includes(it.area) && !(hidesDone(plan) && it.done));
   const timedAreaTasks = (dayObj) => areaItemsOn(dayObj.isoDate)
     .filter(it => typeof it.at === 'number')
     .map(it => ({
@@ -530,9 +530,9 @@ export function WeeklyPlanner({
             <button
               className="ap-chip"
               style={{ '--c': 'var(--text-ink)' }}
-              aria-pressed={!!plan.hideDone}
+              aria-pressed={hidesDone(plan)}
               title="Al marcar una tarea como hecha, se oculta en todas las vistas"
-              onClick={() => changeArea(p => ({ ...p, hideDone: !p.hideDone }))}
+              onClick={() => changeArea(toggleHideDone)}
             ><i />Ocultar hechas</button>
           </div>
         )}

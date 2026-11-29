@@ -1035,6 +1035,8 @@ function parseTextToBlocks(rawText) {
           setShowPinConfirm={setShowPinConfirm}
           onSaveToCloud={handleSaveToCloud}
           onLoadFromCloud={handleLoadFromCloud}
+          theme={theme}
+          onThemeChange={setTheme}
         />
       ) : (
         <DesktopAppLayout

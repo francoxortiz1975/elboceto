@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Home, Pin, FileText, PenLine, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
+import { Home, Pin, FileText, PenLine, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
 import './MobileDayView.css';
 import './MobileMenu.css';
 
 // Phone menu: everything that used to be six small buttons in the header (home position, account, cloud save and load) plus Tickets and Finanzas.
-export function MobileMenu({ onClose, onGo, canPin, onGoHome, onSetHome, onSave, onLoad }) {
+export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, onTheme, canPin, onGoHome, onSetHome, onSave, onLoad }) {
   const { user, signOut } = useAuth();
   const [login, setLogin] = useState(false);
   const [confirmPin, setConfirmPin] = useState(false);
@@ -27,6 +27,20 @@ export function MobileMenu({ onClose, onGo, canPin, onGoHome, onSetHome, onSave,
       <div className="md-sheet" role="dialog" aria-modal="true" aria-label="Menú" onClick={(e) => e.stopPropagation()}>
         <div className="md-sheet-head"><h2>Menú</h2><button type="button" className="md-x" aria-label="Cerrar" onClick={onClose}>×</button></div>
         <div className="mm-menu">
+          <div className="mm-sec">Vista</div>
+          <button type="button" className="mm-row" role="switch" aria-checked={!!hideDone} onClick={onToggleHideDone}>
+            <EyeOff size={20} /><span>Ocultar tareas hechas<small>En Hoy, Tablero, Semana y Mes</small></span>
+            <span className={`mm-switch${hideDone ? ' on' : ''}`} aria-hidden="true"><i /></span>
+          </button>
+          <div className="mm-row mm-static">
+            <Sun size={20} /><span>Apariencia<small>Las pantallas oscuras (Áreas, IRIS, Finanzas, School) siguen oscuras</small></span><span />
+          </div>
+          <div className="mm-seg" role="group" aria-label="Apariencia">
+            {[['system', 'Sistema', Monitor], ['light', 'Claro', Sun], ['dark', 'Oscuro', Moon]].map(([k, label, Ic]) => (
+              <button key={k} type="button" aria-pressed={theme === k} onClick={() => onTheme(k)}><Ic size={16} /> {label}</button>
+            ))}
+          </div>
+
           <div className="mm-sec">Ir a</div>
           <button type="button" className="mm-row" onClick={() => onGo('notes')}><FileText size={20} /><span>Notas<small>Tus cuadernos</small></span><span /></button>
           <button type="button" className="mm-row" onClick={() => onGo('board')}><PenLine size={20} /><span>Lienzo<small>La pizarra libre</small></span><span /></button>

@@ -19,3 +19,13 @@
 .mm-confirm button.go { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
 /* Tickets and Finanzas live in the phone menu and the bottom bar: they leave the scrolling tab strip */
 @media (max-width: 768px) { .ap-seg button[title^="Abre"] { display: none; } }
+
+.mm-switch { width: 46px; height: 28px; border-radius: 999px; background: var(--bg-active); border: var(--border-strong); position: relative; flex: none; transition: background .15s; }
+.mm-switch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-muted); transition: transform .15s, background .15s; }
+.mm-switch.on { background: var(--text-ink); }
+.mm-switch.on i { transform: translateX(18px); background: var(--bg-book); }
+.mm-static { cursor: default; min-height: 44px; }
+.mm-static:active { background: transparent; }
+.mm-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 4px 6px; }
+.mm-seg button { min-height: 44px; border-radius: var(--radius-md); border: var(--border-strong); background: transparent; color: var(--text-muted); font: 600 .84rem var(--font-body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.mm-seg button[aria-pressed="true"] { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }

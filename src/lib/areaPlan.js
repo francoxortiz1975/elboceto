@@ -41,6 +41,9 @@ export const dayLabel = (iso) => {
   return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`;
 };
 export const fmtMin = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+// Done blocks are hidden in every view unless the user turned that off (plan.hideDone === false). One preference, one place.
+export const hidesDone = (plan) => !!plan && plan.hideDone !== false;
+export const toggleHideDone = (plan) => ({ ...plan, hideDone: !hidesDone(plan) });
 // A locked block must happen exactly where it is: nothing (drag, rescheduling engine, MCP) moves it.
 export const isLocked = (it) => !!it.lock;
 // Block length in minutes. Legacy items stored `d` in 30-min units.

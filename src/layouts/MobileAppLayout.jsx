@@ -14,6 +14,7 @@ import { InboxView } from '../components/InboxView';
 import { AreasView } from '../components/AreasView';
 import { IrisView } from '../components/IrisView';
 import { inboxOf } from '../lib/inbox';
+import { hidesDone, toggleHideDone } from '../lib/areaPlan';
 import { MobileMenu } from '../components/MobileMenu';
 import '../components/MobileMenu.css';
 
@@ -53,7 +54,9 @@ export function MobileAppLayout({
   showPinConfirm,
   setShowPinConfirm,
   onSaveToCloud,
-  onLoadFromCloud
+  onLoadFromCloud,
+  theme,
+  onThemeChange
 }) {
   const currentDoc = documents.find(d => d.id === activeDocId) || documents[0];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -99,6 +102,10 @@ export function MobileAppLayout({
         <MobileMenu
           onClose={() => setMenuOpen(false)}
           onGo={(v) => { setActiveView(v); setMenuOpen(false); }}
+          hideDone={hidesDone(areaPlan)}
+          onToggleHideDone={() => setAreaPlan(toggleHideDone)}
+          theme={theme}
+          onTheme={onThemeChange}
           canPin={activeView === 'notes' || activeView === 'board'}
           onGoHome={handleGoToHomePin}
           onSetHome={handleConfirmSetHomePin}

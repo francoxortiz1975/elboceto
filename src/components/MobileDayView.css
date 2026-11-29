@@ -130,3 +130,5 @@
 @media (prefers-reduced-motion: reduce) {
   .md-bar > div, .md-box { transition: none; }
 }
+
+.md-showdone { margin-top: 10px; min-height: 44px; padding: 0 18px; border-radius: var(--radius-md); border: var(--border-strong); background: var(--bg-note); color: var(--text-ink); font: 600 .9rem var(--font-body); cursor: pointer; }
