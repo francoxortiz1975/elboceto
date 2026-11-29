@@ -53,16 +53,73 @@ export function weekDay(plan, todayIso) {
 
 export const dayFor = (plan, when, todayIso) => (when === 'tomorrow' ? addDays(todayIso, 1) : when === 'week' ? weekDay(plan, todayIso) : todayIso);
 
-// Moves the note out of the inbox into plan.items (untimed block). Returns { plan, itemId }, or the same plan when the note is gone.
-export function classifyInbox(plan, noteId, when, areaId, todayIso, newId = uid()) {
+// Moves the note out of the inbox into plan.items as an untimed block of `areaId` on `day`. Returns { plan, itemId }, or the same plan when the note or the area is gone.
+export function placeInbox(plan, noteId, areaId, day, { urgent = false, newId = uid() } = {}) {
   const note = inboxOf(plan).find((n) => n.id === noteId);
   if (!note || !(plan.areas || []).some((a) => a.id === areaId)) return { plan, itemId: null };
-  const item = { id: newId, area: areaId, text: note.text, done: false, day: dayFor(plan, when, todayIso), at: 'any', ...(when === 'urgent' ? { urgent: true } : {}) };
+  const item = { id: newId, area: areaId, text: note.text, done: false, day, at: 'any', ...(urgent ? { urgent: true } : {}) };
   return { plan: { ...removeInbox(plan, noteId), hidden: (plan.hidden || []).filter((h) => h !== areaId), items: [...plan.items, item] }, itemId: newId };
 }
+
+// Classify with one of the four buttons.
+export const classifyInbox = (plan, noteId, when, areaId, todayIso, newId = uid()) => placeInbox(plan, noteId, areaId, dayFor(plan, when, todayIso), { urgent: when === 'urgent', newId });
 
 // Undo: the block goes away and the note comes back with its original id and time.
 export function unclassifyInbox(plan, note, itemId) {
   if (inboxOf(plan).some((n) => n.id === note.id)) return plan;
   return { ...plan, items: plan.items.filter((i) => i.id !== itemId), inbox: [...inboxOf(plan), note] };
+}
+
+// ── Old notes: after a week nobody classified them, so they are probably not urgent ──────────────
+export const STALE_DAYS = 7;
+const DAY_MS = 86400000;
+export const staleNotes = (plan, now = Date.now(), days = STALE_DAYS) => inboxOf(plan).filter((n) => now - (n.at || 0) >= days * DAY_MS).sort((a, b) => (a.at || 0) - (b.at || 0));
+export const freshNotes = (plan, now = Date.now(), days = STALE_DAYS) => inboxSorted(plan).filter((n) => now - (n.at || 0) < days * DAY_MS);
+
+// "Leave it": the note stays in the inbox and starts counting its week again.
+export const touchInbox = (plan, id, now = Date.now()) => ({ ...plan, inbox: inboxOf(plan).map((n) => (n.id === id ? { ...n, at: now } : n)) });
+
+const words = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+
+// A guess from the text alone, with simple rules (no AI): words shared with the area name (strong) or with its existing blocks (weak).
+// With no clue it falls back to "Life" (or the first area) and says it is not sure, so the list can flag it.
+export function suggestArea(plan, text) {
+  const mine = new Set(words(text));
+  let best = null;
+  for (const a of plan.areas || []) {
+    let score = 0;
+    for (const w of words(a.name)) if (mine.has(w)) score += 3;
+    for (const it of (plan.items || []).filter((i) => i.area === a.id).slice(-80)) for (const w of new Set(words(it.text))) if (mine.has(w)) score += 1;
+    if (score > 0 && (!best || score > best.score)) best = { areaId: a.id, score };
+  }
+  if (best) return { areaId: best.areaId, sure: true };
+  const fallback = (plan.areas || []).find((a) => /^life$/i.test(a.name)) || (plan.areas || [])[0];
+  return { areaId: fallback ? fallback.id : '', sure: false };
+}
+
+// Proposed day for an old note: not urgent, so next week: the least loaded day among today+3 .. today+9. Each proposal counts as load for the next.
+export function proposeStale(plan, now, todayIso) {
+  const load = {};
+  for (const i of plan.items || []) if (!i.done && i.day) load[i.day] = (load[i.day] || 0) + 1;
+  return staleNotes(plan, now).map((n) => {
+    let best = null;
+    for (let k = 3; k <= 9; k += 1) {
+      const day = addDays(todayIso, k);
+      if (!best || (load[day] || 0) < best.l) best = { day, l: load[day] || 0 };
+    }
+    load[best.day] = (load[best.day] || 0) + 1;
+    const { areaId, sure } = suggestArea(plan, n.text);
+    return { note: n, areaId, day: best.day, sure };
+  });
+}
+
+// Accepts proposals (with the user's area changes in `areaOverride[noteId]`). Returns { plan, placed: [{ note, itemId }] } so the whole thing can be undone.
+export function acceptProposals(plan, proposals, areaOverride = {}) {
+  let cur = plan;
+  const placed = [];
+  for (const pr of proposals) {
+    const r = placeInbox(cur, pr.note.id, areaOverride[pr.note.id] || pr.areaId, pr.day);
+    if (r.itemId) { cur = r.plan; placed.push({ note: pr.note, itemId: r.itemId }); }
+  }
+  return { plan: cur, placed };
 }
