@@ -11,7 +11,7 @@ import * as Fin from '../lib/finance';
 const eur = (n) => `${(Math.round(n * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
 
 // ── forms (each one validates before saving; nothing invalid reaches the plan) ──
-function DeleteButton({ label, warning, onConfirm }) {
+export function DeleteButton({ label, warning, onConfirm }) {
   const [ask, setAsk] = useState(false);
   if (!ask) return <button type="button" className="nx-btn danger" onClick={() => setAsk(true)}>{label}</button>;
   return (

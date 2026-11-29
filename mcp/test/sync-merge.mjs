@@ -92,3 +92,14 @@ m = mergePlans(FB, { ...FB, ui: { widgets: { 'fin.hero': 'verde' } } }, { ...FB,
 ok(m.ui.widgets['fin.hero'] === 'verde' && m.ui.widgets['fin.gastado'] === 'rojo', 'widget colors: each widget merges on its own');
 m = mergePlans({ areas: [], items: [] }, { areas: [], items: [] , finance: FB.finance }, { areas: [], items: [] });
 ok(m.finance.cats.length === 1 && !('inbox' in m), 'finance created on one side only is kept and nothing extra appears');
+
+// school: a grade added on the phone and another from IRIS in the same course both survive
+{
+  const sc = (grades) => ({ school: { max: 20, pass: 10, courses: [{ id: 'c1', name: 'SD', coef: 3, grades }] } });
+  const g = (id, score) => ({ id, label: id, score, weight: 20 });
+  const B = { ...P0, ...sc([g('g1', 10)]) };
+  const mm = mergePlans(B, { ...P0, ...sc([g('g1', 10), g('g2', 12)]) }, { ...P0, ...sc([g('g1', 10), g('g3', 15)]) });
+  ok(mm.school.courses[0].grades.map((x) => x.id).sort().join() === 'g1,g2,g3', 'school: grades added on both sides are both kept');
+  const m2 = mergePlans(B, { ...P0, ...sc([g('g1', 10)]), school: { ...B.school, max: 100, courses: B.school.courses } }, { ...P0, ...sc([g('g1', 10), g('g3', 15)]) });
+  ok(m2.school.max === 100 && m2.school.courses[0].grades.length === 2, 'school: the scale changed here and a grade added there both survive');
+}

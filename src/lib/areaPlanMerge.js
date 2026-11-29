@@ -95,6 +95,18 @@ function mergeFinance(base, local, cloud) {
   return { rates: mergeKeys(b.rates, l.rates, c.rates), cats: mergeById(b.cats, l.cats, c.cats), months, wish: mergeById(b.wish, l.wish, c.wish) };
 }
 
+// plan.school: courses by id; the grades of each course merge by id as well, so a grade added on the phone and another from IRIS both survive.
+function mergeSchool(base, local, cloud) {
+  const b = base || {}; const l = local || {}; const c = cloud || {};
+  const byId = (x) => Object.fromEntries((x.courses || []).map((k) => [k.id, k]));
+  const bc = byId(b), lc = byId(l), cc = byId(c);
+  const merged = mergeById(b.courses, l.courses, c.courses).map((k) => {
+    const bk = bc[k.id] || {}; const lk = lc[k.id]; const ck = cc[k.id];
+    return lk && ck ? { ...k, grades: mergeById(bk.grades, lk.grades, ck.grades) } : k;
+  });
+  return { ...mergeKeys({ max: b.max, pass: b.pass }, { max: l.max, pass: l.pass }, { max: c.max, pass: c.pass }), courses: merged };
+}
+
 export function mergePlans(base, local, cloud) {
   const b = base || {};
   const keys = new Set([...Object.keys(local || {}), ...Object.keys(cloud || {})]);
@@ -105,6 +117,7 @@ export function mergePlans(base, local, cloud) {
     else if (k === 'iris') out.iris = { ...(cloud.iris || {}), ...(local.iris || {}), notes: mergeNotes((local.iris || {}).notes, (cloud.iris || {}).notes) };
     else if (k === 'scheduler') out.scheduler = mergeScheduler(b.scheduler, local.scheduler, cloud.scheduler);
     else if (k === 'finance') out.finance = mergeFinance(b.finance, local.finance, cloud.finance);
+    else if (k === 'school') out.school = mergeSchool(b.school, local.school, cloud.school);
     else if (k === 'inbox') out.inbox = mergeById(b.inbox, local.inbox, cloud.inbox);
     else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];

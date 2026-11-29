@@ -14,6 +14,7 @@ import { subscribeToCloudChanges } from './lib/realtimeSync';
 import { loadAreaPlan, saveAreaPlan, importSchedule, isoOf } from './lib/areaPlan';
 import { TicketsPage } from './components/TicketsPage';
 import { FinanzasPage } from './components/FinanzasPage';
+import { SchoolPage } from './components/SchoolPage';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
@@ -981,6 +982,8 @@ function parseTextToBlocks(rawText) {
   };
 
 
+  // /school: courses, grades and what each one still needs
+  if (window.location.pathname === '/school' || window.location.pathname.startsWith('/school/')) return <SchoolPage plan={areaPlan} onChange={setAreaPlan} />;
   // /finanzas: personal finances (same plan, same account)
   if (window.location.pathname === '/finanzas' || window.location.pathname.startsWith('/finanzas/')) return <FinanzasPage plan={areaPlan} onChange={setAreaPlan} />;
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, ChevronRight, Wallet } from 'lucide-react';
+import { Palette, ChevronRight, Wallet, GraduationCap } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './AreasView.css';
@@ -8,6 +8,7 @@ import { Ring } from '../ui/charts';
 import { AREA_COLORS, isoOf, durOf, fmtMin } from '../lib/areaPlan';
 import { hexRgb } from '../ui/widgetColors';
 import { hasFinance, totals, monthKey } from '../lib/finance';
+import { hasSchool, overall } from '../lib/school';
 
 // The default widget color of an area follows the hue of the color it already has in the plan; the user can change it per widget.
 export function keyForHex(hex) {
@@ -44,6 +45,7 @@ export function AreasView({ plan, onChange, onOpenArea }) {
     const t = totals(plan, monthKey());
     return { has: hasFinance(plan), left: t.left, income: t.income };
   }, [plan]);
+  const sch = useMemo(() => ({ has: hasSchool(plan), ...overall(plan) }), [plan]);
   const totalOpen = stats.reduce((n, s) => n + s.open.length, 0);
 
   return (
@@ -65,6 +67,7 @@ export function AreasView({ plan, onChange, onOpenArea }) {
           {stats.map(({ a, done, total, open, pending }) => {
             const hex = AREA_COLORS[a.c % AREA_COLORS.length];
             const isLife = a.id === 'life' || /^life$/i.test(a.name);
+            const isSchool = a.id === 'school';
             const next = open[0];
             return (
               <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className="av-card">
@@ -93,6 +96,16 @@ export function AreasView({ plan, onChange, onOpenArea }) {
                     <span>
                       <b>Finanzas</b>
                       <small>{fin.has ? `Te queda ${eur(fin.left)} este mes` : 'Empieza tu presupuesto'}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </a>
+                )}
+                {isSchool && (
+                  <a className="av-sub" href="/school" onClick={(e) => { if (edit) e.preventDefault(); }}>
+                    <GraduationCap size={18} />
+                    <span>
+                      <b>Notas y promedio</b>
+                      <small>{sch.has && sch.avg !== null ? `Promedio ${String(sch.avg).replace('.', ',')} de ${sch.max}` : sch.has ? 'Aún sin notas' : 'Crea tus cursos'}</small>
                     </span>
                     <ChevronRight size={16} />
                   </a>
