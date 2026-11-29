@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FileText,
   Plus,
@@ -6,16 +6,16 @@ import {
   BookOpen,
   Pin,
   Inbox,
-  Wallet
+  Wallet,
+  Menu
 } from 'lucide-react';
 import { DocumentBoardView } from '../components/DocumentBoardView';
 import { MobileBoardView } from '../components/MobileBoardView';
 import { PlanView } from '../components/PlanView';
 import { InboxView } from '../components/InboxView';
 import { inboxOf } from '../lib/inbox';
-import { AuthButton } from '../components/AuthButton';
-import { SaveButton } from '../components/SaveButton';
-import { LoadButton } from '../components/LoadButton';
+import { MobileMenu } from '../components/MobileMenu';
+import '../components/MobileMenu.css';
 
 export function MobileAppLayout({
   activeView,
@@ -56,6 +56,7 @@ export function MobileAppLayout({
   onLoadFromCloud
 }) {
   const currentDoc = documents.find(d => d.id === activeDocId) || documents[0];
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: 'var(--bg-book)' }}>
@@ -82,62 +83,26 @@ export function MobileAppLayout({
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {/* Inicio (Home Pin) Button for Notes and Lienzo */}
-          {(activeView === 'notes' || activeView === 'board') && (
-            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-              <button
-                className="btn-icon"
-                style={{ borderRadius: '14px 0 0 14px', padding: '4px 8px', fontSize: '0.7rem' }}
-                onClick={handleGoToHomePin}
-                title="Ir a Posición de Inicio"
-              >
-                <Pin size={12} />
-                <span className="font-mono">Fijar</span>
-              </button>
-              <button
-                className="dock-pin-toggle font-mono"
-                style={{ borderRadius: '0 14px 14px 0', padding: '4px 6px', fontSize: '0.62rem' }}
-                onClick={(e) => { e.stopPropagation(); setShowPinConfirm(prev => !prev); }}
-                title="Fijar posición de Inicio"
-              >
-                ▼
-              </button>
-
-              {showPinConfirm && (
-                <div className="home-pin-popover" style={{ right: 0, left: 'auto', top: 'calc(100% + 6px)', zIndex: 1200 }}>
-                  <div className="home-pin-title font-mono">📍 Posición de Inicio</div>
-                  <div className="home-pin-desc">
-                    ¿Fijar posición actual como inicio?
-                  </div>
-                  <div className="home-pin-actions">
-                    <button className="btn-pin-cancel font-mono" onClick={() => setShowPinConfirm(false)}>
-                      Cancelar
-                    </button>
-                    <button className="btn-pin-confirm font-mono" onClick={handleConfirmSetHomePin}>
-                      Fijar
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            className="btn-icon active"
-            style={{ borderRadius: '14px', padding: '4px 8px', fontSize: '0.7rem' }}
-            onClick={() => handleAddNote(180, 180, false)}
-            title="Crear Nota"
-          >
-            <Plus size={12} />
-            <span className="font-mono">Nota</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button type="button" className="mm-ib on" onClick={() => handleAddNote(180, 180, false)} aria-label="Nueva nota" title="Nueva nota">
+            <Plus size={20} />
           </button>
-
-          <AuthButton />
-          <SaveButton onSave={onSaveToCloud} />
-          <LoadButton onLoad={onLoadFromCloud} />
+          <button type="button" className="mm-ib" onClick={() => setMenuOpen(true)} aria-label="Menú" title="Menú" aria-haspopup="dialog">
+            <Menu size={20} />
+          </button>
         </div>
       </header>
+
+      {menuOpen && (
+        <MobileMenu
+          onClose={() => setMenuOpen(false)}
+          canPin={activeView === 'notes' || activeView === 'board'}
+          onGoHome={handleGoToHomePin}
+          onSetHome={handleConfirmSetHomePin}
+          onSave={onSaveToCloud}
+          onLoad={onLoadFromCloud}
+        />
+      )}
 
       {/* Main Viewport Container */}
       <div style={{ position: 'absolute', top: '48px', bottom: '80px', left: 0, right: 0, overflow: 'hidden' }}>

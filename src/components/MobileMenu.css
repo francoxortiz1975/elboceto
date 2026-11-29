@@ -1,0 +1,21 @@
+/* Phone header buttons and the menu sheet. Uses the app's tokens, so it follows light and dark. Sheet shell: .md-back / .md-sheet from MobileDayView.css */
+.mm-ib { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; border: var(--border-strong); background: var(--bg-note); color: var(--text-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
+.mm-ib:active { background: var(--bg-active); }
+.mm-ib.on { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
+.mm-ib .mm-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--ap-now, #c0502f); border: 1.5px solid var(--bg-note); }
+.mm-menu { display: grid; gap: 4px; }
+.mm-sec { margin: 10px 4px 2px; font: 600 .66rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.mm-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; min-height: 54px; width: 100%; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-ink); font: 500 .95rem var(--font-body); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mm-row:active { background: var(--bg-active); }
+.mm-row:disabled { opacity: .5; cursor: default; }
+.mm-row small { display: block; font: 400 .72rem var(--font-body); color: var(--text-muted); margin-top: 1px; }
+.mm-row .mm-end { font: 500 .72rem var(--font-mono); color: var(--text-muted); }
+.mm-row.danger { color: #b4452b; }
+.mm-who { padding: 12px; border: var(--border-hairline); border-radius: var(--radius-md); background: var(--bg-note); display: grid; gap: 2px; font-size: .9rem; word-break: break-all; }
+.mm-who small { color: var(--text-muted); font-size: .74rem; }
+.mm-confirm { padding: 12px; border: var(--border-strong); border-radius: var(--radius-md); display: grid; gap: 10px; font-size: .88rem; }
+.mm-confirm div { display: flex; gap: 8px; }
+.mm-confirm button { flex: 1; min-height: 46px; border-radius: var(--radius-md); border: var(--border-strong); background: var(--bg-note); color: var(--text-ink); font: 600 .9rem var(--font-body); cursor: pointer; }
+.mm-confirm button.go { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
+/* Tickets and Finanzas live in the phone menu and the bottom bar: they leave the scrolling tab strip */
+@media (max-width: 768px) { .ap-seg button[title^="Abre"] { display: none; } }

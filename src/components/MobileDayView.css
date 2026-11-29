@@ -18,7 +18,7 @@
 .md-tabs .ap-seg { overflow: visible; max-width: none; }
 .md-tabs::-webkit-scrollbar { display: none; }
 .md-tabs .ap-seg { width: max-content; margin-right: 0; }
-.md-tabs .ap-seg button { min-height: 34px; padding: 0 12px; white-space: nowrap; }
+.md-tabs .ap-seg button { min-height: 42px; padding: 0 14px; white-space: nowrap; }
 
 /* day navigation */
 .md-nav { position: relative; display: grid; grid-template-columns: 48px 1fr 48px auto; gap: 6px; align-items: center; }

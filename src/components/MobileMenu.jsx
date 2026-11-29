@@ -1,0 +1,71 @@
+import React, { useState } from 'react';
+import { Home, Pin, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { AuthModal } from './AuthModal';
+import './MobileDayView.css';
+import './MobileMenu.css';
+
+// Phone menu: everything that used to be six small buttons in the header (home position, account, cloud save and load) plus Tickets and Finanzas.
+export function MobileMenu({ onClose, canPin, onGoHome, onSetHome, onSave, onLoad }) {
+  const { user, signOut } = useAuth();
+  const [login, setLogin] = useState(false);
+  const [confirmPin, setConfirmPin] = useState(false);
+  const [save, setSave] = useState('idle'); // idle | busy | ok | error
+  const [load, setLoad] = useState('idle');
+  const [askLoad, setAskLoad] = useState(false);
+  const run = async (fn, set) => {
+    set('busy');
+    try { await fn(); set('ok'); } catch (e) { console.error(e); set('error'); }
+    setTimeout(() => set('idle'), 2200);
+  };
+  const label = (s, idle, busy, ok) => (s === 'busy' ? busy : s === 'ok' ? ok : s === 'error' ? 'No se pudo' : idle);
+  const mark = (s) => (s === 'ok' ? <Check size={16} /> : s === 'error' ? <AlertCircle size={16} /> : null);
+
+  if (login) return <AuthModal onClose={() => { setLogin(false); onClose(); }} />;
+  return (
+    <div className="md-back" onClick={onClose}>
+      <div className="md-sheet" role="dialog" aria-modal="true" aria-label="Menú" onClick={(e) => e.stopPropagation()}>
+        <div className="md-sheet-head"><h2>Menú</h2><button type="button" className="md-x" aria-label="Cerrar" onClick={onClose}>×</button></div>
+        <div className="mm-menu">
+          <div className="mm-sec">Ir a</div>
+          <button type="button" className="mm-row" onClick={() => { window.location.href = '/finanzas'; }}><Wallet size={20} /><span>Finanzas</span><span className="mm-end">↗</span></button>
+          <button type="button" className="mm-row" onClick={() => { window.location.href = '/tickets'; }}><Ticket size={20} /><span>Tickets<small>La consola de desarrollo de MediLyft</small></span><span className="mm-end">↗</span></button>
+
+          {canPin && (
+            <>
+              <div className="mm-sec">Posición de inicio</div>
+              <button type="button" className="mm-row" onClick={() => { onGoHome(); onClose(); }}><Home size={20} /><span>Ir al inicio</span><span /></button>
+              {!confirmPin ? (
+                <button type="button" className="mm-row" onClick={() => setConfirmPin(true)}><Pin size={20} /><span>Fijar esta posición como inicio</span><span /></button>
+              ) : (
+                <div className="mm-confirm">
+                  <span>¿Fijar la posición actual como tu inicio?</span>
+                  <div><button type="button" onClick={() => setConfirmPin(false)}>Cancelar</button><button type="button" className="go" onClick={() => { onSetHome(); onClose(); }}>Fijar</button></div>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="mm-sec">Cuenta</div>
+          {!user ? (
+            <button type="button" className="mm-row" onClick={() => setLogin(true)}><LogIn size={20} /><span>Iniciar sesión<small>Para guardar y sincronizar tus datos</small></span><span /></button>
+          ) : (
+            <>
+              <div className="mm-who">{user.email}<small>Tus datos se sincronizan automáticamente.</small></div>
+              <button type="button" className="mm-row" disabled={save === 'busy'} onClick={() => run(onSave, setSave)}><CloudUpload size={20} /><span>{label(save, 'Guardar en la nube', 'Guardando…', 'Guardado')}</span><span className="mm-end">{mark(save)}</span></button>
+              {!askLoad ? (
+                <button type="button" className="mm-row" disabled={load === 'busy'} onClick={() => setAskLoad(true)}><CloudDownload size={20} /><span>{label(load, 'Cargar desde la nube', 'Cargando…', 'Cargado')}<small>Reemplaza lo que ves ahora</small></span><span className="mm-end">{mark(load)}</span></button>
+              ) : (
+                <div className="mm-confirm">
+                  <span>Esto reemplaza lo que ves ahora por lo que tienes guardado en la nube. ¿Seguro?</span>
+                  <div><button type="button" onClick={() => setAskLoad(false)}>Cancelar</button><button type="button" className="go" onClick={() => { setAskLoad(false); run(onLoad, setLoad); }}>Cargar</button></div>
+                </div>
+              )}
+              <button type="button" className="mm-row danger" onClick={() => { signOut(); onClose(); }}><LogOut size={20} /><span>Cerrar sesión</span><span /></button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1798,3 +1798,8 @@ h3,
     border-color: var(--text-ink);
   }
 }
+/* Phones: the task checkbox keeps its look but gets a 44px touch area (an invisible halo), so ticking a task does not need a precise tap */
+@media (max-width: 768px) {
+  .block-checkmark { position: relative; }
+  .block-checkmark::before { content: ""; position: absolute; inset: -12px; }
+}
