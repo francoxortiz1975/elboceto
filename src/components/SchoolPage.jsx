@@ -290,6 +290,25 @@ function Slot({ course, part, max, today, onWeight, onScore, onOpen, onDate, onE
   );
 }
 
+// One pending task: tick it, see when it is, and which course it belongs to (tap the chip to change it; loose ones suggest a course).
+function TaskRow({ t, suggest, onAccept, onDone, onPick }) {
+  return (
+    <li>
+      <button type="button" className="sch-check" aria-label={`Marcar hecha: ${t.text}`} onClick={onDone}><Check size={16} /></button>
+      <span className="sch-ttext">{t.text}
+        <small className={t.overdue ? 'nx-neg' : ''}>{t.day === 'later' ? 'más adelante' : dayLabel(t.day)}{typeof t.at === 'number' ? ` · ${fmtMin(t.at)}` : ''}{t.overdue ? ' · atrasada' : ''}</small>
+        {suggest !== undefined && (
+          <span className="sch-tchips">
+            {suggest ? <button type="button" className="sch-tchip sug" onClick={onAccept}>→ {suggest.name}</button> : null}
+            <button type="button" className="sch-tchip" onClick={onPick}>{suggest ? 'Otra' : 'Asignar materia'}</button>
+          </span>
+        )}
+        {suggest === undefined && <button type="button" className="sch-tchip quiet" onClick={onPick}>Cambiar materia</button>}
+      </span>
+    </li>
+  );
+}
+
 function verdict(st, max) {
   if (st.status === 'none') return { text: 'Sin notas todavía', cls: '' };
   if (st.status === 'closed') return { text: `Nota final ${num(st.final)}`, cls: st.final >= st.target ? 'nx-pos' : 'nx-neg' };
@@ -308,6 +327,7 @@ export function SchoolPage({ plan, onChange }) {
   const all = useMemo(() => Sch.overall(plan, sem), [plan, sem]);
   const shown = useMemo(() => Sch.byCoef(Sch.coursesOf(plan, sem)), [plan, sem]);
   const tasks = useMemo(() => Sch.pendingTasks(plan, today), [plan, today]);
+  const grouped = useMemo(() => Sch.tasksByCourse(plan, today), [plan, today]);
   const close = () => setSheet(null);
   const apply = (fn) => { onChange(fn); close(); };
   const toggle = (id) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -379,14 +399,25 @@ export function SchoolPage({ plan, onChange }) {
             <Widget id="sch.tareas" def="naranja" name="Pendiente de School" pad={false}>
               <div className="nx-head" style={{ padding: '16px 16px 0' }}><div className="nx-title">Pendiente</div><span className="nx-sub">{tasks.length}</span></div>
               {tasks.length === 0 ? <p className="nx-note" style={{ padding: '0 16px 16px' }}>No tienes nada pendiente de School. Las tareas se agregan desde Hoy o el Inbox.</p> : (
-                <ul className="sch-tasks">
-                  {tasks.slice(0, 8).map((t) => (
-                    <li key={t.id}>
-                      <button type="button" className="sch-check" aria-label={`Marcar hecha: ${t.text}`} onClick={() => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === t.id ? { ...i, done: true } : i)) }))}><Check size={16} /></button>
-                      <span className="sch-ttext">{t.text}<small className={t.overdue ? 'nx-neg' : ''}>{t.day === 'later' ? 'más adelante' : dayLabel(t.day)}{typeof t.at === 'number' ? ` · ${fmtMin(t.at)}` : ''}{t.overdue ? ' · atrasada' : ''}</small></span>
-                    </li>
+                <div className="sch-tgroups">
+                  {grouped.groups.map(({ course: c, tasks: list }) => (
+                    <div key={c.id} className="sch-tgroup">
+                      <div className="sch-thead"><b>{c.name}</b><span>{list.length}</span></div>
+                      <ul className="sch-tasks">{list.slice(0, 6).map((t) => <TaskRow key={t.id} t={t} onDone={() => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === t.id ? { ...i, done: true } : i)) }))} onPick={() => setSheet({ type: 'taskcourse', id: t.id })} />)}</ul>
+                      {list.length > 6 && <div className="nx-note">y {list.length - 6} más</div>}
+                    </div>
                   ))}
-                </ul>
+                  {grouped.loose.length > 0 && (
+                    <div className="sch-tgroup">
+                      <div className="sch-thead loose"><b>Sin materia</b><span>{grouped.loose.length}</span></div>
+                      <ul className="sch-tasks">{grouped.loose.slice(0, 8).map((t) => {
+                        const sg = Sch.suggestCourse(plan, t.text);
+                        return <TaskRow key={t.id} t={t} suggest={sg} onAccept={() => sg && onChange((p) => Sch.setTaskCourse(p, t.id, sg.id))} onDone={() => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === t.id ? { ...i, done: true } : i)) }))} onPick={() => setSheet({ type: 'taskcourse', id: t.id })} />;
+                      })}</ul>
+                      {grouped.loose.length > 8 && <div className="nx-note">y {grouped.loose.length - 8} más</div>}
+                    </div>
+                  )}
+                </div>
               )}
             </Widget>
 
@@ -408,7 +439,7 @@ export function SchoolPage({ plan, onChange }) {
                     <button type="button" className="nx-iconbtn sm" aria-label={`Editar ${c.name}`} onClick={() => setSheet({ type: 'course', course: c.id })}><Pencil /></button>
                   </div>
                   <div className="sch-chips">
-                    <span className="sch-chip coef">Coef. {num(c.coef)}</span>
+                    {(() => { const sh = Sch.semShare(plan, c); return <span className="sch-chip coef" title={`Vale ${num(sh.pct)}% de tu ${sh.scope}`}>Coef. {num(c.coef)} · {num(sh.num)}/{num(sh.den)} · {num(sh.pct)}%</span>; })()}
                     {examOnly ? <span className="sch-chip only">Solo examen</span> : (c.parts || []).length > 0 && <span className="sch-chip split">{Sch.splitText(c)}</span>}
                   </div>
                   <div className="sch-bar" role="img" aria-label={`${num(st.graded)}% calificado`}><i style={{ width: `${Math.min(100, st.graded)}%` }} /></div>
@@ -477,6 +508,26 @@ export function SchoolPage({ plan, onChange }) {
             <PartForm init={part || {}}
               onSave={(v) => apply((p) => (part ? Sch.editPart(p, course.id, part.id, v) : Sch.addPart(p, course.id, v).plan))}
               onDelete={part ? () => apply((p) => Sch.deletePart(p, course.id, part.id)) : null} />
+          </Sheet>
+        )}
+        {sheet && sheet.type === 'taskcourse' && (
+          <Sheet title="¿De qué materia es?" onClose={close}>
+            <div style={{ display: 'grid', gap: 10 }}>
+              {Sch.SEMESTERS.map((sm) => {
+                const list = Sch.byCoef(Sch.coursesOf(plan, sm));
+                return list.length === 0 ? null : (
+                  <div key={sm} className="sch-pickgroup">
+                    <div className="sch-sec">{Sch.SEMESTER_ES[sm]}</div>
+                    {list.map((c) => (
+                      <button key={c.id} type="button" className="sch-pick" aria-pressed={(plan.items.find((i) => i.id === sheet.id) || {}).course === c.id} onClick={() => apply((p) => Sch.setTaskCourse(p, sheet.id, c.id))}>
+                        <span>{c.name}</span><small>coef. {num(c.coef)}</small>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+              <button type="button" className="nx-btn block" onClick={() => apply((p) => Sch.setTaskCourse(p, sheet.id, ''))}>Sin materia</button>
+            </div>
           </Sheet>
         )}
         {sheet && sheet.type === 'wizard' && (

@@ -324,5 +324,11 @@ t = await call('school_set_deadline', { course: 'POO', label: 'x', date: dayPlus
 const ccDl = db.plan.school.courses[0].deadlines.at(-1).id;
 t = await call('school_set_deadline', { course: 'POO', id: ccDl, time: '' }); ok(!('time' in db.plan.school.courses[0].deadlines.at(-1)), 'school_set_deadline: an empty time removes it');
 t = await call('school_set_deadline', { course: 'POO', label: 'Soutenance', date: dayPlus(9), kind: 'delivery' }); ok(/Entrega/.test(t), 'school_set_deadline: a kind given by hand');
+// tasks tied to a course
+t = await call('add_item', { text: 'TP sin materia', area: 'School', day: 'tomorrow' }); const loose = db.plan.items.find((i) => i.text === 'TP sin materia');
+t = await call('edit_item', { id: loose.id, course: 'POO' }); ok(/Actualizado/.test(t) && /\[curso: 26_S1_POO\]/.test(t) && db.plan.items.find((i) => i.id === loose.id).course === db.plan.school.courses[0].id, 'edit_item: ties a task to a course (by name), keeping the rest');
+t = await call('edit_item', { id: loose.id, course: 'Nope' }); ok(t.startsWith('ERROR') && /Cursos:/.test(t) && db.plan.items.find((i) => i.id === loose.id).course, 'edit_item: an unknown course is refused and the link stays');
+t = await call('edit_item', { id: loose.id, course: '' }); ok(!('course' in db.plan.items.find((i) => i.id === loose.id)), 'edit_item: an empty course unties it');
+t = await call('edit_item', { id: loose.id, text: 'TP renombrado' }); ok(db.plan.items.find((i) => i.id === loose.id).text === 'TP renombrado', 'edit_item: renaming still works');
 ok(db.plan.areas.length >= 3 && db.plan.items.length >= 4 && !!db.plan.finance, 'school tools never touch finance or other blocks');
 await client.close(); srv.close();

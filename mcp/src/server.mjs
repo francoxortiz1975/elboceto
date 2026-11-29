@@ -771,14 +771,17 @@ server.registerTool('complete_item', {
 }));
 
 server.registerTool('edit_item', {
-  description: 'Cambia el título o la nota de una tarea.',
-  inputSchema: { id: z.string(), text: z.string().optional(), note: z.string().optional() }
-}, safe(async ({ id, text: title, note }) => {
+  description: 'Cambia el título o la nota de una tarea, o la liga a una materia de School (course = código, nombre o id; "" la desliga). Las tareas de School deben ir ligadas a su materia.',
+  inputSchema: { id: z.string(), text: z.string().optional(), note: z.string().optional(), course: z.string().optional().describe('Materia de School (ver school_summary); "" para quitarla') }
+}, safe(async ({ id, text: title, note, course }) => {
   const out = await mutatePlan(cfg, (plan) => {
     const it = plan.items.find((i) => i.id === id);
     if (!it) throw new Error(`No hay ninguna tarea con id ${id}.`);
-    const upd = { ...it, ...(title ? { text: title.trim() } : {}), ...(note !== undefined ? { note } : {}) };
-    return { plan: { ...plan, items: plan.items.map((i) => (i.id === id ? upd : i)) }, result: lineOf(plan, upd) };
+    let base = plan;
+    if (course !== undefined) { const cr = course === '' ? null : needCourse(plan, course); base = Sch.setTaskCourse(plan, id, cr ? cr.id : ''); }
+    const cur = base.items.find((i) => i.id === id);
+    const upd = { ...cur, ...(title ? { text: title.trim() } : {}), ...(note !== undefined ? { note } : {}) };
+    return { plan: { ...base, items: base.items.map((i) => (i.id === id ? upd : i)) }, result: lineOf(base, upd) };
   });
   return text(`Actualizado:\n${out}`);
 }));

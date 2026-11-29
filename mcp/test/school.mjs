@@ -229,4 +229,35 @@ dw = S.editDeadline(dw, 'ml', 'd2', { time: '99:99', part: 'nope', kind: 'zzz' }
 ok(!('time' in dls().find((d) => d.id === 'd2')) && dls().find((d) => d.id === 'd2').kind === 'delivery', 'an invalid edit never overwrites');
 dw = S.deletePart(dw, 'ml', 'e');
 ok(dls().find((d) => d.id === 'd4') && !('part' in dls().find((d) => d.id === 'd4')), 'deleting a part keeps its dates, unlinked');
+
+// ── pending tasks tied to a course ──
+let tk = S.seedCourses({ areas: [{ id: 'school', name: 'School', c: 1 }, { id: 'life', name: 'Life', c: 0 }], items: [] }).plan;
+const it2 = (id, text, extra = {}) => ({ id, area: 'school', text, done: false, day: '2026-11-30', at: 'any', ...extra });
+const idOf = (code) => S.courseByRef(tk, code).id;
+const sg = (txt) => { const c = S.suggestCourse(tk, txt); return c ? c.code : null; };
+ok(sg('TP ML pt.1') === '26_S1_ML' && sg('Derecho pt.2') === '26_S1_DROIT' && sg('POO') === '26_S1_POO' && sg('Derecho') === '26_S1_DROIT', 'a task text suggests its course (code, alias or a word of the name)');
+ok(sg('English press review') === null, 'when two courses fit equally (Anglais 1 and 2) there is no suggestion');
+ok(sg('Systèmes distribués') === '26_S1_SAR' && sg('estudiar bases de datos') === '26_S1_SGBD' && sg('Programmation web: TP') === '26_S2_WEB', 'accents and aliases');
+ok(sg('Send factura') === null && sg('') === null && sg('   ') === null, 'nothing clear means no suggestion');
+ok(sg('Firmar stage professionnel') === null, 'a word shared by nothing is not forced');
+tk = { ...tk, items: [it2('a', 'TP ML pt.1'), it2('b', 'Derecho pt.1', { day: 'later' }), it2('c', 'Mil cosas'), it2('d', 'hecha', { done: true }), it2('e', 'Vida', { area: 'life' })] };
+let g0 = S.tasksByCourse(tk, '2026-11-29');
+ok(g0.groups.length === 0 && g0.loose.map((x) => x.id).join() === 'a,c,b', 'with no course set, everything is loose (soonest first)');
+tk = S.setTaskCourse(tk, 'a', idOf('26_S1_ML'));
+tk = S.setTaskCourse(tk, 'b', idOf('26_S1_DROIT'));
+ok(S.setTaskCourse(tk, 'a', 'nope') === tk && S.setTaskCourse(tk, 'nada', idOf('26_S1_ML')) === tk, 'an unknown course or task changes nothing');
+g0 = S.tasksByCourse(tk, '2026-11-29');
+ok(g0.groups.map((g) => g.course.code).join() === '26_S1_ML,26_S1_DROIT' && g0.groups[0].tasks[0].id === 'a' && g0.loose.map((x) => x.id).join() === 'c', 'tasks are grouped by course, the higher coefficient first, and the rest stay loose');
+tk = S.setTaskCourse(tk, 'a', '');
+ok(!('course' in tk.items.find((i) => i.id === 'a')) && S.tasksByCourse(tk, '2026-11-29').loose.length === 2, 'a task can be untied');
+tk = S.deleteCourse(tk, idOf('26_S1_DROIT'));
+ok(S.tasksByCourse(tk, '2026-11-29').loose.some((x) => x.id === 'b') && S.tasksByCourse(tk, '2026-11-29').groups.length === 0, 'a task whose course was deleted becomes loose again');
+
+// ── weight inside the semester ──
+const shp = S.seedCourses({ areas: [], items: [] }).plan;
+const shOf = (code) => S.semShare(shp, S.courseByRef(shp, code));
+ok(shOf('26_S1_SIA1').num === 5 && shOf('26_S1_SIA1').den === 30 && shOf('26_S1_SIA1').pct === 16.7 && shOf('26_S1_SIA1').scope === 'semestre', 'SIA1 is 5/30 of the first semester (16,7%)');
+ok(shOf('26_S2_IA').den === 27 && shOf('26_S2_IA').pct === 14.8, 'a second-semester course is measured over the 27 of its semester');
+ok(shOf('26_ANUAL_MEMOIRE').den === 60 && shOf('26_ANUAL_MEMOIRE').pct === 5 && shOf('26_ANUAL_MEMOIRE').scope === 'año', 'the Mémoire is 3/60 of the year (5%)');
+ok(S.coursesOf(shp, 'S1').reduce((x, c) => x + S.semShare(shp, c).pct, 0) > 99.5 && S.coursesOf(shp, 'S1').reduce((x, c) => x + S.semShare(shp, c).pct, 0) < 100.5, 'the shares of a semester add up to about 100%');
 process.exit(bad ? 1 : 0);

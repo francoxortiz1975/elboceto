@@ -327,3 +327,53 @@ export const splitText = (course) => (course.parts || []).map((p) => `${p.label.
 
 // How many seeded courses still lack their ECTS or parts (to offer the button only when it would do something).
 export const mccPending = (plan) => applyMcc(plan).changed;
+
+// ── pending school work, tied to a course ──
+const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Words people use for a course that are not in its name or code.
+const ALIASES = { droit: ['derecho'], marketing: ['mkt'], anglais: ['english', 'ingles', 'inglés'], poo: ['java'], ml: ['machine learning'], sar: ['distribues', 'distribuidos', 'repartis'], sgbd: ['bdd', 'sql', 'bases de datos', 'base de datos'], web: ['programacion web'], securite: ['seguridad'], logistique: ['logistica'], memoire: ['memoria', 'tfm'] };
+// The course a task text probably belongs to ("TP ML pt.1" -> ML, "Derecho pt.2" -> Droit), or null when nothing clear.
+export function suggestCourse(plan, text) {
+  const t = ` ${norm(text).replace(/[^a-z0-9]+/g, ' ')} `;
+  if (!t.trim()) return null;
+  const hits = [];
+  schoolOf(plan).courses.forEach((c) => {
+    const words = new Set();
+    const tail = (c.code || '').split('_').slice(2).join('_').toLowerCase();
+    if (tail) { words.add(norm(tail).replace(/_/g, ' ')); (ALIASES[norm(tail).replace(/\d+$/, '')] || []).forEach((a) => words.add(norm(a))); }
+    norm(c.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 5).forEach((w) => words.add(w));
+    if (words.size === 0) return;
+    // every word of the course that the text contains counts for its length: "Programmation web" beats "Programmation objet" on "programmation web"
+    const score = [...words].filter((w) => w && t.includes(` ${w} `)).reduce((x, w) => x + w.length, 0);
+    if (score > 0) hits.push({ c, score });
+  });
+  if (hits.length === 0) return null;
+  hits.sort((a, b) => b.score - a.score);
+  return hits.length > 1 && hits[0].score === hits[1].score ? null : hits[0].c;
+}
+// Tie a task (a block of the plan) to a course, or untie it with ''. The task goes to the School area's courses only if the course exists.
+export function setTaskCourse(plan, itemId, courseId) {
+  const it = (plan.items || []).find((i) => i.id === itemId);
+  if (!it) return plan;
+  if (courseId && !schoolOf(plan).courses.some((c) => c.id === courseId)) return plan;
+  const { course: _c, ...rest } = it;
+  const next = courseId ? { ...rest, course: courseId } : rest;
+  return { ...plan, items: plan.items.map((i) => (i.id === itemId ? next : i)) };
+}
+// Pending tasks grouped by course (highest coefficient first), then the ones with no course: { groups: [{ course, tasks }], loose: [tasks] }.
+export function tasksByCourse(plan, today) {
+  const all = pendingTasks(plan, today);
+  const cs = byCoef(schoolOf(plan).courses);
+  const groups = cs.map((course) => ({ course, tasks: all.filter((t) => t.course === course.id) })).filter((g) => g.tasks.length);
+  const known = new Set(cs.map((c) => c.id));
+  return { groups, loose: all.filter((t) => !t.course || !known.has(t.course)) };
+}
+
+// How much a course weighs: its coefficient over the total of its semester (5/30), and that as a percentage.
+// The annual course (the Mémoire) has no semester of its own, so it is measured against the whole year.
+export function semShare(plan, course) {
+  const sem = semOf(course);
+  const pool = sem === 'anual' ? schoolOf(plan).courses : coursesOf(plan, sem);
+  const den = pool.reduce((x, c) => x + c.coef, 0);
+  return { num: course.coef, den, pct: den > 0 ? Math.round((course.coef / den) * 1000) / 10 : 0, scope: sem === 'anual' ? 'año' : 'semestre' };
+}

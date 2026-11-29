@@ -72,3 +72,16 @@
 .sch-pick { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 13px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); text-align: left; font-size: .92rem; cursor: pointer; }
 .sch-pick small { color: var(--t2); font-size: .74rem; white-space: nowrap; }
 .sch-pick:active { background: rgba(var(--g1), .18); border-color: rgba(var(--g1), .5); }
+
+.sch-tgroups { display: grid; gap: 4px; padding-bottom: 8px; }
+.sch-tgroup { padding: 4px 0 0; }
+.sch-thead { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 16px 0; font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--silver); }
+.sch-thead b { font-weight: 600; }
+.sch-thead span { color: var(--t2); }
+.sch-thead.loose { color: var(--amber); }
+.sch-tgroup .nx-note { padding: 0 16px 6px; }
+.sch-tchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sch-tchip { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: var(--silver); font-size: .76rem; cursor: pointer; }
+.sch-tchip.sug { color: #fff; background: rgba(var(--g1), .28); border-color: rgba(var(--g1), .6); font-weight: 600; }
+.sch-tchip.quiet { margin-top: 4px; width: fit-content; background: none; border-color: transparent; color: var(--t2); padding: 0; min-height: 28px; text-decoration: underline; }
+.sch-pick[aria-pressed="true"] { border-color: rgba(var(--g1), .7); background: rgba(var(--g1), .16); }
