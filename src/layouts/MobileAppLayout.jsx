@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import {
-  FileText,
   Plus,
-  Calendar,
-  BookOpen,
-  Pin,
+  Sun,
   Inbox,
-  Wallet,
+  LayoutGrid,
+  Sparkles,
   Menu
 } from 'lucide-react';
 import { DocumentBoardView } from '../components/DocumentBoardView';
 import { MobileBoardView } from '../components/MobileBoardView';
 import { PlanView } from '../components/PlanView';
 import { InboxView } from '../components/InboxView';
+import { AreasView } from '../components/AreasView';
+import { IrisView } from '../components/IrisView';
 import { inboxOf } from '../lib/inbox';
 import { MobileMenu } from '../components/MobileMenu';
 import '../components/MobileMenu.css';
@@ -57,11 +57,13 @@ export function MobileAppLayout({
 }) {
   const currentDoc = documents.find(d => d.id === activeDocId) || documents[0];
   const [menuOpen, setMenuOpen] = useState(false);
+  const dark = activeView === 'areas' || activeView === 'iris';
+  const titles = { notes: 'Notas', planner: 'Hoy', inbox: 'Inbox', areas: 'Áreas', iris: 'IRIS', board: 'Lienzo' };
 
   return (
     <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: 'var(--bg-book)' }}>
       {/* Mobile Top Header */}
-      <header className="mobile-header" style={{
+      <header className={`mobile-header${dark ? ' nx-dark' : ''}`} style={{
         position: 'fixed',
         top: 0,
         left: 0,
@@ -77,9 +79,9 @@ export function MobileAppLayout({
         zIndex: 1100
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span className="brand-title" style={{ fontSize: '1.05rem' }}>el boceto</span>
+          <span className="fld-brand">FLDSMDFR</span>
           <span className="font-mono" style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {activeView === 'notes' ? 'Notas' : activeView === 'planner' ? 'Plan' : activeView === 'inbox' ? 'Inbox' : 'Lienzo'}
+            {titles[activeView] || ''}
           </span>
         </div>
 
@@ -96,6 +98,7 @@ export function MobileAppLayout({
       {menuOpen && (
         <MobileMenu
           onClose={() => setMenuOpen(false)}
+          onGo={(v) => { setActiveView(v); setMenuOpen(false); }}
           canPin={activeView === 'notes' || activeView === 'board'}
           onGoHome={handleGoToHomePin}
           onSetHome={handleConfirmSetHomePin}
@@ -133,6 +136,12 @@ export function MobileAppLayout({
 
         {activeView === 'inbox' && <InboxView plan={areaPlan} onChange={setAreaPlan} />}
 
+        {activeView === 'areas' && (
+          <AreasView plan={areaPlan} onChange={setAreaPlan} onOpenArea={() => { setPlanTab('board'); setActiveView('planner'); }} />
+        )}
+
+        {activeView === 'iris' && <IrisView plan={areaPlan} onChange={setAreaPlan} />}
+
         {activeView === 'planner' && (
           <PlanView
             tab={planTab}
@@ -152,49 +161,25 @@ export function MobileAppLayout({
         )}
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
-      <div className="mobile-nav-bar">
-        <button
-          className={`btn-icon ${activeView === 'notes' ? 'active' : ''}`}
-          onClick={() => setActiveView('notes')}
-        >
-          <FileText size={16} />
-          <span className="font-mono">Notas</span>
+      {/* Mobile dock: the four places you live in. Notas and Lienzo are in the menu. */}
+      <nav className={`mobile-nav-bar${dark ? ' nx-dark' : ''}`} aria-label="Navegación">
+        <button className={`btn-icon ${activeView === 'planner' ? 'active' : ''}`} onClick={() => { setPlanTab('day'); setActiveView('planner'); }} aria-current={activeView === 'planner' ? 'page' : undefined}>
+          <Sun size={18} strokeWidth={1.7} />
+          <span className="font-mono">Hoy</span>
         </button>
-
-        <button
-          className={`btn-icon ${activeView === 'board' ? 'active' : ''}`}
-          onClick={() => setActiveView('board')}
-        >
-          <Plus size={16} />
-          <span className="font-mono">Lienzo</span>
-        </button>
-
-        <button
-          className={`btn-icon ${activeView === 'inbox' ? 'active' : ''}`}
-          onClick={() => setActiveView('inbox')}
-        >
-          <Inbox size={16} />
+        <button className={`btn-icon ${activeView === 'inbox' ? 'active' : ''}`} onClick={() => setActiveView('inbox')} aria-current={activeView === 'inbox' ? 'page' : undefined}>
+          <Inbox size={18} strokeWidth={1.7} />
           <span className="font-mono">Inbox{inboxOf(areaPlan).length ? ` ${inboxOf(areaPlan).length}` : ''}</span>
         </button>
-
-        <button
-          className={`btn-icon ${activeView === 'planner' ? 'active' : ''}`}
-          onClick={() => setActiveView('planner')}
-        >
-          <Calendar size={16} />
-          <span className="font-mono">Plan</span>
+        <button className={`btn-icon ${activeView === 'areas' ? 'active' : ''}`} onClick={() => setActiveView('areas')} aria-current={activeView === 'areas' ? 'page' : undefined}>
+          <LayoutGrid size={18} strokeWidth={1.7} />
+          <span className="font-mono">Áreas</span>
         </button>
-
-        <button
-          className="btn-icon"
-          onClick={() => { window.location.href = '/finanzas'; }}
-          title="Abre tus finanzas"
-        >
-          <Wallet size={16} />
-          <span className="font-mono">Finanzas</span>
+        <button className={`btn-icon ${activeView === 'iris' ? 'active' : ''}`} onClick={() => setActiveView('iris')} aria-current={activeView === 'iris' ? 'page' : undefined}>
+          <Sparkles size={18} strokeWidth={1.7} />
+          <span className="font-mono">IRIS</span>
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

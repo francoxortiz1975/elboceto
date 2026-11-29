@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Home, Pin, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
+import { Home, Pin, FileText, PenLine, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
 import './MobileDayView.css';
 import './MobileMenu.css';
 
 // Phone menu: everything that used to be six small buttons in the header (home position, account, cloud save and load) plus Tickets and Finanzas.
-export function MobileMenu({ onClose, canPin, onGoHome, onSetHome, onSave, onLoad }) {
+export function MobileMenu({ onClose, onGo, canPin, onGoHome, onSetHome, onSave, onLoad }) {
   const { user, signOut } = useAuth();
   const [login, setLogin] = useState(false);
   const [confirmPin, setConfirmPin] = useState(false);
@@ -28,6 +28,8 @@ export function MobileMenu({ onClose, canPin, onGoHome, onSetHome, onSave, onLoa
         <div className="md-sheet-head"><h2>Menú</h2><button type="button" className="md-x" aria-label="Cerrar" onClick={onClose}>×</button></div>
         <div className="mm-menu">
           <div className="mm-sec">Ir a</div>
+          <button type="button" className="mm-row" onClick={() => onGo('notes')}><FileText size={20} /><span>Notas<small>Tus cuadernos</small></span><span /></button>
+          <button type="button" className="mm-row" onClick={() => onGo('board')}><PenLine size={20} /><span>Lienzo<small>La pizarra libre</small></span><span /></button>
           <button type="button" className="mm-row" onClick={() => { window.location.href = '/finanzas'; }}><Wallet size={20} /><span>Finanzas</span><span className="mm-end">↗</span></button>
           <button type="button" className="mm-row" onClick={() => { window.location.href = '/tickets'; }}><Ticket size={20} /><span>Tickets<small>La consola de desarrollo de MediLyft</small></span><span className="mm-end">↗</span></button>
 

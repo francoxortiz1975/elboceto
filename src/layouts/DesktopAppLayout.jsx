@@ -130,7 +130,7 @@ export function DesktopAppLayout({
     <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
       {/* Permanent Top-Left Brand Title */}
       <div className="brand-header-top-left">
-        <span className="brand-title">el boceto</span>
+        <span className="brand-title" style={{ fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif", fontWeight: 600, letterSpacing: '.12em', fontStyle: 'normal' }}>FLDSMDFR</span>
       </div>
 
       {/* Permanent Top-Right Reactive Floating Dock */}

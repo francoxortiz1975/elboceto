@@ -1,0 +1,40 @@
+/* Embedded Noche screens (Áreas, IRIS) live inside the phone shell, between the header and the dock, instead of covering the window. */
+.nx-root.embed { position: absolute; inset: 0; }
+.av-page { padding-bottom: 24px; }
+.av-sum { margin: -4px 2px 2px; }
+.av-pad { height: 96px; }
+.av-card { padding: 0; overflow: hidden; }
+.av-main { display: grid; grid-template-columns: 64px 1fr 20px; gap: 14px; align-items: center; width: 100%; min-height: 96px; padding: 16px; background: transparent; border: 0; text-align: left; cursor: pointer; }
+.av-ringn { font-size: .78rem; font-weight: 500; }
+.av-info { display: grid; gap: 3px; min-width: 0; }
+.av-next { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; min-width: 0; font-size: .8rem; }
+.av-time { color: var(--a1); font-size: .72rem; white-space: nowrap; }
+.av-text { color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-go { color: var(--t2); }
+.av-sub { display: grid; grid-template-columns: 22px 1fr 18px; gap: 12px; align-items: center; min-height: 56px; padding: 0 16px; border-top: 1px solid rgba(255,255,255,.07); color: var(--t1); text-decoration: none; }
+.av-sub b { display: block; font-weight: 500; font-size: .9rem; }
+.av-sub small { color: var(--t2); font-size: .74rem; }
+.av-sub svg { color: var(--silver); }
+
+/* IRIS */
+.ir-sec { margin: 6px 2px 0; font-size: .72rem; color: var(--t2); letter-spacing: .06em; text-transform: uppercase; }
+.ir-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.ir-row:first-child { border-top: 0; }
+.ir-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
+.ir-tt { font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.ir-meta { font-size: .72rem; color: var(--t2); margin-top: 2px; }
+.ir-pill { font-size: .7rem; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); color: var(--silver); white-space: nowrap; }
+.ir-pill.ok { color: var(--green); border-color: rgba(79,214,160,.4); }
+.ir-pill.bad { color: var(--red); border-color: rgba(255,107,94,.4); }
+.ir-unread { color: var(--t1); }
+.ir-empty { padding: 8px 0; font-size: .84rem; color: var(--t2); }
+
+/* Bottom dock on the dark screens */
+.mobile-nav-bar.nx-dark { background: rgba(10, 14, 24, .78); border-color: rgba(255,255,255,.1); }
+.mobile-nav-bar.nx-dark .btn-icon { color: #8391ad; }
+.mobile-nav-bar.nx-dark .btn-icon.active { color: #fff; background: rgba(255,255,255,.1); }
+.mobile-header.nx-dark { background: rgba(4, 6, 11, .86) !important; border-bottom: 1px solid rgba(255,255,255,.07) !important; }
+.mobile-header.nx-dark .fld-brand, .mobile-header.nx-dark .font-mono { color: #eef2fa !important; }
+.mobile-header.nx-dark .mm-ib { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #b4bcc9; }
+.mobile-header.nx-dark .mm-ib.on { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.2); }
+.fld-brand { font-family: 'Geist Variable', 'Geist', system-ui, sans-serif; font-weight: 600; letter-spacing: .14em; font-size: .92rem; }

@@ -113,7 +113,8 @@ const INITIAL_PLANNER_TASKS = [
 ];
 
 export default function App() {
-  const [activeView, setActiveView] = useState('board');
+  // On a phone the app opens on Hoy (the day); on a computer, on the canvas.
+  const [activeView, setActiveView] = useState(() => (typeof window !== 'undefined' && window.innerWidth <= 768 ? 'planner' : 'board'));
 
   // Notes state
   const [notes, setNotes] = useState(() => {
