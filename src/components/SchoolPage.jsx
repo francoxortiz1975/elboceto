@@ -176,6 +176,7 @@ export function SchoolPage({ plan, onChange }) {
   const course = sheet && sheet.course ? sch.courses.find((c) => c.id === sheet.course) : null;
   const dl = sheet && sheet.type === 'deadline' && sheet.id && course ? (course.deadlines || []).find((d) => d.id === sheet.id) : null;
   const soon = useMemo(() => Sch.upcoming(plan, today), [plan, today]);
+  const mcc = useMemo(() => Sch.mccPending(plan), [plan]);
   const missing = Sch.SEED_COURSES.length - Sch.SEED_COURSES.filter(([code]) => sch.courses.some((c) => (c.code || '').toLowerCase() === code.toLowerCase())).length;
   const part = sheet && sheet.type === 'part' && sheet.id && course ? (course.parts || []).find((x) => x.id === sheet.id) : null;
   const grade = sheet && sheet.type === 'grade' && sheet.id && course ? course.grades.find((g) => g.id === sheet.id) : null;
@@ -305,6 +306,7 @@ export function SchoolPage({ plan, onChange }) {
               );
             })}
             <button type="button" className="nx-btn block" onClick={() => setSheet({ type: 'course' })}><Plus /> Nuevo curso</button>
+            {mcc > 0 && <button type="button" className="nx-btn block" onClick={() => onChange((p) => Sch.applyMcc(p).plan)}>Cargar créditos y reparto del reglamento ({mcc} {mcc === 1 ? 'curso' : 'cursos'})</button>}
             {missing > 0 && <button type="button" className="sch-link center" onClick={() => onChange((p) => Sch.seedCourses(p).plan)}>Añadir los {missing} cursos de 2026-27 que faltan</button>}
           </>
         )}

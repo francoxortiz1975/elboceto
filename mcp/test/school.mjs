@@ -145,4 +145,28 @@ ps = S.editGrade(ps, 'ml', 'g2', { part: 'p3' });
 ok(S.schoolOf(ps).courses[0].grades[1].part === 'p3', 'or moved to another part');
 ps = S.deletePart(ps, 'ml', 'p3');
 ok(S.schoolOf(ps).courses[0].parts.length === 2 && S.schoolOf(ps).courses[0].grades.length === 2 && !('part' in S.schoolOf(ps).courses[0].grades[1]), 'deleting a part keeps its grades, unlinked');
+
+// ── the 2026-27 regulation (MCC): ECTS as coefficients and the evaluation parts ──
+const mcc = S.seedCourses({ areas: [], items: [] }).plan;
+const byCode = (pl, c) => S.courseByRef(pl, c);
+ok(S.schoolOf(mcc).courses.filter((c) => S.semOf(c) === 'S1').reduce((x, c) => x + c.coef, 0) === 30 && S.schoolOf(mcc).courses.filter((c) => S.semOf(c) === 'S2').reduce((x, c) => x + c.coef, 0) === 27 && byCode(mcc, '26_ANUAL_MEMOIRE').coef === 3, 'the ECTS add up to the official 30 + 27 + 3');
+ok(S.schoolOf(mcc).courses.filter((c) => (c.parts || []).length).every((c) => S.partsTotal(c) === 100), 'every course with parts adds up to 100%');
+const pw = (code) => S.partsStatus(byCode(mcc, code)).map((x) => `${x.part.label.split(' ')[0]} ${x.part.weight}`).join(', ');
+ok(pw('26_S1_POO') === 'Contrôle 40, Examen 60' && pw('26_S1_ML') === 'Projet 50, Examen 50' && pw('26_S2_WEB') === 'Contrôle 20, Projet 80' && pw('26_S2_SECURITE') === 'Contrôle 60, Examen 40' && pw('26_S2_IA') === 'Projet 30, Examen 70', 'the parts follow the regulation');
+ok(pw('26_S1_SIA1') === 'Examen 100' && byCode(mcc, '26_S1_SIA1').coef === 5, 'Systèmes d\'information avancés 1 is 100% exam (the user\'s correction) and keeps its 5 ECTS');
+ok(pw('26_S1_SGBD') === 'Examen 100' && pw('26_S1_SAR') === 'Examen 100' && pw('26_S2_SIA2') === 'Projet 100' && pw('26_S1_ANGLAIS1') === 'Contrôle 100', 'single-part courses');
+ok((byCode(mcc, '26_ANUAL_MEMOIRE').parts || []).length === 0, 'the Mémoire has no parts (the regulation gives no split)');
+// applying to courses that already exist
+let old = { areas: [], items: [] };
+old = S.addCourse(old, { name: 'Programmation objet avancée', code: '26_S1_POO', coef: 1 }, 'poo').plan;       // default coef, no parts
+old = S.addCourse(old, { name: 'ML', code: '26_S1_ML', coef: 2.5 }, 'ml').plan;                               // user set its own coef
+old = S.addPart(old, 'ml', { label: 'Mi examen', weight: 100 }, 'mp').plan;                                    // and its own parts
+old = S.addCourse(old, { name: 'Libre', code: 'otra' }, 'x').plan;                                              // not in the regulation
+ok(S.mccPending(old) === 1, 'only the course that still lacks its ECTS or parts counts as pending');
+const ap = S.applyMcc(old);
+ok(ap.changed === 1 && byCode(ap.plan, 'poo').coef === 3 && S.partsTotal(byCode(ap.plan, 'poo')) === 100, 'the course gets its ECTS and parts');
+ok(byCode(ap.plan, 'ml').coef === 2.5 && byCode(ap.plan, 'ml').parts.length === 1 && byCode(ap.plan, 'ml').parts[0].label === 'Mi examen', 'what the user already set is never overwritten');
+ok(byCode(ap.plan, 'x').coef === 1 && (byCode(ap.plan, 'x').parts || []).length === 0, 'a course outside the regulation is left alone');
+ok(S.applyMcc(ap.plan).changed === 0 && S.mccPending(ap.plan) === 0, 'applying twice changes nothing');
+ok(S.mccPending(mcc) === 0, 'a freshly seeded plan has nothing pending');
 process.exit(bad ? 1 : 0);

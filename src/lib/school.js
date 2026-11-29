@@ -233,23 +233,58 @@ export function courseByRef(plan, ref) {
 // Folder of a course's conversation on this computer: the courses root (set on the Mac) + the course code.
 export const courseDir = (course, root) => (course && course.code && root ? `${String(root).replace(/\/+$/, '')}/${course.code}` : '');
 
-// The 2026-2027 Master courses, to load in one tap. Every one stays editable and deletable.
+// The 2026-2027 Master courses (MCC M1 MIAGE en alternance), to load in one tap: [code, name, mode, ECTS, [[part, weight %]…]].
+// ECTS become the course coefficient (that is how the semester and the year average are weighted). Every one stays editable and deletable.
+// Analyse financière really counts as the best of (40% CC + 60% exam) and the exam alone; the app has no "best of" rule, so it keeps the two parts.
+// Systèmes d'information avancés 1 is 100% exam (the user's correction of the published table).
+const CC = 'Contrôle continu'; const EX = 'Examen'; const PR = 'Projet';
 export const SEED_COURSES = [
-  ['26_S1_ANGLAIS1', 'Anglais 1', 'proyecto'], ['26_S1_ML', 'Introduction to machine learning', 'examen'], ['26_S1_MARKETING', 'Marketing', 'examen'],
-  ['26_S1_DROIT', 'Notions générales de droit', 'examen'], ['26_S1_ORGA_COM', 'Organisation et communication', 'proyecto'], ['26_S1_POO', 'Programmation objet avancée', 'mixto'],
-  ['26_S1_SGBD', 'Systèmes de gestion de bases de données', 'examen'], ['26_S1_SIA1', "Systèmes d'information avancés 1", 'proyecto'], ['26_S1_SAR', 'Systèmes et algorithmiques répartis', 'examen'],
-  ['26_S2_ANALYSE_FIN', 'Analyse financière', 'examen'], ['26_S2_ANGLAIS2', 'Anglais 2', 'proyecto'], ['26_S2_IA', 'Artificial intelligence and reasoning', 'examen'],
-  ['26_S2_DECISION', 'Décision collective, décision multicritère', 'examen'], ['26_S2_JEUX_ENTREPRISES', "Jeux d'entreprises", 'proyecto'], ['26_S2_LOGISTIQUE', 'Logistique et gestion de production', 'examen'],
-  ['26_S2_WEB', 'Programmation web', 'proyecto'], ['26_S2_SECURITE', "Sécurité des systèmes d'information et réseaux", 'examen'], ['26_S2_SIA2', "Systèmes d'information avancés 2", 'proyecto'],
-  ['26_ANUAL_MEMOIRE', 'Mémoire', 'proyecto']
+  ['26_S1_ANGLAIS1', 'Anglais 1', 'proyecto', 2, [[CC, 100]]],
+  ['26_S1_ML', 'Introduction to machine learning', 'examen', 4, [[PR, 50], [EX, 50]]],
+  ['26_S1_MARKETING', 'Marketing', 'examen', 3, [[CC, 50], [EX, 50]]],
+  ['26_S1_DROIT', 'Notions générales de droit', 'examen', 3, [[CC, 50], [EX, 50]]],
+  ['26_S1_ORGA_COM', 'Organisation et communication', 'proyecto', 3, [[CC, 100]]],
+  ['26_S1_POO', 'Programmation objet avancée', 'mixto', 3, [[CC, 40], [EX, 60]]],
+  ['26_S1_SGBD', 'Systèmes de gestion de bases de données', 'examen', 3, [[EX, 100]]],
+  ['26_S1_SIA1', "Systèmes d'information avancés 1", 'examen', 5, [[EX, 100]]],
+  ['26_S1_SAR', 'Systèmes et algorithmiques répartis', 'examen', 4, [[EX, 100]]],
+  ['26_S2_ANALYSE_FIN', 'Analyse financière', 'examen', 3, [['Contrôle continu (cuenta solo si te favorece)', 40], [EX, 60]]],
+  ['26_S2_ANGLAIS2', 'Anglais 2', 'proyecto', 2, [[CC, 100]]],
+  ['26_S2_IA', 'Artificial intelligence and reasoning', 'examen', 4, [[PR, 30], [EX, 70]]],
+  ['26_S2_DECISION', 'Décision collective, décision multicritère', 'examen', 3, [[CC, 30], [EX, 70]]],
+  ['26_S2_JEUX_ENTREPRISES', "Jeux d'entreprises", 'proyecto', 2, [[CC, 100]]],
+  ['26_S2_LOGISTIQUE', 'Logistique et gestion de production', 'examen', 3, [[PR, 50], [EX, 50]]],
+  ['26_S2_WEB', 'Programmation web', 'proyecto', 3, [[CC, 20], [PR, 80]]],
+  ['26_S2_SECURITE', "Sécurité des systèmes d'information et réseaux", 'examen', 4, [[CC, 60], [EX, 40]]],
+  ['26_S2_SIA2', "Systèmes d'information avancés 2", 'proyecto', 3, [[PR, 100]]],
+  ['26_ANUAL_MEMOIRE', 'Mémoire', 'proyecto', 3, []]
 ];
-// Adds the courses that are not there yet (matched by code); never touches the ones that exist.
+const withParts = (plan, id, parts) => parts.reduce((p, [label, weight]) => addPart(p, id, { label, weight }).plan, plan);
+// Adds the courses that are not there yet (matched by code), with their ECTS and evaluation parts; never touches the ones that exist.
 export function seedCourses(plan) {
   let p = plan; let added = 0;
   const have = new Set(schoolOf(plan).courses.map((c) => (c.code || '').toLowerCase()));
-  SEED_COURSES.forEach(([code, name, mode]) => {
+  SEED_COURSES.forEach(([code, name, mode, ects, parts]) => {
     if (have.has(code.toLowerCase())) return;
-    p = addCourse(p, { name, coef: 1, code, mode, sem: semOf({ code }) }).plan; added += 1;
+    const r = addCourse(p, { name, coef: ects, code, mode, sem: semOf({ code }) });
+    p = withParts(r.plan, r.id, parts); added += 1;
   });
   return { plan: p, added };
 }
+
+// For courses that already exist (matched by code): put the ECTS as coefficient when it is still the default 1, and the evaluation parts when the
+// course has none. Anything the user already set is left alone. Returns how many courses changed.
+export function applyMcc(plan) {
+  let p = plan; let changed = 0;
+  SEED_COURSES.forEach(([code, , , ects, parts]) => {
+    const c = schoolOf(p).courses.find((x) => (x.code || '').toLowerCase() === code.toLowerCase());
+    if (!c) return;
+    let touched = false;
+    if (c.coef === 1 && ects !== 1) { p = editCourse(p, c.id, { coef: ects }); touched = true; }
+    if (!(c.parts || []).length && parts.length) { p = withParts(p, c.id, parts); touched = true; }
+    if (touched) changed += 1;
+  });
+  return { plan: p, changed };
+}
+// How many seeded courses still lack their ECTS or parts (to offer the button only when it would do something).
+export const mccPending = (plan) => applyMcc(plan).changed;
