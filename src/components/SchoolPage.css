@@ -33,3 +33,5 @@
 .sch-dtxt { font-size: .8rem; font-weight: 500; color: var(--silver); }
 .sch-link { background: none; border: 0; color: var(--a1); font-size: .86rem; min-height: 44px; text-align: left; cursor: pointer; padding: 0; }
 .sch-link.center { text-align: center; color: var(--t2); }
+.sch-cnt { color: var(--t2); font-weight: 400; margin-left: 2px; }
+.nx-seg button[aria-selected="true"] .sch-cnt { color: var(--silver); }

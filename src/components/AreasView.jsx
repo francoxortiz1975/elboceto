@@ -8,7 +8,7 @@ import { Ring } from '../ui/charts';
 import { AREA_COLORS, isoOf, durOf, fmtMin } from '../lib/areaPlan';
 import { hexRgb } from '../ui/widgetColors';
 import { hasFinance, totals, monthKey } from '../lib/finance';
-import { hasSchool, overall, upcoming, daysText } from '../lib/school';
+import { hasSchool, overall, upcoming, daysText, currentSemester, SEMESTER_ES } from '../lib/school';
 import { medilyftArea, sumayArea, ticketsOverview, contentOverview } from '../lib/panels';
 
 // The default widget color of an area follows the hue of the color it already has in the plan; the user can change it per widget.
@@ -46,7 +46,7 @@ export function AreasView({ plan, onChange, onOpenArea }) {
     const t = totals(plan, monthKey());
     return { has: hasFinance(plan), left: t.left, income: t.income };
   }, [plan]);
-  const sch = useMemo(() => ({ has: hasSchool(plan), ...overall(plan), next: upcoming(plan, today)[0] || null }), [plan, today]);
+  const sch = useMemo(() => ({ has: hasSchool(plan), ...overall(plan, currentSemester()), semName: SEMESTER_ES[currentSemester()], next: upcoming(plan, today)[0] || null }), [plan, today]);
   const mlArea = medilyftArea(plan); const smArea = sumayArea(plan);
   const ml = useMemo(() => (mlArea ? ticketsOverview(plan, mlArea.id) : null), [plan, mlArea]);
   const sm = useMemo(() => (smArea ? contentOverview(plan, today, smArea.id) : null), [plan, today, smArea]);
@@ -130,7 +130,7 @@ export function AreasView({ plan, onChange, onOpenArea }) {
                     <GraduationCap size={18} />
                     <span>
                       <b>Notas y promedio</b>
-                      <small>{sch.next ? `${sch.next.deadline.label} · ${sch.next.course.name} ${daysText(sch.next.days)}` : sch.has && sch.avg !== null ? `Promedio ${String(sch.avg).replace('.', ',')} de ${sch.max}` : sch.has ? 'Aún sin notas ni fechas' : 'Carga tus cursos'}</small>
+                      <small>{sch.next ? `${sch.next.deadline.label} · ${sch.next.course.name} ${daysText(sch.next.days)}` : sch.has && sch.avg !== null ? `Promedio ${sch.semName} ${String(sch.avg).replace('.', ',')} de ${sch.max}` : sch.has ? 'Aún sin notas ni fechas' : 'Carga tus cursos'}</small>
                     </span>
                     <ChevronRight size={16} />
                   </a>

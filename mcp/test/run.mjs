@@ -296,5 +296,23 @@ t = await call('autostart_item', { id: st.id }); ok(/Arranque automático activa
 t = await call('school_delete_grade', { id: gId }); ok(/Nota borrada/.test(t) && db.plan.school.courses[0].grades.length === 1, 'school_delete_grade');
 t = await call('school_delete_deadline', { id: dlId }); ok(/Fecha borrada/.test(t) && db.plan.school.courses[0].deadlines.length === 1, 'school_delete_deadline');
 t = await call('school_delete_deadline', { id: dlId }); ok(t.startsWith('ERROR'), 'school_delete_deadline: already gone');
+// semesters and evaluation parts
+t = await call('school_add_course', { name: 'Programmation web', code: '26_S2_WEB', mode: 'proyecto' }); ok(db.plan.school.courses.find((c) => c.code === '26_S2_WEB').sem === undefined, 'school_add_course: no semester set, it is read from the code');
+t = await call('school_summary', { semester: 'S2' }); ok(/Programmation web/.test(t) && !/Programmation objet/.test(t) && /Semestre 2/.test(t), 'school_summary: filter by semester (read from the code)');
+t = await call('school_summary', { semester: 'anual' }); ok(/no hay cursos en Anual/.test(t), 'school_summary: an empty semester says so');
+t = await call('school_edit_course', { course: 'Marketing', semester: 'S2' }); ok(db.plan.school.courses.find((c) => c.name === 'Marketing').sem === 'S2', 'school_edit_course: move to another semester');
+t = await call('school_summary', { semester: 'S1' }); ok(!/Marketing/.test(t) && /Programmation objet/.test(t), 'school_summary: S1 no longer has the moved course');
+t = await call('school_set_part', { course: 'POO', label: 'Examen final', weight: 60 }); ok(/Parte guardada/.test(t) && /60% definido, no 100%/.test(t), 'school_set_part: creates, warns when the total is not 100');
+t = await call('school_set_part', { course: 'POO', label: 'MapApp', weight: '40' }); ok(/40% \(el curso tiene 100% definido\)|vale 40% \(el curso tiene 100% definido\)/.test(t), 'school_set_part: second part completes 100%');
+t = await call('school_set_part', { course: 'POO', label: 'x', weight: 150 }); ok(t.startsWith('ERROR') && /entre 1 y 100/.test(t), 'school_set_part: a weight above 100 is refused');
+t = await call('school_set_part', { course: 'POO', label: 'x' }); ok(t.startsWith('ERROR') && /label y weight/.test(t), 'school_set_part: creating needs both');
+const pooParts = db.plan.school.courses[0].parts;
+t = await call('school_set_part', { course: 'POO', id: pooParts[1].id, weight: 30 }); ok(/Parte actualizada/.test(t) && db.plan.school.courses[0].parts[1].weight === 30, 'school_set_part: edit by id');
+t = await call('school_summary', { course: 'POO' }); ok(/PENDIENTE \(sin nota\)/.test(t) && /Evaluación \(90% definido\)/.test(t), 'school_summary: shows the parts and which are still pending');
+t = await call('school_add_grade', { course: 'POO', label: 'Examen', score: 13, part: 'examen final' }); ok(/Nota apuntada/.test(t) && db.plan.school.courses[0].grades.at(-1).weight === 60 && db.plan.school.courses[0].grades.at(-1).part === pooParts[0].id, 'school_add_grade: by part name, weight comes from the part');
+t = await call('school_add_grade', { course: 'POO', label: 'x', score: 10, part: 'nope' }); ok(t.startsWith('ERROR') && /Examen final, MapApp/.test(t), 'school_add_grade: unknown part lists the real ones');
+t = await call('school_add_grade', { course: 'POO', label: 'x', score: 10 }); ok(t.startsWith('ERROR'), 'school_add_grade: neither weight nor part is refused');
+t = await call('school_delete_part', { id: pooParts[0].id }); ok(/Parte borrada/.test(t) && db.plan.school.courses[0].parts.length === 1 && db.plan.school.courses[0].grades.some((g) => g.label === 'Examen' && !('part' in g)), 'school_delete_part: keeps the grades, unlinked');
+t = await call('school_delete_part', { id: 'nada' }); ok(t.startsWith('ERROR'), 'school_delete_part: unknown id');
 ok(db.plan.areas.length >= 3 && db.plan.items.length >= 4 && !!db.plan.finance, 'school tools never touch finance or other blocks');
 await client.close(); srv.close();

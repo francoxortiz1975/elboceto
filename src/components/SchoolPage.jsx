@@ -18,13 +18,14 @@ function CourseForm({ init, gradeCount, onSave, onDelete }) {
   const [target, setTarget] = useState(init.target !== undefined ? String(init.target).replace('.', ',') : '');
   const [code, setCode] = useState(init.code || '');
   const [mode, setMode] = useState(init.mode || 'examen');
+  const [sem, setSem] = useState(init.sem || Sch.semOf(init));
   const [err, setErr] = useState('');
   const submit = (e) => {
     e.preventDefault();
     if (!name.trim()) return setErr('Ponle un nombre.');
     if (!(Sch.parseCoef(coef) > 0)) return setErr('El coeficiente tiene que ser un número mayor que 0.');
     if (target.trim() && !(Sch.parseCoef(target) > 0)) return setErr('El objetivo tiene que ser un número, o déjalo vacío.');
-    onSave({ name, coef, target: target.trim(), code, mode });
+    onSave({ name, coef, target: target.trim(), code, mode, sem });
   };
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
@@ -32,6 +33,7 @@ function CourseForm({ init, gradeCount, onSave, onDelete }) {
       <label className="nx-field"><span>Coeficiente (cuánto pesa en tu promedio general)</span><input className="nx-input" inputMode="decimal" value={coef} onChange={(e) => setCoef(e.target.value)} /></label>
       <label className="nx-field"><span>Nota que quieres sacar (opcional; si está vacío, la de aprobar)</span><input className="nx-input" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="por ejemplo 14" /></label>
       <label className="nx-field"><span>Carpeta del curso (el nombre de su carpeta en tu repo de clases; abre la conversación de estudio ahí)</span><input className="nx-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="26_S1_POO" maxLength={60} autoCapitalize="off" autoCorrect="off" /></label>
+      <div className="nx-field"><span>Semestre</span><div className="nx-seg">{Sch.SEMESTERS.map((x) => <button key={x} type="button" aria-pressed={sem === x} onClick={() => setSem(x)}>{Sch.SEMESTER_ES[x]}</button>)}</div></div>
       <div className="nx-field"><span>Cómo se evalúa</span><div className="nx-seg">{Sch.MODES.map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{m[0].toUpperCase() + m.slice(1)}</button>)}</div></div>
       {err && <p className="nx-err" role="alert">{err}</p>}
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" warning={`Se borra el curso y ${gradeCount} ${gradeCount === 1 ? 'nota' : 'notas'}. No se puede deshacer.`} onConfirm={onDelete} />}</div>
@@ -39,28 +41,64 @@ function CourseForm({ init, gradeCount, onSave, onDelete }) {
   );
 }
 
-function GradeForm({ init, max, onSave, onDelete }) {
+function GradeForm({ init, max, parts, onSave, onDelete }) {
   const [label, setLabel] = useState(init.label || '');
   const [score, setScore] = useState(init.score !== undefined ? String(init.score).replace('.', ',') : '');
   const [weight, setWeight] = useState(init.weight !== undefined ? String(init.weight).replace('.', ',') : '');
+  const [part, setPart] = useState(init.part || '');
   const [err, setErr] = useState('');
+  const pick = (id) => {
+    setPart(id);
+    const p = parts.find((x) => x.id === id);
+    if (p && !weight.trim()) setWeight(String(p.weight).replace('.', ','));
+    if (p && !label.trim()) setLabel(p.label);
+  };
   const submit = (e) => {
     e.preventDefault();
     const s = Sch.parseCoef(score), w = Sch.parseCoef(weight);
     if (!label.trim()) return setErr('Ponle un nombre (por ejemplo “TP 1” o “Parcial”).');
     if (!(s >= 0) || s > max) return setErr(`La nota va entre 0 y ${max}.`);
     if (!(w > 0) || w > 100) return setErr('El peso va entre 1 y 100: es el porcentaje de la nota final del curso.');
-    onSave({ label, score, weight });
+    onSave({ label, score, weight, part });
   };
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
-      <label className="nx-field"><span>Trabajo o examen</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus maxLength={60} /></label>
+      {parts.length > 0 && (
+        <label className="nx-field"><span>Parte de la evaluación</span>
+          <select className="nx-input" value={part} onChange={(e) => pick(e.target.value)}>
+            <option value="">Ninguna (suelta)</option>
+            {parts.map((p) => <option key={p.id} value={p.id}>{p.label} · {String(p.weight).replace('.', ',')}%</option>)}
+          </select>
+        </label>
+      )}
+      <label className="nx-field"><span>Trabajo o examen</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus={!parts.length} maxLength={60} /></label>
       <div className="nx-row2">
         <label className="nx-field"><span>Nota (sobre {max})</span><input className="nx-input" inputMode="decimal" value={score} onChange={(e) => setScore(e.target.value)} placeholder="0" /></label>
         <label className="nx-field"><span>Peso en % del curso</span><input className="nx-input" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="20" /></label>
       </div>
       {err && <p className="nx-err" role="alert">{err}</p>}
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" onConfirm={onDelete} />}</div>
+    </form>
+  );
+}
+
+function PartForm({ init, onSave, onDelete }) {
+  const [label, setLabel] = useState(init.label || '');
+  const [weight, setWeight] = useState(init.weight !== undefined ? String(init.weight).replace('.', ',') : '');
+  const [err, setErr] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    const w = Sch.parseCoef(weight);
+    if (!label.trim()) return setErr('Ponle un nombre (por ejemplo “Examen final” o “Proyecto”).');
+    if (!(w > 0) || w > 100) return setErr('El porcentaje va entre 1 y 100.');
+    onSave({ label, weight });
+  };
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+      <label className="nx-field"><span>Parte de la evaluación</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus maxLength={60} placeholder="Examen final" /></label>
+      <label className="nx-field"><span>Cuánto vale en la nota del curso (%)</span><input className="nx-input" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="60" /></label>
+      {err && <p className="nx-err" role="alert">{err}</p>}
+      <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" warning="Se borra la parte; las notas que tenía se quedan sueltas." onConfirm={onDelete} />}</div>
     </form>
   );
 }
@@ -126,9 +164,11 @@ export function SchoolPage({ plan, onChange }) {
   const [sheet, setSheet] = useState(null);
   const [open, setOpen] = useState(() => new Set());
   const [edit, setEdit] = useState(false);
+  const [sem, setSem] = useState(() => Sch.currentSemester());
   const sch = Sch.schoolOf(plan);
   const today = isoOf(new Date());
-  const all = useMemo(() => Sch.overall(plan), [plan]);
+  const all = useMemo(() => Sch.overall(plan, sem), [plan, sem]);
+  const shown = useMemo(() => Sch.coursesOf(plan, sem), [plan, sem]);
   const tasks = useMemo(() => Sch.pendingTasks(plan, today), [plan, today]);
   const close = () => setSheet(null);
   const apply = (fn) => { onChange(fn); close(); };
@@ -137,6 +177,7 @@ export function SchoolPage({ plan, onChange }) {
   const dl = sheet && sheet.type === 'deadline' && sheet.id && course ? (course.deadlines || []).find((d) => d.id === sheet.id) : null;
   const soon = useMemo(() => Sch.upcoming(plan, today), [plan, today]);
   const missing = Sch.SEED_COURSES.length - Sch.SEED_COURSES.filter(([code]) => sch.courses.some((c) => (c.code || '').toLowerCase() === code.toLowerCase())).length;
+  const part = sheet && sheet.type === 'part' && sheet.id && course ? (course.parts || []).find((x) => x.id === sheet.id) : null;
   const grade = sheet && sheet.type === 'grade' && sheet.id && course ? course.grades.find((g) => g.id === sheet.id) : null;
 
   return (
@@ -163,13 +204,16 @@ export function SchoolPage({ plan, onChange }) {
           </Widget>
         ) : (
           <>
+            <div className="nx-seg" role="tablist" aria-label="Semestre">
+              {Sch.SEMESTERS.map((x) => <button key={x} type="button" role="tab" aria-selected={sem === x} onClick={() => setSem(x)}>{Sch.SEMESTER_ES[x]} <small className="sch-cnt">{Sch.coursesOf(plan, x).length}</small></button>)}
+            </div>
             <Widget id="sch.hero" def="azul" tint name="Promedio general">
               <div className="sch-hero">
                 <Ring frac={all.avg === null ? 0 : all.avg / sch.max} size={104}>
                   <b>{num(all.avg)}</b><div className="nx-sub" style={{ fontSize: '.66rem' }}>de {sch.max}</div>
                 </Ring>
                 <div>
-                  <div className="nx-eyebrow">Promedio general</div>
+                  <div className="nx-eyebrow">Promedio · {Sch.SEMESTER_ES[sem]}</div>
                   <div className="nx-title">{all.avg === null ? 'Aún sin notas' : all.avg >= sch.pass ? 'Vas por encima de aprobar' : 'Vas por debajo de aprobar'}</div>
                   {all.avg !== null && <div className="nx-sub">Si el resto sale perfecto: {num(all.best)} · si sale en cero: {num(all.worst)}</div>}
                   <div className="nx-sub">{all.graded} de {all.courses} cursos con notas · aprobar con {sch.pass}</div>
@@ -207,7 +251,8 @@ export function SchoolPage({ plan, onChange }) {
               )}
             </Widget>
 
-            {sch.courses.map((c) => {
+            {shown.length === 0 && <div className="nx-note" style={{ textAlign: 'center', padding: '12px 0' }}>No hay cursos en {Sch.SEMESTER_ES[sem].toLowerCase()}. Crea uno con “Nuevo curso” o cambia el semestre de uno existente.</div>}
+            {shown.map((c) => {
               const st = Sch.courseStats(c, sch);
               const v = verdict(st, sch.max);
               const isOpen = open.has(c.id);
@@ -226,6 +271,16 @@ export function SchoolPage({ plan, onChange }) {
                   {(() => { const nx = Sch.nextDeadline(c, today); return nx ? <div className="sch-next">{Sch.DEADLINE_KIND_ES[nx.deadline.kind]}: {nx.deadline.label} · {Sch.daysText(nx.days)}</div> : null; })()}
                   {isOpen && (
                     <div className="sch-grades">
+                      <div className="sch-sec">Evaluación{(c.parts || []).length ? ` · ${Sch.partsTotal(c)}% definido` : ''}</div>
+                      {(c.parts || []).length === 0 && <p className="nx-note">Define cómo se reparte la nota (por ejemplo Examen 60%, Proyecto 40%) y cada nota se apunta contra una parte.</p>}
+                      {Sch.partsStatus(c).map(({ part: pt, score }) => (
+                        <button key={pt.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'part', course: c.id, id: pt.id })}>
+                          <span>{pt.label}<small>vale {num(pt.weight)}% · {score === null ? 'pendiente' : 'con nota'}</small></span>
+                          <b>{score === null ? '—' : num(score)}{score !== null && <small>/{sch.max}</small>}</b>
+                        </button>
+                      ))}
+                      {(c.parts || []).length > 0 && Sch.partsTotal(c) !== 100 && <p className="nx-note nx-warn">Las partes suman {Sch.partsTotal(c)}%, no 100%.</p>}
+                      <button type="button" className="sch-link" onClick={() => setSheet({ type: 'part', course: c.id })}>+ Añadir parte</button>
                       <div className="sch-sec">Fechas</div>
                       {(c.deadlines || []).length === 0 && <p className="nx-note">Sin fechas todavía.</p>}
                       {(c.deadlines || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((d) => (
@@ -239,7 +294,7 @@ export function SchoolPage({ plan, onChange }) {
                       {c.grades.length === 0 && <p className="nx-note">Aún no hay notas en este curso.</p>}
                       {c.grades.map((g) => (
                         <button key={g.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'grade', course: c.id, id: g.id })}>
-                          <span>{g.label}<small>pesa {num(g.weight)}%</small></span>
+                          <span>{g.label}<small>pesa {num(g.weight)}%{g.part && (c.parts || []).find((x) => x.id === g.part) ? ` · ${(c.parts || []).find((x) => x.id === g.part).label}` : ''}</small></span>
                           <b>{num(g.score)}<small>/{sch.max}</small></b>
                         </button>
                       ))}
@@ -263,9 +318,16 @@ export function SchoolPage({ plan, onChange }) {
         )}
         {sheet && sheet.type === 'grade' && course && (
           <Sheet title={grade ? 'Editar nota' : `Nueva nota · ${course.name}`} onClose={close}>
-            <GradeForm init={grade || {}} max={sch.max}
+            <GradeForm init={grade || {}} max={sch.max} parts={course.parts || []}
               onSave={(v) => apply((p) => (grade ? Sch.editGrade(p, course.id, grade.id, v) : Sch.addGrade(p, course.id, v).plan))}
               onDelete={grade ? () => apply((p) => Sch.deleteGrade(p, course.id, grade.id)) : null} />
+          </Sheet>
+        )}
+        {sheet && sheet.type === 'part' && course && (
+          <Sheet title={part ? 'Editar parte' : `Nueva parte · ${course.name}`} onClose={close}>
+            <PartForm init={part || {}}
+              onSave={(v) => apply((p) => (part ? Sch.editPart(p, course.id, part.id, v) : Sch.addPart(p, course.id, v).plan))}
+              onDelete={part ? () => apply((p) => Sch.deletePart(p, course.id, part.id)) : null} />
           </Sheet>
         )}
         {sheet && sheet.type === 'deadline' && course && (

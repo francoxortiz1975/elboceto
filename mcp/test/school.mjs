@@ -103,4 +103,46 @@ ok(again.added === 0 && S.schoolOf(again.plan).courses.length === 19, 'seeding t
 const edited = S.editCourse(sd.plan, S.courseByRef(sd.plan, '26_S1_ML').id, { name: 'ML (mi nombre)', coef: 4 });
 const re = S.seedCourses(S.deleteCourse(edited, S.courseByRef(edited, '26_S1_DROIT').id));
 ok(re.added === 1 && S.courseByRef(re.plan, '26_S1_ML').name === 'ML (mi nombre)', 'seeding only brings back the missing course and never overwrites an edited one');
+
+// ── semesters ──
+ok(S.semOf({ code: '26_S1_POO' }) === 'S1' && S.semOf({ code: '26_S2_WEB' }) === 'S2' && S.semOf({ code: '26_ANUAL_MEMOIRE' }) === 'anual' && S.semOf({ name: 'x' }) === 'S1', 'the semester is read from the folder code (S1 by default)');
+ok(S.semOf({ code: '26_S1_POO', sem: 'S2' }) === 'S2' && S.semOf({ code: '26_S1_POO', sem: 'nope' }) === 'S1', 'a semester set on the course wins; an invalid one is ignored');
+ok(S.currentSemester(new Date(2026, 10, 29)) === 'S1' && S.currentSemester(new Date(2027, 0, 10)) === 'S1' && S.currentSemester(new Date(2027, 1, 2)) === 'S2' && S.currentSemester(new Date(2027, 6, 30)) === 'S2' && S.currentSemester(new Date(2026, 8, 5)) === 'S1', 'which semester to show first by date');
+let sm = S.seedCourses({ areas: [], items: [] }).plan;
+ok(S.coursesOf(sm, 'S1').length === 9 && S.coursesOf(sm, 'S2').length === 9 && S.coursesOf(sm, 'anual').length === 1 && S.coursesOf(sm).length === 19, 'the seed splits into 9 + 9 + 1');
+ok(S.schoolOf(sm).courses.every((c) => S.SEMESTERS.includes(c.sem)), 'the seed stores each course semester');
+sm = S.editCourse(sm, S.courseByRef(sm, '26_S1_ML').id, { sem: 'S2' });
+ok(S.coursesOf(sm, 'S2').length === 10 && S.coursesOf(sm, 'S1').length === 8, 'a course can be moved to another semester');
+let so = S.addGrade(sm, S.courseByRef(sm, '26_S1_SGBD').id, { label: 'E', score: 16, weight: 100 }).plan;
+so = S.addGrade(so, S.courseByRef(so, '26_S2_WEB').id, { label: 'E', score: 6, weight: 100 }).plan;
+ok(S.overall(so, 'S1').avg === 16 && S.overall(so, 'S2').avg === 6 && S.overall(so).avg === 11 && S.overall(so, 'S1').courses === 8, 'the overall average is per semester (and over everything without one)');
+
+// ── evaluation scheme (parts) ──
+let ps = S.addCourse({ areas: [], items: [] }, { name: 'ML' }, 'ml').plan;
+ok(S.addPart(ps, 'nope', { label: 'Examen', weight: 60 }).id === null && S.addPart(ps, 'ml', { label: '', weight: 60 }).id === null && S.addPart(ps, 'ml', { label: 'Examen', weight: 0 }).id === null && S.addPart(ps, 'ml', { label: 'Examen', weight: 101 }).id === null, 'a part needs a course, a label and a weight from 1 to 100');
+ps = S.addPart(ps, 'ml', { label: 'Examen', weight: '60' }, 'p1').plan;
+ps = S.addPart(ps, 'ml', { label: 'TP', weight: 40 }, 'p2').plan;
+ok(S.partsTotal(S.schoolOf(ps).courses[0]) === 100, 'the parts add up to their total');
+ps = S.editPart(ps, 'ml', 'p2', { weight: 30, label: 'Projet' });
+ok(S.schoolOf(ps).courses[0].parts[1].weight === 30 && S.schoolOf(ps).courses[0].parts[1].label === 'Projet' && S.partsTotal(S.schoolOf(ps).courses[0]) === 90, 'a part is edited');
+ps = S.editPart(ps, 'ml', 'p2', { weight: 500, label: ' ' });
+ok(S.schoolOf(ps).courses[0].parts[1].weight === 30 && S.schoolOf(ps).courses[0].parts[1].label === 'Projet', 'an invalid edit never overwrites');
+ok(S.addGrade(ps, 'ml', { label: 'x', score: 10, weight: 10, part: 'nope' }).id === null, 'a grade cannot point at a part that does not exist');
+const g1 = S.addGrade(ps, 'ml', { label: 'Examen final', score: 12 , part: 'p1' }, 'g1');
+ok(g1.id === 'g1' && S.schoolOf(g1.plan).courses[0].grades[0].weight === 60 && S.schoolOf(g1.plan).courses[0].grades[0].part === 'p1', 'a grade on a part takes the part weight when none is given');
+ps = S.addGrade(g1.plan, 'ml', { label: 'Projet rendu', score: 15, weight: '', part: 'p2' }, 'g2').plan;
+ok(S.schoolOf(ps).courses[0].grades[1].weight === 30, 'a blank weight also falls back to the part');
+let st2 = S.partsStatus(S.schoolOf(ps).courses[0]);
+ok(st2.length === 2 && st2[0].score === 12 && st2[1].score === 15 && st2[0].grades.length === 1, 'each part shows its grade');
+const cs = S.courseStats(S.schoolOf(ps).courses[0], S.schoolOf(ps));
+ok(cs.graded === 90 && cs.remaining === 10 && cs.avg === 13, 'the stats read the grades as before (90% graded)');
+ps = S.addPart(ps, 'ml', { label: 'Oral', weight: 10 }, 'p3').plan;
+st2 = S.partsStatus(S.schoolOf(ps).courses[0]);
+ok(st2[2].score === null && st2[2].grades.length === 0, 'a part with no grade yet is pending');
+ps = S.editGrade(ps, 'ml', 'g2', { part: '' });
+ok(!('part' in S.schoolOf(ps).courses[0].grades[1]) && S.partsStatus(S.schoolOf(ps).courses[0])[1].score === null, 'a grade can be unlinked from its part');
+ps = S.editGrade(ps, 'ml', 'g2', { part: 'p3' });
+ok(S.schoolOf(ps).courses[0].grades[1].part === 'p3', 'or moved to another part');
+ps = S.deletePart(ps, 'ml', 'p3');
+ok(S.schoolOf(ps).courses[0].parts.length === 2 && S.schoolOf(ps).courses[0].grades.length === 2 && !('part' in S.schoolOf(ps).courses[0].grades[1]), 'deleting a part keeps its grades, unlinked');
 process.exit(bad ? 1 : 0);

@@ -7,6 +7,8 @@ import { parseAmount, round2 } from './finance';
 //   max: 20, pass: 10,                          the grading scale (France: out of 20, pass at 10); both editable
 //   courses: [{ id, name, coef, target?, code?, mode?, deadlines?: [{ id, label, date, kind, note? }], grades: [{ id, label, score, weight }] }]
 // code: the folder name of the course conversation in the courses repo (for example 26_S1_POO). mode: 'examen' | 'proyecto' | 'mixto'.
+// sem: 'S1' | 'S2' | 'anual' (when absent it is read from the code: 26_S1_… / 26_S2_… / 26_ANUAL_…).
+// parts: the evaluation scheme set up front, [{ id, label, weight }] (e.g. Examen 60, TP 40); a grade can point at one with `part`.
 // deadlines: dates the user must hit (an exam, a delivery). kind: 'exam' | 'delivery' | 'other'.
 // }
 // coef: how much the course counts in the overall average. weight: percent of the course's final grade this work is worth (0-100).
@@ -33,13 +35,28 @@ export function setScale(plan, { max, pass }) {
 // ── courses ──
 const cleanCoef = (v) => { const n = parseAmount(v); return n > 0 ? n : NaN; };
 export const MODES = ['examen', 'proyecto', 'mixto'];
+export const SEMESTERS = ['S1', 'S2', 'anual'];
+export const SEMESTER_ES = { S1: 'Semestre 1', S2: 'Semestre 2', anual: 'Anual' };
+// The semester of a course: the one set on it, else read from its folder code, else S1.
+export function semOf(course) {
+  if (course && SEMESTERS.includes(course.sem)) return course.sem;
+  const code = (course && course.code) || '';
+  if (/_S2_/i.test(code)) return 'S2';
+  if (/_S1_/i.test(code)) return 'S1';
+  if (/anual|annuel/i.test(code)) return 'anual';
+  return 'S1';
+}
+export const coursesOf = (plan, sem) => schoolOf(plan).courses.filter((c) => !sem || semOf(c) === sem);
+// The semester to show first: September to January is S1, February to July is S2.
+export const currentSemester = (d = new Date()) => (d.getMonth() >= 1 && d.getMonth() <= 7 ? 'S2' : 'S1');
 const cleanCode = (v) => String(v || '').trim().replace(/[^\w.-]/g, '');
-export function addCourse(plan, { name, coef = 1, target, code, mode }, id = uid()) {
+export function addCourse(plan, { name, coef = 1, target, code, mode, sem }, id = uid()) {
   const nm = String(name || '').trim(); const cf = cleanCoef(coef);
   if (!nm || Number.isNaN(cf)) return { plan, id: null };
   const c = { id, name: nm, coef: cf, grades: [] };
   if (cleanCode(code)) c.code = cleanCode(code);
   if (MODES.includes(mode)) c.mode = mode;
+  if (SEMESTERS.includes(sem)) c.sem = sem;
   const t = parseAmount(target); if (target !== undefined && target !== '' && t > 0) c.target = t;
   return { plan: put(plan, { courses: [...schoolOf(plan).courses, c] }), id };
 }
@@ -50,6 +67,7 @@ export function editCourse(plan, id, patch) {
     if (patch.coef !== undefined) { const cf = cleanCoef(patch.coef); if (!Number.isNaN(cf)) n.coef = cf; }
     if (patch.code !== undefined) { const cd = cleanCode(patch.code); if (cd) n.code = cd; else delete n.code; }
     if (patch.mode !== undefined && MODES.includes(patch.mode)) n.mode = patch.mode;
+    if (patch.sem !== undefined && SEMESTERS.includes(patch.sem)) n.sem = patch.sem;
     if (patch.target !== undefined) { const t = parseAmount(patch.target); if (t > 0) n.target = t; else if (patch.target === '' || patch.target === null) delete n.target; }
     return n;
   });
@@ -57,11 +75,13 @@ export function editCourse(plan, id, patch) {
 export const deleteCourse = (plan, id) => put(plan, { courses: schoolOf(plan).courses.filter((c) => c.id !== id) });
 
 // ── grades ──
-export function addGrade(plan, courseId, { label, score, weight }, id = uid()) {
+export function addGrade(plan, courseId, { label, score, weight, part }, id = uid()) {
   const course = schoolOf(plan).courses.find((c) => c.id === courseId);
-  const s = parseAmount(score), w = parseAmount(weight);
-  if (!course || !String(label || '').trim() || !(s >= 0) || s > schoolOf(plan).max || !(w > 0) || w > 100) return { plan, id: null };
-  return { plan: mapCourse(plan, courseId, (c) => ({ ...c, grades: [...c.grades, { id, label: String(label).trim(), score: s, weight: w }] })), id };
+  const pt = part && course ? (course.parts || []).find((x) => x.id === part) : null;
+  const blank = weight === undefined || weight === null || String(weight).trim() === '';
+  const s = parseAmount(score), w = parseAmount(blank && pt ? pt.weight : weight);
+  if (!course || (part && !pt) || !String(label || '').trim() || !(s >= 0) || s > schoolOf(plan).max || !(w > 0) || w > 100) return { plan, id: null };
+  return { plan: mapCourse(plan, courseId, (c) => ({ ...c, grades: [...c.grades, { id, label: String(label).trim(), score: s, weight: w, ...(pt ? { part: pt.id } : {}) }] })), id };
 }
 export function editGrade(plan, courseId, id, patch) {
   const max = schoolOf(plan).max;
@@ -73,11 +93,43 @@ export function editGrade(plan, courseId, id, patch) {
       if (patch.label !== undefined && String(patch.label).trim()) n.label = String(patch.label).trim();
       if (patch.score !== undefined) { const s = parseAmount(patch.score); if (s >= 0 && s <= max) n.score = s; }
       if (patch.weight !== undefined) { const w = parseAmount(patch.weight); if (w > 0 && w <= 100) n.weight = w; }
+      if (patch.part !== undefined) { if (!patch.part) delete n.part; else if ((c.parts || []).some((x) => x.id === patch.part)) n.part = patch.part; }
       return n;
     })
   }));
 }
 export const deleteGrade = (plan, courseId, id) => mapCourse(plan, courseId, (c) => ({ ...c, grades: c.grades.filter((g) => g.id !== id) }));
+
+// ── evaluation scheme (the percentages, set before there are grades) ──
+export function addPart(plan, courseId, { label, weight }, id = uid()) {
+  const course = schoolOf(plan).courses.find((c) => c.id === courseId);
+  const lb = String(label || '').trim(); const w = parseAmount(weight);
+  if (!course || !lb || !(w > 0) || w > 100) return { plan, id: null };
+  return { plan: mapCourse(plan, courseId, (c) => ({ ...c, parts: [...(c.parts || []), { id, label: lb, weight: w }] })), id };
+}
+export function editPart(plan, courseId, id, patch) {
+  return mapCourse(plan, courseId, (c) => ({
+    ...c,
+    parts: (c.parts || []).map((p) => {
+      if (p.id !== id) return p;
+      const n = { ...p };
+      if (patch.label !== undefined && String(patch.label).trim()) n.label = String(patch.label).trim();
+      if (patch.weight !== undefined) { const w = parseAmount(patch.weight); if (w > 0 && w <= 100) n.weight = w; }
+      return n;
+    })
+  }));
+}
+// Deleting a part keeps its grades (they just stop pointing at it).
+export const deletePart = (plan, courseId, id) => mapCourse(plan, courseId, (c) => ({ ...c, parts: (c.parts || []).filter((p) => p.id !== id), grades: c.grades.map((g) => { if (g.part !== id) return g; const { part: _p, ...rest } = g; return rest; }) }));
+// Each part with its grades: { part, grades, score } (score = weighted average of its grades, null when none yet).
+export function partsStatus(course) {
+  return (course.parts || []).map((part) => {
+    const grades = course.grades.filter((g) => g.part === part.id);
+    const w = grades.reduce((x, g) => x + g.weight, 0);
+    return { part, grades, score: w > 0 ? round2(grades.reduce((x, g) => x + g.score * g.weight, 0) / w) : null };
+  });
+}
+export const partsTotal = (course) => round2((course.parts || []).reduce((x, p) => x + p.weight, 0));
 
 // ── numbers ──
 // avg: the average over the work already graded (what you have today). points: what is already banked toward the final grade.
@@ -106,16 +158,17 @@ export function courseStats(course, school) {
 }
 
 // The overall average across courses, weighted by coef, over the courses that have grades.
-export function overall(plan) {
+export function overall(plan, sem) {
   const s = schoolOf(plan);
+  const list = coursesOf(plan, sem);
   let num = 0, den = 0, bestN = 0, worstN = 0;
-  s.courses.forEach((c) => {
+  list.forEach((c) => {
     const st = courseStats(c, s);
     if (st.avg === null) return;
     num += st.avg * c.coef; den += c.coef;
     bestN += st.best * c.coef; worstN += st.worst * c.coef;
   });
-  return { avg: den ? round2(num / den) : null, best: den ? round2(bestN / den) : null, worst: den ? round2(worstN / den) : null, graded: s.courses.filter((c) => c.grades.length).length, courses: s.courses.length, pass: s.pass, max: s.max };
+  return { avg: den ? round2(num / den) : null, best: den ? round2(bestN / den) : null, worst: den ? round2(worstN / den) : null, graded: list.filter((c) => c.grades.length).length, courses: list.length, pass: s.pass, max: s.max };
 }
 
 // Pending work for school: open items of the area that carries the school name.
@@ -196,7 +249,7 @@ export function seedCourses(plan) {
   const have = new Set(schoolOf(plan).courses.map((c) => (c.code || '').toLowerCase()));
   SEED_COURSES.forEach(([code, name, mode]) => {
     if (have.has(code.toLowerCase())) return;
-    p = addCourse(p, { name, coef: 1, code, mode }).plan; added += 1;
+    p = addCourse(p, { name, coef: 1, code, mode, sem: semOf({ code }) }).plan; added += 1;
   });
   return { plan: p, added };
 }

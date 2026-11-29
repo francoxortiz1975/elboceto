@@ -116,3 +116,12 @@ ok(m.finance.cats.length === 1 && !('inbox' in m), 'finance created on one side 
   ok(m3.school.courses[0].deadlines.map((x) => x.id).join() === 'd1', 'school: a deadline deleted on one side (untouched on the other) stays deleted');
 }
 
+// school parts (the evaluation scheme): both sides add one, both survive
+{
+  const pt = (id, w = 50) => ({ id, label: id, weight: w });
+  const sc = (parts) => ({ school: { max: 20, pass: 10, courses: [{ id: 'c1', name: 'ML', coef: 1, grades: [], parts }] } });
+  const B = { ...P0, ...sc([pt('p1')]) };
+  const mm = mergePlans(B, { ...P0, ...sc([pt('p1'), pt('p2')]) }, { ...P0, ...sc([pt('p1', 60), pt('p3')]) });
+  ok(mm.school.courses[0].parts.map((x) => x.id).sort().join() === 'p1,p2,p3' && mm.school.courses[0].parts.find((x) => x.id === 'p1').weight === 60, 'school: parts added on both sides survive; a reweighted one keeps its new weight');
+}
+

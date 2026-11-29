@@ -353,38 +353,41 @@ const numTxt = (n) => (n === null || n === undefined ? '—' : String(Math.round
 const findGrade = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const g = c.grades.find((x) => x.id === id); if (g) return { course: c, grade: g }; } return null; };
 const findDeadline = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const d = (c.deadlines || []).find((x) => x.id === id); if (d) return { course: c, deadline: d }; } return null; };
 const dlLine = (d, days) => `[${d.id}] ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label} · ${d.date} (${Sch.daysText(days)})${d.note ? ` · ${d.note}` : ''}`;
-const courseTitle = (c) => `${c.name}${c.code ? ` (${c.code})` : ''} · ${c.mode || 'sin modo'} · coef ${numTxt(c.coef)}`;
+const courseTitle = (c) => `${c.name}${c.code ? ` (${c.code})` : ''} · ${Sch.SEMESTER_ES[Sch.semOf(c)]} · ${c.mode || 'sin modo'} · coef ${numTxt(c.coef)}`;
+const findPart = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const p = (c.parts || []).find((x) => x.id === id); if (p) return { course: c, part: p }; } return null; };
 
 server.registerTool('school_summary', {
   description: 'School: tus cursos con sus fechas (exámenes y entregas, con los días que faltan), notas con su id, promedio y lo que necesitas en lo que falta. Sin "course" da el panorama de todos (lo que usa el centro para planear); con "course" (código, nombre o id) el detalle de uno. Úsala antes de cualquier cambio para ver los ids.',
-  inputSchema: { course: z.string().optional().describe('Código de carpeta (26_S1_POO), nombre o id. Vacío = todos.') }
-}, safe(async ({ course }) => {
+  inputSchema: { course: z.string().optional().describe('Código de carpeta (26_S1_POO), nombre o id. Vacío = todos.'), semester: z.enum(['S1', 'S2', 'anual']).optional().describe('Solo los cursos de ese semestre') }
+}, safe(async ({ course, semester }) => {
   const { plan } = await readPlan(cfg);
   const sch = Sch.schoolOf(plan); const td = today();
   if (!sch.courses.length) return text('SCHOOL\n(no hay cursos todavía: el usuario puede cargarlos con un toque en la pantalla School, o tú con school_add_course)');
   const one = course ? needCourse(plan, course) : null;
-  const list = one ? [one] : sch.courses;
+  const list = one ? [one] : Sch.coursesOf(plan, semester);
+  if (!list.length) return text(`SCHOOL\n(no hay cursos${semester ? ` en ${Sch.SEMESTER_ES[semester]}` : ''})`);
   const body = list.map((c) => {
     const st = Sch.courseStats(c, sch);
     const verdict = st.status === 'none' ? 'sin notas' : st.status === 'closed' ? `nota final ${numTxt(st.final)}` : st.status === 'secured' ? `objetivo ${numTxt(st.target)} asegurado` : st.status === 'impossible' ? `ya no llega a ${numTxt(st.target)}` : `necesita ${numTxt(st.needed)}/${sch.max} en el ${numTxt(st.remaining)}% que falta para ${numTxt(st.target)}`;
     const dls = (c.deadlines || []).map((d) => ({ d, days: Sch.daysUntil(d.date, td) })).sort((a, b) => a.days - b.days).map(({ d, days }) => `    ${dlLine(d, days)}`).join('\n') || '    (sin fechas: pídele al usuario la fecha del examen o la entrega y guárdala con school_set_deadline)';
-    const grades = c.grades.map((g) => `    [${g.id}] ${g.label}: ${numTxt(g.score)}/${sch.max} · pesa ${numTxt(g.weight)}%`).join('\n') || '    (sin notas)';
-    return `${courseTitle(c)}\n  Promedio ${numTxt(st.avg)} · ${verdict}\n  Fechas:\n${dls}\n  Notas:\n${grades}`;
+    const grades = c.grades.map((g) => `    [${g.id}] ${g.label}: ${numTxt(g.score)}/${sch.max} · pesa ${numTxt(g.weight)}%${g.part ? ` · parte ${((c.parts || []).find((x) => x.id === g.part) || {}).label || g.part}` : ''}`).join('\n') || '    (sin notas)';
+    const parts = Sch.partsStatus(c).map(({ part: pt, score }) => `    [${pt.id}] ${pt.label}: vale ${numTxt(pt.weight)}% · ${score === null ? 'PENDIENTE (sin nota)' : `nota ${numTxt(score)}/${sch.max}`}`).join('\n') || '    (sin definir: pregúntale al usuario cómo se reparte la nota y guárdalo con school_set_part)';
+    return `${courseTitle(c)}\n  Promedio ${numTxt(st.avg)} · ${verdict}\n  Evaluación${(c.parts || []).length ? ` (${Sch.partsTotal(c)}% definido)` : ''}:\n${parts}\n  Fechas:\n${dls}\n  Notas:\n${grades}`;
   }).join('\n\n');
   if (one) return text(`SCHOOL · ${body}`);
   const up = Sch.upcoming(plan, td).map(({ course: c, deadline: d, days }) => `  ${d.date} (${Sch.daysText(days)}) · ${c.code || c.name} · ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label}`).join('\n') || '  (ninguna fecha cargada)';
-  const o = Sch.overall(plan);
-  return text(`SCHOOL (hoy ${td}) · escala ${sch.max}, aprobar ${sch.pass} · promedio general ${numTxt(o.avg)}\n\nPRÓXIMAS FECHAS\n${up}\n\nCURSOS\n${body}`);
+  const o = Sch.overall(plan, semester);
+  return text(`SCHOOL (hoy ${td}) · escala ${sch.max}, aprobar ${sch.pass} · promedio ${semester ? Sch.SEMESTER_ES[semester] : 'general'} ${numTxt(o.avg)}\n\nPRÓXIMAS FECHAS\n${up}\n\nCURSOS\n${body}`);
 }));
 
 server.registerTool('school_add_course', {
   description: 'Crea un curso. code = nombre de su carpeta en el repo de cursos (por ejemplo 26_S1_POO); mode = examen, proyecto o mixto. Si ya existe uno con ese código o nombre, falla.',
-  inputSchema: { name: z.string().min(1), code: z.string().optional(), mode: z.enum(['examen', 'proyecto', 'mixto']).optional(), coef: z.union([z.number(), z.string()]).optional().describe('Peso en el promedio general (por defecto 1)'), target: z.union([z.number(), z.string()]).optional().describe('Nota que quiere sacar (por defecto, la de aprobar)') }
+  inputSchema: { name: z.string().min(1), code: z.string().optional(), mode: z.enum(['examen', 'proyecto', 'mixto']).optional(), semester: z.enum(['S1', 'S2', 'anual']).optional().describe('Por defecto se lee del código (26_S1_… = S1)'), coef: z.union([z.number(), z.string()]).optional().describe('Peso en el promedio general (por defecto 1)'), target: z.union([z.number(), z.string()]).optional().describe('Nota que quiere sacar (por defecto, la de aprobar)') }
 }, safe(async (a) => {
   const out = await mutatePlan(cfg, (plan) => {
     if (a.code && Sch.schoolOf(plan).courses.some((c) => (c.code || '').toLowerCase() === a.code.trim().toLowerCase())) throw new Error(`Ya existe un curso con el código ${a.code}.`);
     if (Sch.schoolOf(plan).courses.some((c) => c.name.toLowerCase() === a.name.trim().toLowerCase())) throw new Error(`Ya existe un curso llamado "${a.name}".`);
-    const r = Sch.addCourse(plan, { name: a.name, code: a.code, mode: a.mode, coef: a.coef ?? 1, target: a.target });
+    const r = Sch.addCourse(plan, { name: a.name, code: a.code, mode: a.mode, sem: a.semester, coef: a.coef ?? 1, target: a.target });
     if (!r.id) throw new Error('El curso necesita un nombre y un coeficiente mayor que 0.');
     return { plan: r.plan, result: `${a.name.trim()} [${r.id}]${a.code ? ` · ${a.code}` : ''}` };
   });
@@ -393,11 +396,11 @@ server.registerTool('school_add_course', {
 
 server.registerTool('school_edit_course', {
   description: 'Cambia el nombre, el código de carpeta, el modo, el coeficiente o la nota objetivo de un curso. target "" quita el objetivo (vuelve a la nota de aprobar).',
-  inputSchema: { course: z.string().describe('Código, nombre o id'), name: z.string().optional(), code: z.string().optional(), mode: z.enum(['examen', 'proyecto', 'mixto']).optional(), coef: z.union([z.number(), z.string()]).optional(), target: z.union([z.number(), z.string()]).optional() }
-}, safe(async ({ course, ...patch }) => {
+  inputSchema: { course: z.string().describe('Código, nombre o id'), name: z.string().optional(), code: z.string().optional(), mode: z.enum(['examen', 'proyecto', 'mixto']).optional(), semester: z.enum(['S1', 'S2', 'anual']).optional(), coef: z.union([z.number(), z.string()]).optional(), target: z.union([z.number(), z.string()]).optional() }
+}, safe(async ({ course, semester, ...patch }) => {
   const out = await mutatePlan(cfg, (plan) => {
     const c = needCourse(plan, course);
-    return { plan: Sch.editCourse(plan, c.id, patch), result: c.name };
+    return { plan: Sch.editCourse(plan, c.id, { ...patch, ...(semester ? { sem: semester } : {}) }), result: c.name };
   });
   return text(`Curso actualizado: ${out}`);
 }));
@@ -437,14 +440,50 @@ server.registerTool('school_delete_deadline', {
   return text(`Fecha borrada: ${out}`);
 }));
 
-server.registerTool('school_add_grade', {
-  description: 'Apunta una nota de un curso: nombre del trabajo o examen, nota (sobre la escala del usuario, normalmente 20) y su peso en % de la nota final del curso. Devuelve lo que necesita en lo que falta. Nunca inventes una nota: pregúntala.',
-  inputSchema: { course: z.string(), label: z.string().min(1), score: z.union([z.number(), z.string()]), weight: z.union([z.number(), z.string()]).describe('Peso en % del curso (1-100)') }
+server.registerTool('school_set_part', {
+  description: 'Define una parte de la evaluación de un curso (por ejemplo "Examen final" 60 %, "Proyecto" 40 %): el reparto de la nota final, antes de que haya notas. Sin "id" crea una; con "id" (de school_summary) la cambia. Las notas se apuntan luego contra una parte con school_add_grade. Pregunta al usuario el reparto: nunca lo inventes.',
+  inputSchema: { course: z.string(), label: z.string().optional(), weight: z.union([z.number(), z.string()]).optional().describe('% de la nota final del curso (1-100)'), id: z.string().optional() }
 }, safe(async (a) => {
   const out = await mutatePlan(cfg, (plan) => {
     const c = needCourse(plan, a.course);
-    const r = Sch.addGrade(plan, c.id, { label: a.label, score: a.score, weight: a.weight });
-    if (!r.id) throw new Error(`No se pudo apuntar la nota: la nota va entre 0 y ${Sch.schoolOf(plan).max}, el peso entre 1 y 100, y hace falta un nombre.`);
+    if (a.id) {
+      const f = findPart(plan, a.id);
+      if (!f) throw new Error(`No hay ninguna parte con id ${a.id}. Usa school_summary.`);
+      const next = Sch.editPart(plan, f.course.id, a.id, { label: a.label, weight: a.weight });
+      const p = findPart(next, a.id).part;
+      return { plan: next, result: `Parte actualizada: ${f.course.code || f.course.name} · ${p.label} vale ${numTxt(p.weight)}% (el curso tiene ${Sch.partsTotal(Sch.courseByRef(next, f.course.id))}% definido)` };
+    }
+    if (!a.label || a.weight === undefined) throw new Error('Para crear una parte hacen falta label y weight (% del curso).');
+    const r = Sch.addPart(plan, c.id, { label: a.label, weight: a.weight });
+    if (!r.id) throw new Error('No se pudo guardar la parte: el porcentaje va entre 1 y 100 y hace falta un nombre.');
+    const total = Sch.partsTotal(Sch.courseByRef(r.plan, c.id));
+    return { plan: r.plan, result: `Parte guardada: ${c.code || c.name} · ${a.label.trim()} vale ${numTxt(Sch.parseCoef(a.weight))}% (el curso tiene ${total}% definido${total !== 100 ? ', no 100%' : ''})` };
+  });
+  return text(out);
+}));
+
+server.registerTool('school_delete_part', {
+  description: 'Borra una parte de la evaluación. Sus notas se quedan sueltas, no se borran. Confirma con el usuario antes.',
+  inputSchema: { id: z.string() }
+}, safe(async ({ id }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const f = findPart(plan, id);
+    if (!f) throw new Error(`No hay ninguna parte con id ${id}. Usa school_summary.`);
+    return { plan: Sch.deletePart(plan, f.course.id, id), result: `${f.course.code || f.course.name} · ${f.part.label}` };
+  });
+  return text(`Parte borrada: ${out}`);
+}));
+
+server.registerTool('school_add_grade', {
+  description: 'Apunta una nota de un curso: nombre del trabajo o examen, nota (sobre la escala del usuario, normalmente 20) y su peso en % de la nota final del curso. Devuelve lo que necesita en lo que falta. Nunca inventes una nota: pregúntala.',
+  inputSchema: { course: z.string(), label: z.string().min(1), score: z.union([z.number(), z.string()]), weight: z.union([z.number(), z.string()]).optional().describe('Peso en % del curso (1-100). Opcional si das la parte: toma el de la parte.'), part: z.string().optional().describe('Id o nombre de la parte de la evaluación (ver school_summary)') }
+}, safe(async (a) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const c = needCourse(plan, a.course);
+    const pt = a.part ? (c.parts || []).find((x) => x.id === a.part || x.label.toLowerCase() === a.part.trim().toLowerCase()) : null;
+    if (a.part && !pt) throw new Error(`No existe la parte "${a.part}" en ${c.name}. Partes: ${(c.parts || []).map((x) => x.label).join(', ') || '(ninguna: defínelas con school_set_part)'}.`);
+    const r = Sch.addGrade(plan, c.id, { label: a.label, score: a.score, weight: a.weight, part: pt && pt.id });
+    if (!r.id) throw new Error(`No se pudo apuntar la nota: la nota va entre 0 y ${Sch.schoolOf(plan).max}, el peso entre 1 y 100 (o una parte que lo defina), y hace falta un nombre.`);
     const c2 = Sch.courseByRef(r.plan, c.id); const st = Sch.courseStats(c2, Sch.schoolOf(r.plan));
     const w = st.status === 'open' ? ` Necesita ${numTxt(st.needed)} en el ${numTxt(st.remaining)}% que falta para ${numTxt(st.target)}.` : st.status === 'closed' ? ` Curso cerrado: nota final ${numTxt(st.final)}.` : '';
     return { plan: r.plan, result: `[${r.id}] ${a.label.trim()} en ${c.name}. Promedio ahora ${numTxt(st.avg)}.${w}${st.over ? ' OJO: los pesos suman más de 100%.' : ''}` };
