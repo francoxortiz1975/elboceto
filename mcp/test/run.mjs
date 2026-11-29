@@ -314,5 +314,15 @@ t = await call('school_add_grade', { course: 'POO', label: 'x', score: 10, part:
 t = await call('school_add_grade', { course: 'POO', label: 'x', score: 10 }); ok(t.startsWith('ERROR'), 'school_add_grade: neither weight nor part is refused');
 t = await call('school_delete_part', { id: pooParts[0].id }); ok(/Parte borrada/.test(t) && db.plan.school.courses[0].parts.length === 1 && db.plan.school.courses[0].grades.some((g) => g.label === 'Examen' && !('part' in g)), 'school_delete_part: keeps the grades, unlinked');
 t = await call('school_delete_part', { id: 'nada' }); ok(t.startsWith('ERROR'), 'school_delete_part: unknown id');
+// dates with a time and a part
+t = await call('school_set_part', { course: '26_S1_POO', label: 'Contrôle continu', weight: 40 });
+t = await call('school_set_deadline', { course: 'POO', label: 'CC 1', date: dayPlus(5), time: '14:30', part: 'contrôle continu' }); ok(/Fecha guardada/.test(t) && /Control continuo/.test(t) && new RegExp(dayPlus(5) + ' 14:30').test(t), 'school_set_deadline: with a time and a part (by name); the type is deduced from the part');
+const ccPart = db.plan.school.courses[0].parts.find((x) => x.label === 'Contrôle continu');
+ok(db.plan.school.courses[0].deadlines.at(-1).part === ccPart.id && db.plan.school.courses[0].deadlines.at(-1).kind === 'cc' && db.plan.school.courses[0].deadlines.at(-1).time === '14:30', 'the date stores part, kind and time');
+t = await call('school_set_deadline', { course: 'POO', label: 'x', date: dayPlus(5), time: '25:00' }); ok(t.startsWith('ERROR') && /HH:MM/.test(t), 'school_set_deadline: a bad time is refused');
+t = await call('school_set_deadline', { course: 'POO', label: 'x', date: dayPlus(5), part: 'nope' }); ok(t.startsWith('ERROR') && /Partes:/.test(t), 'school_set_deadline: unknown part lists the real ones');
+const ccDl = db.plan.school.courses[0].deadlines.at(-1).id;
+t = await call('school_set_deadline', { course: 'POO', id: ccDl, time: '' }); ok(!('time' in db.plan.school.courses[0].deadlines.at(-1)), 'school_set_deadline: an empty time removes it');
+t = await call('school_set_deadline', { course: 'POO', label: 'Soutenance', date: dayPlus(9), kind: 'delivery' }); ok(/Entrega/.test(t), 'school_set_deadline: a kind given by hand');
 ok(db.plan.areas.length >= 3 && db.plan.items.length >= 4 && !!db.plan.finance, 'school tools never touch finance or other blocks');
 await client.close(); srv.close();

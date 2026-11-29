@@ -352,7 +352,7 @@ const needCourse = (plan, ref) => { const c = Sch.courseByRef(plan, ref); if (!c
 const numTxt = (n) => (n === null || n === undefined ? '—' : String(Math.round(n * 100) / 100).replace('.', ','));
 const findGrade = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const g = c.grades.find((x) => x.id === id); if (g) return { course: c, grade: g }; } return null; };
 const findDeadline = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const d = (c.deadlines || []).find((x) => x.id === id); if (d) return { course: c, deadline: d }; } return null; };
-const dlLine = (d, days) => `[${d.id}] ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label} · ${d.date} (${Sch.daysText(days)})${d.note ? ` · ${d.note}` : ''}`;
+const dlLine = (d, days) => `[${d.id}] ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label} · ${d.date}${d.time ? ` ${d.time}` : ''} (${Sch.daysText(days)})${d.note ? ` · ${d.note}` : ''}`;
 const courseTitle = (c) => `${c.name}${c.code ? ` (${c.code})` : ''} · ${Sch.SEMESTER_ES[Sch.semOf(c)]} · ${c.mode || 'sin modo'} · coef ${numTxt(c.coef)}`;
 const findPart = (plan, id) => { for (const c of Sch.schoolOf(plan).courses) { const p = (c.parts || []).find((x) => x.id === id); if (p) return { course: c, part: p }; } return null; };
 
@@ -407,20 +407,28 @@ server.registerTool('school_edit_course', {
 
 server.registerTool('school_set_deadline', {
   description: 'Guarda una fecha de un curso: un examen, una entrega u otra. Sin "id" crea una; con "id" (de school_summary) la cambia. Es lo que permite al centro planear las sesiones de estudio hacia atrás. Dile al usuario qué fecha guardaste.',
-  inputSchema: { course: z.string().describe('Código, nombre o id del curso'), label: z.string().optional().describe('Por ejemplo "Examen final" o "Entrega MapApp"'), date: z.string().optional().describe('AAAA-MM-DD'), kind: z.enum(['exam', 'delivery', 'other']).optional(), note: z.string().optional().describe('Qué entra, duración, documentos permitidos…'), id: z.string().optional().describe('Id de la fecha a cambiar') }
+  inputSchema: { course: z.string().describe('Código, nombre o id del curso'), label: z.string().optional().describe('Por ejemplo "Examen final" o "Entrega MapApp"'), date: z.string().optional().describe('AAAA-MM-DD'), time: z.string().optional().describe('Hora HH:MM (24 h), opcional; "" la quita'), part: z.string().optional().describe('Parte de la evaluación a la que pertenece (id o nombre, ver school_summary), opcional; "" la desvincula'), kind: z.enum(['exam', 'cc', 'delivery', 'other']).optional().describe('exam = examen, cc = control continuo, delivery = entrega o proyecto. Si das part y no kind, se deduce del nombre de la parte.'), note: z.string().optional().describe('Qué entra, duración, documentos permitidos…'), id: z.string().optional().describe('Id de la fecha a cambiar') }
 }, safe(async (a) => {
   const out = await mutatePlan(cfg, (plan) => {
     const c = needCourse(plan, a.course);
     if (a.date !== undefined && !Sch.validDay(a.date)) throw new Error(`La fecha "${a.date}" no es válida: usa AAAA-MM-DD.`);
+    if (a.time !== undefined && a.time !== '' && !Sch.validTime(a.time)) throw new Error(`La hora "${a.time}" no es válida: usa HH:MM (24 h).`);
+    let partId = a.part;
+    if (a.part) {
+      const pt = (c.parts || []).find((x) => x.id === a.part || x.label.toLowerCase() === a.part.trim().toLowerCase());
+      if (!pt) throw new Error(`No existe la parte "${a.part}" en ${c.name}. Partes: ${(c.parts || []).map((x) => x.label).join(', ') || '(ninguna: defínelas con school_set_part)'}.`);
+      partId = pt.id;
+    }
     if (a.id) {
       const f = findDeadline(plan, a.id);
       if (!f) throw new Error(`No hay ninguna fecha con id ${a.id}. Usa school_summary.`);
-      const next = Sch.editDeadline(plan, f.course.id, a.id, { label: a.label, date: a.date, kind: a.kind, note: a.note });
+      const next = Sch.editDeadline(plan, f.course.id, a.id, { label: a.label, date: a.date, kind: a.kind, note: a.note, time: a.time, part: partId });
       const d = findDeadline(next, a.id).deadline;
       return { plan: next, result: `Fecha actualizada: ${f.course.code || f.course.name} · ${dlLine(d, Sch.daysUntil(d.date, today()))}` };
     }
     if (!a.label || !a.date) throw new Error('Para crear una fecha hacen falta label y date (AAAA-MM-DD).');
-    const r = Sch.addDeadline(plan, c.id, { label: a.label, date: a.date, kind: a.kind || 'exam', note: a.note });
+    const part = partId ? (c.parts || []).find((x) => x.id === partId) : null;
+    const r = Sch.addDeadline(plan, c.id, { label: a.label, date: a.date, time: a.time, part: partId, kind: a.kind || (part ? Sch.kindForPart(part.label) : 'exam'), note: a.note });
     if (!r.id) throw new Error('No se pudo guardar la fecha: revisa el nombre y el formato AAAA-MM-DD.');
     const d = findDeadline(r.plan, r.id).deadline;
     return { plan: r.plan, result: `Fecha guardada: ${c.code || c.name} · ${dlLine(d, Sch.daysUntil(d.date, today()))}` };

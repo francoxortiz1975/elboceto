@@ -202,4 +202,31 @@ multi = S.addGrade(multi, 'm', { label: 'TP2', score: 14, weight: 15, part: 'c' 
 ok(S.setPartScore(multi, 'm', 'c', 18) === multi && S.partGradeCount(cm(multi), 'c') === 2 && S.partScore(cm(multi), 'c') === 12, 'a slot with several grades is not overwritten from the slot; it shows their average');
 ok(S.isExamOnly({ parts: [{ label: 'Examen', weight: 100 }] }) && S.isExamOnly({ parts: [{ label: 'Examen final', weight: 100 }] }) && !S.isExamOnly({ parts: [{ label: 'Projet', weight: 100 }] }) && !S.isExamOnly({ parts: [{ label: 'Examen', weight: 60 }, { label: 'CC', weight: 40 }] }) && !S.isExamOnly({}), 'exam-only means one part and it is the exam');
 ok(S.splitText({ parts: [{ label: 'Contrôle continu', weight: 40 }, { label: 'Examen', weight: 60 }] }) === 'Contrôle continu 40% · Examen 60%' && S.splitText({ parts: [{ label: 'Contrôle continu (cuenta solo si te favorece)', weight: 40 }] }) === 'Contrôle continu 40%' && S.splitText({ parts: [{ label: 'X', weight: 33.5 }] }) === 'X 33.5%' && S.splitText({}) === '', 'the split text');
+
+// ── dates with a time, a type and a part (the wizard and the slot calendar) ──
+let dw = S.addCourse({ areas: [], items: [] }, { name: 'ML', coef: 4 }, 'ml').plan;
+dw = S.addPart(dw, 'ml', { label: 'Examen', weight: 60 }, 'e').plan;
+dw = S.addPart(dw, 'ml', { label: 'Contrôle continu', weight: 40 }, 'c').plan;
+const dls = () => S.schoolOf(dw).courses[0].deadlines;
+ok(S.kindForPart('Examen final') === 'exam' && S.kindForPart('Contrôle continu') === 'cc' && S.kindForPart('Projet') === 'delivery' && S.kindForPart('Rapport') === 'delivery' && S.kindForPart('Oral') === 'other', 'the kind of date follows the name of the part');
+ok(S.validTime('09:30') && S.validTime('23:59') && S.validTime('00:00') && !S.validTime('24:00') && !S.validTime('9:30') && !S.validTime('10:60') && !S.validTime('') && !S.validTime('abc'), 'times are HH:MM, 24 hours');
+ok(S.addDeadline(dw, 'ml', { label: 'x', date: '2026-12-10', time: '25:00' }).id === null && S.addDeadline(dw, 'ml', { label: 'x', date: '2026-12-10', part: 'nope' }).id === null, 'a bad time or an unknown part is refused');
+dw = S.addDeadline(dw, 'ml', { label: 'Examen ML', date: '2026-12-10', time: '09:00', kind: 'exam', part: 'e' }, 'd1').plan;
+dw = S.addDeadline(dw, 'ml', { label: 'CC 1', date: '2026-12-03', kind: 'cc', part: 'c' }, 'd2').plan;
+dw = S.addDeadline(dw, 'ml', { label: 'Otra cosa', date: '2026-12-03', time: '08:00' }, 'd3').plan;
+ok(dls()[0].time === '09:00' && dls()[0].part === 'e' && !('time' in dls()[1]) && dls()[1].kind === 'cc', 'a date keeps its time (optional), its type and the part it belongs to');
+ok(S.upcoming(dw, '2026-11-29').map((x) => x.deadline.id).join() === 'd3,d2,d1', 'upcoming: same day orders by time (the one with a time before the one without)');
+ok(S.partDeadline(S.schoolOf(dw).courses[0], 'e', '2026-11-29').deadline.id === 'd1' && S.partDeadline(S.schoolOf(dw).courses[0], 'c', '2026-11-29').days === 4 && S.partDeadline(S.schoolOf(dw).courses[0], 'nope', '2026-11-29') === null, 'the date of a part, for its slot');
+dw = S.addDeadline(dw, 'ml', { label: 'Examen ML (antes)', date: '2026-11-20', part: 'e' }, 'd4').plan;
+ok(S.partDeadline(S.schoolOf(dw).courses[0], 'e', '2026-11-29').deadline.id === 'd1', 'with a past and a future date, the slot shows the future one');
+dw = S.deleteDeadline(dw, 'ml', 'd1');
+ok(S.partDeadline(S.schoolOf(dw).courses[0], 'e', '2026-11-29').deadline.id === 'd4' && S.partDeadline(S.schoolOf(dw).courses[0], 'e', '2026-11-29').days === -9, 'when only past dates are left, the latest one shows');
+dw = S.editDeadline(dw, 'ml', 'd2', { time: '14:30', part: '', kind: 'delivery' });
+ok(dls().find((d) => d.id === 'd2').time === '14:30' && !('part' in dls().find((d) => d.id === 'd2')) && dls().find((d) => d.id === 'd2').kind === 'delivery', 'a date is edited: time set, part unlinked, type changed');
+dw = S.editDeadline(dw, 'ml', 'd2', { time: '' });
+ok(!('time' in dls().find((d) => d.id === 'd2')), 'an empty time removes it');
+dw = S.editDeadline(dw, 'ml', 'd2', { time: '99:99', part: 'nope', kind: 'zzz' });
+ok(!('time' in dls().find((d) => d.id === 'd2')) && dls().find((d) => d.id === 'd2').kind === 'delivery', 'an invalid edit never overwrites');
+dw = S.deletePart(dw, 'ml', 'e');
+ok(dls().find((d) => d.id === 'd4') && !('part' in dls().find((d) => d.id === 'd4')), 'deleting a part keeps its dates, unlinked');
 process.exit(bad ? 1 : 0);

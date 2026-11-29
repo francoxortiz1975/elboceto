@@ -121,8 +121,8 @@ export function editPart(plan, courseId, id, patch) {
     return { ...c, parts: c.parts.map((p) => (p.id === id ? n : p)), grades };
   });
 }
-// Deleting a part keeps its grades (they just stop pointing at it).
-export const deletePart = (plan, courseId, id) => mapCourse(plan, courseId, (c) => ({ ...c, parts: (c.parts || []).filter((p) => p.id !== id), grades: c.grades.map((g) => { if (g.part !== id) return g; const { part: _p, ...rest } = g; return rest; }) }));
+// Deleting a part keeps its grades and its dates (they just stop pointing at it).
+export const deletePart = (plan, courseId, id) => mapCourse(plan, courseId, (c) => ({ ...c, parts: (c.parts || []).filter((p) => p.id !== id), grades: c.grades.map((g) => { if (g.part !== id) return g; const { part: _p, ...rest } = g; return rest; }), deadlines: (c.deadlines || []).map((d) => { if (d.part !== id) return d; const { part: _p, ...rest } = d; return rest; }) }));
 // Each part with its grades: { part, grades, score } (score = weighted average of its grades, null when none yet).
 export function partsStatus(course) {
   return (course.parts || []).map((part) => {
@@ -183,15 +183,21 @@ export function pendingTasks(plan, today) {
 }
 
 // ── deadlines (exams, deliveries) ──
-export const DEADLINE_KINDS = ['exam', 'delivery', 'other'];
-export const DEADLINE_KIND_ES = { exam: 'Examen', delivery: 'Entrega', other: 'Fecha' };
+export const DEADLINE_KINDS = ['exam', 'cc', 'delivery', 'other'];
+export const DEADLINE_KIND_ES = { exam: 'Examen', cc: 'Control continuo', delivery: 'Entrega', other: 'Fecha' };
+// What kind of date a part of the evaluation usually is, from its name.
+export const kindForPart = (label) => (/exam/i.test(label) ? 'exam' : /projet|proyecto|rapport|informe|m[ée]moire|soutenance/i.test(label) ? 'delivery' : /contr[oô]le|continu|cc\b/i.test(label) ? 'cc' : 'other');
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const validTime = (t) => TIME.test(String(t || ''));
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export const validDay = (d) => ISO_DAY.test(String(d || ''));
-export function addDeadline(plan, courseId, { label, date, kind = 'exam', note }, id = uid()) {
+export function addDeadline(plan, courseId, { label, date, kind = 'exam', note, time, part }, id = uid()) {
   const course = schoolOf(plan).courses.find((c) => c.id === courseId);
   const lb = String(label || '').trim();
-  if (!course || !lb || !validDay(date) || !DEADLINE_KINDS.includes(kind)) return { plan, id: null };
-  const d = { id, label: lb, date, kind, ...(String(note || '').trim() ? { note: String(note).trim() } : {}) };
+  const pt = part && course ? (course.parts || []).find((x) => x.id === part) : null;
+  const hasTime = time !== undefined && time !== null && String(time).trim() !== '';
+  if (!course || !lb || !validDay(date) || !DEADLINE_KINDS.includes(kind) || (part && !pt) || (hasTime && !validTime(time))) return { plan, id: null };
+  const d = { id, label: lb, date, kind, ...(hasTime ? { time } : {}), ...(pt ? { part: pt.id } : {}), ...(String(note || '').trim() ? { note: String(note).trim() } : {}) };
   return { plan: mapCourse(plan, courseId, (c) => ({ ...c, deadlines: [...(c.deadlines || []), d] })), id };
 }
 export function editDeadline(plan, courseId, id, patch) {
@@ -203,6 +209,8 @@ export function editDeadline(plan, courseId, id, patch) {
       if (patch.label !== undefined && String(patch.label).trim()) n.label = String(patch.label).trim();
       if (patch.date !== undefined && validDay(patch.date)) n.date = patch.date;
       if (patch.kind !== undefined && DEADLINE_KINDS.includes(patch.kind)) n.kind = patch.kind;
+      if (patch.time !== undefined) { if (patch.time === '' || patch.time === null) delete n.time; else if (validTime(patch.time)) n.time = patch.time; }
+      if (patch.part !== undefined) { if (!patch.part) delete n.part; else if ((c.parts || []).some((x) => x.id === patch.part)) n.part = patch.part; }
       if (patch.note !== undefined) { if (String(patch.note).trim()) n.note = String(patch.note).trim(); else delete n.note; }
       return n;
     })
@@ -219,9 +227,16 @@ export function upcoming(plan, today, { withPast = false } = {}) {
     const days = daysUntil(deadline.date, today);
     if (days >= 0 || withPast) out.push({ course, deadline, days });
   }));
-  return out.sort((a, b) => a.days - b.days);
+  return out.sort((a, b) => a.days - b.days || (a.deadline.time || '99:99').localeCompare(b.deadline.time || '99:99'));
 }
 export const nextDeadline = (course, today) => (course.deadlines || []).map((deadline) => ({ deadline, days: daysUntil(deadline.date, today) })).filter((x) => x.days >= 0).sort((a, b) => a.days - b.days)[0] || null;
+// The next date set on a part of the evaluation (or the latest one when all are past), so a slot can show it.
+export function partDeadline(course, partId, today) {
+  const mine = (course.deadlines || []).filter((d) => d.part === partId).map((deadline) => ({ deadline, days: daysUntil(deadline.date, today) }));
+  if (!mine.length) return null;
+  const fut = mine.filter((x) => x.days >= 0).sort((a, b) => a.days - b.days);
+  return fut[0] || mine.sort((a, b) => b.days - a.days)[0];
+}
 export const daysText = (n) => (n === 0 ? 'hoy' : n === 1 ? 'mañana' : n < 0 ? `hace ${-n} d` : `en ${n} días`);
 
 // A course by its id, its folder code or its name (case-insensitive), so a conversation can say "26_S1_POO" or "POO".

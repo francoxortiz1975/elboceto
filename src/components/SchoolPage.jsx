@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ArrowLeft, Palette, Plus, Pencil, Settings2, ChevronDown, Check } from 'lucide-react';
+import { ArrowLeft, Palette, Plus, Pencil, Settings2, ChevronDown, Check, CalendarPlus, CalendarDays } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './SchoolPage.css';
@@ -106,6 +106,7 @@ function PartForm({ init, onSave, onDelete }) {
 function DeadlineForm({ init, onSave, onDelete }) {
   const [label, setLabel] = useState(init.label || '');
   const [date, setDate] = useState(init.date || '');
+  const [time, setTime] = useState(init.time || '');
   const [kind, setKind] = useState(init.kind || 'exam');
   const [note, setNote] = useState(init.note || '');
   const [err, setErr] = useState('');
@@ -113,16 +114,109 @@ function DeadlineForm({ init, onSave, onDelete }) {
     e.preventDefault();
     if (!label.trim()) return setErr('Ponle un nombre (por ejemplo “Examen final”).');
     if (!Sch.validDay(date)) return setErr('Elige la fecha.');
-    onSave({ label, date, kind, note });
+    if (time && !Sch.validTime(time)) return setErr('La hora no es válida.');
+    onSave({ label, date, time, kind, note });
   };
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
-      <div className="nx-field"><span>Tipo</span><div className="nx-seg">{Sch.DEADLINE_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{Sch.DEADLINE_KIND_ES[k]}</button>)}</div></div>
+      <div className="nx-field"><span>Tipo</span><div className="nx-seg sch-seg4">{Sch.DEADLINE_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{Sch.DEADLINE_KIND_ES[k]}</button>)}</div></div>
       <label className="nx-field"><span>Nombre</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus maxLength={60} /></label>
-      <label className="nx-field"><span>Fecha</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+      <div className="nx-row2">
+        <label className="nx-field"><span>Fecha</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="nx-field"><span>Hora (opcional)</span><input className="nx-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+      </div>
       <label className="nx-field"><span>Nota (opcional: qué entra, duración, documentos…)</span><input className="nx-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} /></label>
       {err && <p className="nx-err" role="alert">{err}</p>}
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" onConfirm={onDelete} />}</div>
+    </form>
+  );
+}
+
+// New date in three steps: 1) the course, 2) what it is (one of the course's own parts, or a generic type), 3) day and time.
+// It can start further along when the click already says part of the answer (from a course, or from a slot).
+function DeadlineWizard({ plan, init, onSave }) {
+  const sch = Sch.schoolOf(plan);
+  const [step, setStep] = useState(init.part ? 3 : init.course ? 2 : 1);
+  const [courseId, setCourseId] = useState(init.course || '');
+  const course = sch.courses.find((c) => c.id === courseId) || null;
+  const partInit = course && init.part ? (course.parts || []).find((p) => p.id === init.part) : null;
+  const [choice, setChoice] = useState(partInit ? { part: partInit.id, kind: Sch.kindForPart(partInit.label), label: partInit.label } : null);
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [label, setLabel] = useState(choice ? choice.label : '');
+  const [note, setNote] = useState('');
+  const [err, setErr] = useState('');
+  const dots = (
+    <div className="sch-steps" aria-label={`Paso ${step} de 3`}>
+      {[1, 2, 3].map((n) => <i key={n} className={n === step ? 'on' : n < step ? 'done' : ''} />)}
+      <span>Paso {step} de 3</span>
+    </div>
+  );
+  const back = step > 1 && !(step === 2 && init.course && !init.part && false) ? <button type="button" className="sch-link" onClick={() => setStep(step - 1)}>← Atrás</button> : null;
+
+  if (step === 1) {
+    return (
+      <div style={{ display: 'grid', gap: 10 }}>
+        {dots}
+        <p className="nx-note" style={{ padding: 0 }}>¿De qué materia?</p>
+        {Sch.SEMESTERS.map((sm) => {
+          const list = Sch.byCoef(Sch.coursesOf(plan, sm));
+          return list.length === 0 ? null : (
+            <div key={sm} className="sch-pickgroup">
+              <div className="sch-sec">{Sch.SEMESTER_ES[sm]}</div>
+              {list.map((c) => (
+                <button key={c.id} type="button" className="sch-pick" onClick={() => { setCourseId(c.id); setStep(2); }}>
+                  <span>{c.name}</span><small>coef. {num(c.coef)}</small>
+                </button>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (step === 2 && course) {
+    const parts = course.parts || [];
+    const pick = (ch) => { setChoice(ch); setLabel(ch.label); setStep(3); };
+    return (
+      <div style={{ display: 'grid', gap: 10 }}>
+        {dots}
+        <p className="nx-note" style={{ padding: 0 }}><b>{course.name}</b> · ¿qué es?</p>
+        {parts.length > 0 && <div className="sch-sec">Partes de su evaluación</div>}
+        {parts.map((p) => (
+          <button key={p.id} type="button" className="sch-pick" onClick={() => pick({ part: p.id, kind: Sch.kindForPart(p.label), label: p.label })}>
+            <span>{p.label}</span><small>vale {num(p.weight)}%</small>
+          </button>
+        ))}
+        <div className="sch-sec">{parts.length > 0 ? 'U otra cosa' : 'Tipo'}</div>
+        {Sch.DEADLINE_KINDS.map((k) => (
+          <button key={k} type="button" className="sch-pick" onClick={() => pick({ part: '', kind: k, label: Sch.DEADLINE_KIND_ES[k] === 'Fecha' ? '' : Sch.DEADLINE_KIND_ES[k] })}>
+            <span>{Sch.DEADLINE_KIND_ES[k]}</span>
+          </button>
+        ))}
+        {back}
+      </div>
+    );
+  }
+  const submit = (e) => {
+    e.preventDefault();
+    if (!label.trim()) return setErr('Ponle un nombre.');
+    if (!Sch.validDay(date)) return setErr('Elige el día.');
+    if (time && !Sch.validTime(time)) return setErr('La hora no es válida.');
+    onSave(courseId, { label, date, time, kind: choice ? choice.kind : 'other', part: choice ? choice.part : '', note });
+  };
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+      {dots}
+      <p className="nx-note" style={{ padding: 0 }}><b>{course ? course.name : ''}</b> · {choice && choice.part ? 'parte ' : ''}{choice ? (Sch.DEADLINE_KIND_ES[choice.kind]) : ''}</p>
+      <div className="nx-row2">
+        <label className="nx-field"><span>Día</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus /></label>
+        <label className="nx-field"><span>Hora (opcional)</span><input className="nx-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+      </div>
+      <label className="nx-field"><span>Nombre</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} /></label>
+      <label className="nx-field"><span>Nota (opcional: qué entra, duración, documentos…)</span><input className="nx-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} /></label>
+      {err && <p className="nx-err" role="alert">{err}</p>}
+      <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar fecha</button>{(init.part ? null : back)}</div>
     </form>
   );
 }
@@ -153,7 +247,8 @@ function ScaleForm({ init, onSave }) {
 }
 
 // One part of the evaluation as a slot: its name, its percentage (editable here) and its grade (typed here). Nothing to link.
-function Slot({ course, part, max, onWeight, onScore, onOpen }) {
+function Slot({ course, part, max, today, onWeight, onScore, onOpen, onDate, onEditDate }) {
+  const dl = Sch.partDeadline(course, part.id, today);
   const many = Sch.partGradeCount(course, part.id) > 1;
   const score = Sch.partScore(course, part.id);
   const fmt = (n) => (n === null ? '' : String(Math.round(n * 100) / 100).replace('.', ','));
@@ -169,8 +264,12 @@ function Slot({ course, part, max, onWeight, onScore, onOpen }) {
   };
   const key = (fn) => (e) => { if (e.key === 'Enter') { e.currentTarget.blur(); fn(); } };
   return (
+    <div className="sch-slotwrap">
     <div className={`sch-slot${score === null ? ' empty' : ''}`}>
-      <button type="button" className="sch-slotname" onClick={onOpen} aria-label={`Editar la parte ${part.label}`}>{part.label}</button>
+      <span className="sch-slotlabel">
+        <button type="button" className="sch-slotname" onClick={onOpen} aria-label={`Editar la parte ${part.label}`}>{part.label}</button>
+        <button type="button" className="sch-cal" onClick={onDate} aria-label={`Agendar fecha de ${part.label}`} title="Agendar fecha"><CalendarPlus size={17} /></button>
+      </span>
       <label className="sch-slotbox" aria-label={`Porcentaje de ${part.label}`}>
         <input value={w} inputMode="decimal" onChange={(e) => setW(e.target.value)} onBlur={commitW} onKeyDown={key(commitW)} /><span>%</span>
       </label>
@@ -181,6 +280,12 @@ function Slot({ course, part, max, onWeight, onScore, onOpen }) {
           <input value={g} inputMode="decimal" placeholder="—" onChange={(e) => setG(e.target.value)} onBlur={commitG} onKeyDown={key(commitG)} /><span>/{max}</span>
         </label>
       )}
+    </div>
+    {dl && (
+      <button type="button" className={`sch-slotdate${dl.days < 0 ? ' past' : dl.days <= 7 ? ' soon' : ''}`} onClick={() => onEditDate(dl.deadline.id)}>
+        <CalendarDays size={14} /> {dayLabel(dl.deadline.date)}{dl.deadline.time ? ` · ${dl.deadline.time}` : ''} · {Sch.daysText(dl.days)}
+      </button>
+    )}
     </div>
   );
 }
@@ -256,14 +361,14 @@ export function SchoolPage({ plan, onChange }) {
             </Widget>
 
             <Widget id="sch.fechas" def="rojo" name="Próximas fechas" pad={false}>
-              <div className="nx-head" style={{ padding: '16px 16px 0' }}><div className="nx-title">Próximas fechas</div><span className="nx-sub">{soon.length}</span></div>
+              <div className="nx-head" style={{ padding: '16px 16px 0' }}><div className="nx-title">Próximas fechas</div><button type="button" className="nx-btn sch-newdate" onClick={() => setSheet({ type: 'wizard' })}><Plus /> Nueva fecha</button></div>
               {soon.length === 0 ? <p className="nx-note" style={{ padding: '0 16px 16px' }}>Aún no hay fechas. Abre un curso y añade su examen o su entrega: así IRIS puede planear tus repasos hacia atrás.</p> : (
                 <ul className="sch-tasks">
                   {soon.slice(0, 6).map(({ course: c, deadline: d, days }) => (
                     <li key={d.id}>
                       <span className={`sch-days${days <= 7 ? ' soon' : ''}`}>{days === 0 ? 'hoy' : `${days}d`}</span>
                       <button type="button" className="sch-dl" onClick={() => setSheet({ type: 'deadline', course: c.id, id: d.id })}>
-                        <span>{d.label}</span><small>{c.name} · {Sch.DEADLINE_KIND_ES[d.kind]} · {dayLabel(d.date)}</small>
+                        <span>{d.label}</span><small>{c.name} · {Sch.DEADLINE_KIND_ES[d.kind]} · {dayLabel(d.date)}{d.time ? ` · ${d.time}` : ''}</small>
                       </button>
                     </li>
                   ))}
@@ -310,7 +415,9 @@ export function SchoolPage({ plan, onChange }) {
                   <div className="sch-slots">
                     {(c.parts || []).length === 0 && <p className="nx-note">Aún no hay partes. Añade las que tenga el curso (Examen, Contrôle continu, Projet…), con su porcentaje, y escribe cada nota ahí mismo.</p>}
                     {(c.parts || []).map((pt) => (
-                      <Slot key={pt.id} course={c} part={pt} max={sch.max}
+                      <Slot key={pt.id} course={c} part={pt} max={sch.max} today={today}
+                        onDate={() => setSheet({ type: 'wizard', course: c.id, part: pt.id })}
+                        onEditDate={(id) => setSheet({ type: 'deadline', course: c.id, id })}
                         onWeight={(x) => onChange((p) => Sch.editPart(p, c.id, pt.id, { weight: x }))}
                         onScore={(x) => onChange((p) => Sch.setPartScore(p, c.id, pt.id, x))}
                         onOpen={() => setSheet({ type: 'part', course: c.id, id: pt.id })} />
@@ -326,11 +433,11 @@ export function SchoolPage({ plan, onChange }) {
                       {(c.deadlines || []).length === 0 && <p className="nx-note">Sin fechas todavía.</p>}
                       {(c.deadlines || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((d) => (
                         <button key={d.id} type="button" className="sch-grade" onClick={() => setSheet({ type: 'deadline', course: c.id, id: d.id })}>
-                          <span>{d.label}<small>{Sch.DEADLINE_KIND_ES[d.kind]} · {dayLabel(d.date)}{d.note ? ` · ${d.note}` : ''}</small></span>
+                          <span>{d.label}<small>{Sch.DEADLINE_KIND_ES[d.kind]} · {dayLabel(d.date)}{d.time ? ` · ${d.time}` : ''}{d.note ? ` · ${d.note}` : ''}</small></span>
                           <b className="sch-dtxt">{Sch.daysText(Sch.daysUntil(d.date, today))}</b>
                         </button>
                       ))}
-                      <button type="button" className="sch-link" onClick={() => setSheet({ type: 'deadline', course: c.id })}>+ Añadir fecha</button>
+                      <button type="button" className="sch-link" onClick={() => setSheet({ type: 'wizard', course: c.id })}>+ Añadir fecha</button>
                       <div className="sch-sec">Otras notas (sueltas o de partes con varias notas)</div>
                       {loose.length === 0 && <p className="nx-note">Ninguna. Las notas de cada parte se escriben arriba, en su casilla.</p>}
                       {loose.map((g) => (
@@ -370,6 +477,11 @@ export function SchoolPage({ plan, onChange }) {
             <PartForm init={part || {}}
               onSave={(v) => apply((p) => (part ? Sch.editPart(p, course.id, part.id, v) : Sch.addPart(p, course.id, v).plan))}
               onDelete={part ? () => apply((p) => Sch.deletePart(p, course.id, part.id)) : null} />
+          </Sheet>
+        )}
+        {sheet && sheet.type === 'wizard' && (
+          <Sheet title="Nueva fecha" onClose={close}>
+            <DeadlineWizard plan={plan} init={sheet} onSave={(cid, v) => apply((p) => Sch.addDeadline(p, cid, v).plan)} />
           </Sheet>
         )}
         {sheet && sheet.type === 'deadline' && course && (
