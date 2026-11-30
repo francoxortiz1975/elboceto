@@ -370,7 +370,7 @@ export function SchoolPage({ plan, onChange }) {
               <button type="button" role="tab" aria-selected={view === 'dates'} onClick={() => setView('dates')}>Fechas</button>
             </div>
             {view === 'dates' ? (
-              <SchoolDates plan={plan} today={today} sem={sem}
+              <SchoolDates plan={plan} onChange={onChange} today={today} sem={sem}
                 onNew={() => setSheet({ type: 'wizard' })}
                 onSave={(init) => setSheet({ type: 'wizard', ...init })}
                 onOpen={(courseId, id) => setSheet({ type: 'deadline', course: courseId, id })} />
