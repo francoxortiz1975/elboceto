@@ -260,4 +260,40 @@ ok(shOf('26_S1_SIA1').num === 5 && shOf('26_S1_SIA1').den === 30 && shOf('26_S1_
 ok(shOf('26_S2_IA').den === 27 && shOf('26_S2_IA').pct === 14.8, 'a second-semester course is measured over the 27 of its semester');
 ok(shOf('26_ANUAL_MEMOIRE').den === 60 && shOf('26_ANUAL_MEMOIRE').pct === 5 && shOf('26_ANUAL_MEMOIRE').scope === 'año', 'the Mémoire is 3/60 of the year (5%)');
 ok(S.coursesOf(shp, 'S1').reduce((x, c) => x + S.semShare(shp, c).pct, 0) > 99.5 && S.coursesOf(shp, 'S1').reduce((x, c) => x + S.semShare(shp, c).pct, 0) < 100.5, 'the shares of a semester add up to about 100%');
+
+// ── the Fechas view (timeline and month) ──
+let tl = S.seedCourses({ areas: [{ id: 'school', name: 'School', c: 1 }, { id: 'life', name: 'Life', c: 0 }], items: [] }).plan;
+const cid = (c) => S.courseByRef(tl, c).id;
+tl = S.addDeadline(tl, cid('26_S1_POO'), { label: 'CC', date: '2026-12-03', time: '10:15', kind: 'cc' }, 'dpoo').plan;
+tl = S.addDeadline(tl, cid('26_S1_MARKETING'), { label: 'CC mkt', date: '2027-01-06', kind: 'cc' }, 'dmkt').plan;
+const bl = (id, day, at, text, extra = {}) => ({ id, area: 'school', day, at, dur: 90, text, done: false, ...extra });
+tl = { ...tl, items: [
+  bl('s1', '2026-12-02', 1080, 'Estudiar Java: sesión 1/2 (CC del jueves)', { course: cid('26_S1_POO') }),
+  bl('s2', '2026-12-02', 1200, 'Estudiar Java: sesión 2/2 (CC del jueves)', { course: cid('26_S1_POO') }),
+  bl('s3', '2026-12-03', 1200, 'Repaso POO después', { course: cid('26_S1_POO') }),
+  bl('k1', '2026-12-01', 1035, 'CONTROL Java project · Programmation Objet avancée (app)', { done: true, kind: 'meeting', note: 'Control del Java project' }),
+  bl('k2', '2026-12-03', 615, 'CC: Programmation Objet avancée (app)', { done: true, kind: 'meeting' }),
+  bl('c1', '2026-12-01', 615, 'Introduction to Machine Learning (app)', { done: true, kind: 'meeting', note: 'Clase · X' }),
+  bl('p0', '2026-11-28', 600, 'tarea pasada'),
+  bl('far', '2027-03-01', 600, 'tarea lejana'),
+  bl('d0', '2026-12-02', 600, 'tarea hecha', { done: true }),
+  { id: 'l1', area: 'life', day: '2026-12-02', at: 600, text: 'Examen médico', done: false }
+] };
+const before = JSON.stringify(tl);
+const days = S.timeline(tl, '2026-11-30');
+ok(JSON.stringify(tl) === before, 'the timeline never changes the plan');
+ok(days.map((d) => d.date).join() === '2026-12-01,2026-12-02,2026-12-03,2027-01-06', 'one entry per day with something, from today up to the last deadline');
+const d1 = days[0]; ok(d1.tests.length === 1 && d1.tests[0].item.id === 'k1' && d1.tests[0].course.code === '26_S1_POO' && d1.deadlines.length === 0, 'a test that is only in the calendar shows up with its course');
+const d3 = days[2]; ok(d3.tests.length === 0 && d3.deadlines.length === 1, 'a calendar test that already has its School date is not repeated');
+ok(d3.deadlines[0].prep === 2, 'preparation counts the study sessions of that course before the test (not the one after)');
+ok(days[3].deadlines[0].prep === 0, 'a date with no sessions says so');
+ok(days[1].study.map((s) => s.item.id).join() === 's1,s2', 'study sessions of the day, in time order; classes, done tasks, other areas and tests are left out');
+ok(!days.some((d) => d.study.some((s) => ['far', 'p0', 'l1', 'c1'].includes(s.item.id))), 'nothing past, far away or from another area');
+ok(S.testKind('CC: x') === 'cc' && S.testKind('CONTROL y') === 'cc' && S.testKind('Examen oral') === 'exam' && S.testKind('Soutenance') === 'delivery', 'the kind of a calendar test');
+ok(S.undated(tl, 'S1', '2026-11-30').length === 7 && !S.undated(tl, 'S1', '2026-11-30').some((c) => c.code === '26_S1_POO') && S.undated(tl, 'S1', '2026-11-30')[0].code === '26_S1_SIA1', 'courses with no date ahead, highest coefficient first');
+ok(S.timeline({ areas: [], items: [] }, '2026-11-30').length === 0, 'an empty plan gives an empty timeline');
+const m = S.monthCells('2026-12');
+ok(m.length === 5 && m[0][0] === null && m[0][1] === '2026-12-01' && m[4][3] === '2026-12-31' && m[4][4] === null && m.every((w) => w.length === 7), 'December 2026 starts on a Tuesday (Monday first grid)');
+ok(S.monthCells('2027-02')[0][0] === '2027-02-01' && S.monthCells('2027-02').length === 4, 'February 2027 starts on a Monday, four weeks');
+ok(S.shiftMonth('2026-12', 1) === '2027-01' && S.shiftMonth('2027-01', -1) === '2026-12', 'moving between months');
 process.exit(bad ? 1 : 0);

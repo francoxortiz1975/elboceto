@@ -377,3 +377,57 @@ export function semShare(plan, course) {
   const den = pool.reduce((x, c) => x + c.coef, 0);
   return { num: course.coef, den, pct: den > 0 ? Math.round((course.coef / den) * 1000) / 10 : 0, scope: sem === 'anual' ? 'año' : 'semestre' };
 }
+
+// ── the Fechas view: timeline and month. Read-only over the plan: it never changes a block or a date. ──
+// A calendar block that IS a test (its title starts like one): "CONTROL Java project", "CC: Programmation…", "Examen oral". A study session that only mentions one does not count.
+const TEST_TITLE = /^\s*(control\b|contr[oô]le\b|cc\b|examen\b|exam\b|partiel\b|soutenance\b|oral\b|[ée]crit\b|ds\b)/i;
+export const testKind = (text) => (/^\s*(cc\b|control\b|contr[oô]le\b|ds\b)/i.test(text) ? 'cc' : /^\s*soutenance/i.test(text) ? 'delivery' : 'exam');
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+const hhmm = (at) => (typeof at === 'number' ? `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}` : '');
+// School blocks from today on, sorted: { tests: calendar blocks that are tests, study: sessions and tasks (classes are left out) }.
+export function schoolBlocks(plan, today) {
+  const area = schoolAreaId(plan);
+  const known = new Set(schoolOf(plan).courses.map((c) => c.id));
+  const courseFor = (it) => (it.course && known.has(it.course) ? schoolOf(plan).courses.find((c) => c.id === it.course) : suggestCourse(plan, it.text));
+  const tests = []; const study = [];
+  (plan.items || []).forEach((it) => {
+    if (!(it.area === area || (it.course && known.has(it.course))) || !isDay(it.day) || it.day < today) return;
+    const entry = { item: it, date: it.day, time: hhmm(it.at), course: courseFor(it) };
+    if (TEST_TITLE.test(it.text || '')) tests.push(entry);
+    else if (it.kind !== 'meeting' && !/^clase\b/i.test(it.note || '') && !it.done) study.push(entry);
+  });
+  const order = (a, b) => (a.date + (a.time || '99:99') < b.date + (b.time || '99:99') ? -1 : 1);
+  return { tests: tests.sort(order), study: study.sort(order) };
+}
+// The timeline from today: one entry per day that has something: { date, days, deadlines: [{ course, deadline, prep }], tests, study }.
+// prep: how many study sessions of that course are planned before the deadline. tests: calendar tests that have no date saved in School.
+// It reaches as far as the last deadline or test (or a week when there is none), so far-away tasks do not stretch it.
+export function timeline(plan, today) {
+  const dls = upcoming(plan, today);
+  const { tests, study } = schoolBlocks(plan, today);
+  const orphan = tests.filter((t) => !dls.some((d) => d.deadline.date === t.date && (!t.course || d.course.id === t.course.id)));
+  const lastKey = [...dls.map((d) => d.deadline.date), ...orphan.map((t) => t.date)].sort().at(-1);
+  const until = lastKey || addIso(today, 7);
+  const days = new Map();
+  const at = (date) => { if (!days.has(date)) days.set(date, { date, days: daysUntil(date, today), deadlines: [], tests: [], study: [] }); return days.get(date); };
+  dls.forEach(({ course, deadline }) => {
+    const prep = study.filter((s) => s.course && s.course.id === course.id && (s.date < deadline.date || (s.date === deadline.date && (!deadline.time || (s.time && s.time < deadline.time))))).length;
+    at(deadline.date).deadlines.push({ course, deadline, prep });
+  });
+  orphan.forEach((t) => at(t.date).tests.push(t));
+  study.filter((s) => s.date <= until).forEach((s) => at(s.date).study.push(s));
+  return [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+const addIso = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+// Courses of a semester that have no date from today on.
+export const undated = (plan, sem, today) => byCoef(coursesOf(plan, sem)).filter((c) => !(c.deadlines || []).some((d) => d.date >= today));
+// Month grid, Monday first: weeks of 7 cells, each an ISO day or null.
+export function monthCells(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const first = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: total }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}
+export const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };

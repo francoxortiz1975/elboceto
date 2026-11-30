@@ -3,6 +3,7 @@ import { ArrowLeft, Palette, Plus, Pencil, Settings2, ChevronDown, Check, Calend
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './SchoolPage.css';
+import { SchoolDates } from './SchoolDates';
 import { Widget, WidgetProvider } from '../ui/Widget';
 import { Sheet } from '../ui/Sheet';
 import { Ring } from '../ui/charts';
@@ -136,13 +137,13 @@ function DeadlineForm({ init, onSave, onDelete }) {
 // It can start further along when the click already says part of the answer (from a course, or from a slot).
 function DeadlineWizard({ plan, init, onSave }) {
   const sch = Sch.schoolOf(plan);
-  const [step, setStep] = useState(init.part ? 3 : init.course ? 2 : 1);
+  const [step, setStep] = useState(init.part || (init.course && init.date) ? 3 : init.course ? 2 : 1);
   const [courseId, setCourseId] = useState(init.course || '');
   const course = sch.courses.find((c) => c.id === courseId) || null;
   const partInit = course && init.part ? (course.parts || []).find((p) => p.id === init.part) : null;
-  const [choice, setChoice] = useState(partInit ? { part: partInit.id, kind: Sch.kindForPart(partInit.label), label: partInit.label } : null);
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
+  const [choice, setChoice] = useState(partInit ? { part: partInit.id, kind: Sch.kindForPart(partInit.label), label: partInit.label } : init.date ? { part: '', kind: init.kind || 'exam', label: init.label || '' } : null);
+  const [date, setDate] = useState(init.date || '');
+  const [time, setTime] = useState(init.time || '');
   const [label, setLabel] = useState(choice ? choice.label : '');
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
@@ -165,7 +166,7 @@ function DeadlineWizard({ plan, init, onSave }) {
             <div key={sm} className="sch-pickgroup">
               <div className="sch-sec">{Sch.SEMESTER_ES[sm]}</div>
               {list.map((c) => (
-                <button key={c.id} type="button" className="sch-pick" onClick={() => { setCourseId(c.id); setStep(2); }}>
+                <button key={c.id} type="button" className="sch-pick" onClick={() => { setCourseId(c.id); setStep(init.date ? 3 : 2); }}>
                   <span>{c.name}</span><small>coef. {num(c.coef)}</small>
                 </button>
               ))}
@@ -216,7 +217,7 @@ function DeadlineWizard({ plan, init, onSave }) {
       <label className="nx-field"><span>Nombre</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} /></label>
       <label className="nx-field"><span>Nota (opcional: qué entra, duración, documentos…)</span><input className="nx-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} /></label>
       {err && <p className="nx-err" role="alert">{err}</p>}
-      <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar fecha</button>{(init.part ? null : back)}</div>
+      <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar fecha</button>{(init.part || init.date ? null : back)}</div>
     </form>
   );
 }
@@ -322,6 +323,7 @@ export function SchoolPage({ plan, onChange }) {
   const [open, setOpen] = useState(() => new Set());
   const [edit, setEdit] = useState(false);
   const [sem, setSem] = useState(() => Sch.currentSemester());
+  const [view, setView] = useState('courses');
   const sch = Sch.schoolOf(plan);
   const today = isoOf(new Date());
   const all = useMemo(() => Sch.overall(plan, sem), [plan, sem]);
@@ -363,6 +365,16 @@ export function SchoolPage({ plan, onChange }) {
           </Widget>
         ) : (
           <>
+            <div className="nx-seg" role="tablist" aria-label="Vista de School">
+              <button type="button" role="tab" aria-selected={view === 'courses'} onClick={() => setView('courses')}>Cursos</button>
+              <button type="button" role="tab" aria-selected={view === 'dates'} onClick={() => setView('dates')}>Fechas</button>
+            </div>
+            {view === 'dates' ? (
+              <SchoolDates plan={plan} today={today} sem={sem}
+                onNew={() => setSheet({ type: 'wizard' })}
+                onSave={(init) => setSheet({ type: 'wizard', ...init })}
+                onOpen={(courseId, id) => setSheet({ type: 'deadline', course: courseId, id })} />
+            ) : (<>
             <div className="nx-seg" role="tablist" aria-label="Semestre">
               {Sch.SEMESTERS.map((x) => <button key={x} type="button" role="tab" aria-selected={sem === x} onClick={() => setSem(x)}>{Sch.SEMESTER_ES[x]} <small className="sch-cnt">{Sch.coursesOf(plan, x).length}</small></button>)}
             </div>
@@ -486,6 +498,7 @@ export function SchoolPage({ plan, onChange }) {
             <button type="button" className="nx-btn block" onClick={() => setSheet({ type: 'course' })}><Plus /> Nuevo curso</button>
             {mcc > 0 && <button type="button" className="nx-btn block" onClick={() => onChange((p) => Sch.applyMcc(p).plan)}>Cargar créditos y reparto del reglamento ({mcc} {mcc === 1 ? 'curso' : 'cursos'})</button>}
             {missing > 0 && <button type="button" className="sch-link center" onClick={() => onChange((p) => Sch.seedCourses(p).plan)}>Añadir los {missing} cursos de 2026-27 que faltan</button>}
+            </>)}
           </>
         )}
 
