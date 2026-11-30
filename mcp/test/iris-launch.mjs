@@ -152,25 +152,49 @@ const started = { items: pb.items.map((i) => (i.id === 'p1' ? { ...i, iris: { ..
 ok(addToBatch(started, 'bb', ['n1']).error.includes('ya empezó'), 'a batch that already started refuses new features');
 ok(addToBatch({ items: [...pb.items, ...['x', 'y', 'z'].map((id) => ({ id, area: 'm', text: id, done: false, day: '2026-11-23', at: 'any', dev: { s: id, r: 'build' } }))] }, 'bb', ['n1', 'x', 'y', 'z']).error.includes('5'), 'a batch holds at most 5');
 
-import { findByRef, assignCode, addModification, suggestModule, bulkAssign, nextFeatureCode, codeOf } from '../../src/lib/devCodes.js';
+import { findByRef, assignCode, addModification, suggestModule, bulkAssign, nextFeatureCode, codeOf, parseCode, formatCode, setTag, migrateCodes, legacyCount, isLegacyCode } from '../../src/lib/devCodes.js';
 const cp2 = { areas: [{ id: 'medilyft', name: 'MediLyft' }], items: [
   { id: 'k1', area: 'medilyft', text: 'Chat: flujo del bot', done: false, day: '2026-11-25', at: 'any', dev: { s: 'k1', r: 'build' } },
   { id: 'k2', area: 'medilyft', text: 'Agendamiento 1/3', done: false, day: '2026-11-24', at: 'any', dev: { s: 'k2', r: 'build' } },
   { id: 'k3', area: 'medilyft', text: 'Algo sin clasificar', done: false, day: '2026-11-24', at: 'any', dev: { s: 'k3', r: 'build' } },
   { id: 'k4', area: 'medilyft', text: 'Otro del bot de WhatsApp', done: false, day: '2026-11-26', at: 'any', dev: { s: 'k4', r: 'build' } }
 ] };
+ok(formatCode('M', 12, 1) === 'M0012.1' && formatCode('M', 7) === 'M0007.1' && JSON.stringify(parseCode('M0012.3')) === JSON.stringify({ letter: 'M', order: 12, version: 3 }) && parseCode('MP006') === null && parseCode('M012.1') === null && isLegacyCode('MCB001.1') && isLegacyCode('MP006') && !isLegacyCode('M0012.1'), 'the code is letter + 4-digit order + .version; the old format is recognised apart');
 const a1c = assignCode(cp2, 'k1', 'CB');
-ok(a1c.code === 'MCB001' && assignCode(a1c.plan, 'k1', 'CB').error.includes('no cambian') && assignCode(cp2, 'k1', 'ZZ').error !== '', 'the first ticket of a module is 001, a code never changes and an unknown module is refused');
-const a2c = assignCode(a1c.plan, 'k4', 'CB');
-ok(a2c.code === 'MCB002' && nextFeatureCode(a2c.plan, 'medilyft', 'A') === 'MA001', 'numbers run per module (MCB002 after MCB001, MA starts at 001)');
-const md = addModification(a2c.plan, 'mcb001', 'Cambiar el saludo');
-const md2 = addModification(md.plan, 'MCB001', 'Otro ajuste');
-ok(md.code === 'MCB001.1' && md2.code === 'MCB001.2' && addModification(md2.plan, 'MCB001.1', 'Sobre una modificación').code === 'MCB001.3', 'modifications are numbered under their feature (.1, .2, .3), even when asked from another modification');
-ok(addModification(cp2, 'k1', 'x').error.includes('código'), 'a feature without a code cannot have modifications');
-ok(findByRef(md2.plan, 'mcb001.2').id === md2.id && findByRef(md2.plan, 'k2').id === 'k2', 'a stack can be found by id or by code, in any case');
-ok(suggestModule('Agendamiento 3/3: Mis citas', 'medilyft') === 'A' && suggestModule('Demo Nova: ensayo', 'medilyft') === 'D' && suggestModule('Adaptar métricas del panel de psicología', 'medilyft') === 'P' && suggestModule('Notificaciones a la psicóloga (WhatsApp)', 'medilyft') === 'P' && suggestModule('xyz', 'medilyft') === '' && suggestModule('bot', 'otra') === '', 'module suggestions by title; none when unsure or for an area without codes');
+ok(a1c.code === 'M0001.1' && a1c.plan.items.find((i) => i.id === 'k1').dev.mod === 'CB' && assignCode(a1c.plan, 'k1', 'CB').error.includes('no cambian') && assignCode(cp2, 'k1', 'ZZ').error !== '', 'the first ticket is M0001.1, the product is only a tag, a code never changes and an unknown tag is refused');
+const a2c = assignCode(a1c.plan, 'k4');
+ok(a2c.code === 'M0002.1' && !a2c.plan.items.find((i) => i.id === 'k4').dev.mod && nextFeatureCode(a2c.plan, 'medilyft') === 'M0003.1', 'the order number runs across the whole area, whatever the product (and a tag is optional)');
+const md = addModification(a2c.plan, 'm0001', 'Cambiar el saludo');
+const md2 = addModification(md.plan, 'M0001.1', 'Otro ajuste');
+ok(md.code === 'M0001.2' && md2.code === 'M0001.3' && addModification(md2.plan, 'M0001.2', 'Sobre otra versión').code === 'M0001.4', 'a modification is the next version of the same order (.2, .3, .4), even when asked from another version');
+ok(md.plan.items.find((i) => i.id === md.id).dev.mod === 'CB', 'the new version keeps the product tag');
+ok(addModification(cp2, 'k1', 'x').error.includes('código'), 'an order without a code cannot have versions');
+ok(findByRef(md2.plan, 'M0001.3').id === md2.id && findByRef(md2.plan, 'm1.3').id === md2.id && findByRef(md2.plan, 'k2').id === 'k2', 'a stack is found by id, by code in any case, or in the short form (m1.3)');
+ok(findByRef(md2.plan, 'M0001').id === md2.id && findByRef(md2.plan, 'M1').id === md2.id && findByRef(md2.plan, 'M0009') === null && findByRef(md2.plan, '') === null, 'an order without a version resolves to its latest version');
+const st1 = setTag(md2.plan, 'k1', 'P');
+ok(!st1.error && st1.plan.items.find((i) => i.id === 'k1').dev.mod === 'P' && st1.plan.items.find((i) => i.id === 'k1').dev.code === 'M0001.1' && setTag(st1.plan, 'k1', 'ZZ').error !== '' && !('mod' in setTag(st1.plan, 'k1', '').plan.items.find((i) => i.id === 'k1').dev), 'the tag changes any time without touching the code, and clears');
+ok(suggestModule('Agendamiento 3/3: Mis citas', 'medilyft') === 'A' && suggestModule('Demo Nova: ensayo', 'medilyft') === 'D' && suggestModule('Adaptar métricas del panel de psicología', 'medilyft') === 'P' && suggestModule('Notificaciones a la psicóloga (WhatsApp)', 'medilyft') === 'P' && suggestModule('xyz', 'medilyft') === '', 'the product is guessed from the title');
 const bk = bulkAssign(cp2, 'medilyft');
-ok(bk.n === 3 && bk.left === 1 && codeOf(bk.plan.items.find((i) => i.id === 'k2')) === 'MA001' && !codeOf(bk.plan.items.find((i) => i.id === 'k3')), 'bulk assign gives codes to the ones with a suggestion and leaves the rest for the user');
+ok(bk.n === 4 && bk.left === 0 && codeOf(bk.plan.items.find((i) => i.id === 'k2')) === 'M0001.1' && codeOf(bk.plan.items.find((i) => i.id === 'k1')) === 'M0003.1' && !bk.plan.items.find((i) => i.id === 'k3').dev.mod && bk.plan.items.find((i) => i.id === 'k2').dev.mod === 'A', 'bulk assign codes every ticket in day order; the tag is the guessed one when there is one, otherwise none');
+
+// ---- moving the old codes to the new scheme ----
+const lg = (id, code, extra = {}) => ({ id, area: 'medilyft', text: id, done: true, day: '2026-11-20', at: 'any', dev: { s: id, r: 'build', code, ...extra } });
+const old = { areas: [{ id: 'medilyft', name: 'MediLyft' }], items: [
+  lg('a', 'MP006', { mod: 'P' }), lg('b', 'MCB001'), lg('c', 'MP006.1', { mod: 'P', parent: 'MP006' }), lg('d', 'MG003'), lg('e', 'MP010', { rev: 3 }), lg('f', 'MP010.1', { parent: 'MP010' }),
+  { id: 'dep', area: 'medilyft', text: 'Subir a main', done: true, day: '2026-11-20', at: 'any' }, lg('fresh', 'M0020.1')
+] };
+ok(legacyCount(old, 'medilyft') === 6, 'six stacks still carry an old code');
+const mgr = migrateCodes(old, 'medilyft');
+const nc = (id) => mgr.plan.items.find((i) => i.id === id).dev;
+ok(mgr.n === 6 && nc('a').code === 'M0021.1' && nc('c').code === 'M0021.2' && nc('b').code === 'M0022.1' && nc('d').code === 'M0023.1', 'old codes become orders in creation order, after the highest existing order; a feature and its modification share the order (.1, .2)');
+ok(nc('e').code === 'M0024.3' && nc('f').code === 'M0024.4', 'a correction count (rev 3) is kept as the version and the next version stays above it');
+ok(nc('a').legacy === 'MP006' && nc('b').legacy === 'MCB001' && nc('c').legacy === 'MP006.1', 'the old code is kept');
+ok(nc('b').mod === 'CB' && nc('d').mod === undefined || nc('d').mod === 'G', 'the product letters of the old code become the tag (CB), and an existing tag is respected');
+ok(nc('c').parent === 'M0021', 'a modification points at the new order');
+ok(findByRef(mgr.plan, 'MP006').id === 'a' && findByRef(mgr.plan, 'MCB001').id === 'b' && findByRef(mgr.plan, 'mp006.1').id === 'c' && findByRef(mgr.plan, 'M0021.2').id === 'c', 'an old reference still finds its ticket');
+ok(mgr.plan.items.find((i) => i.id === 'fresh').dev.code === 'M0020.1' && !mgr.plan.items.find((i) => i.id === 'dep').dev, 'new-style tickets and loose blocks are untouched');
+ok(legacyCount(mgr.plan, 'medilyft') === 0 && migrateCodes(mgr.plan, 'medilyft').n === 0 && migrateCodes(mgr.plan, 'medilyft').plan === mgr.plan, 'migrating twice changes nothing');
+ok(mgr.map.length === 6 && mgr.map[0][0] === 'MP006' && migrateCodes({ areas: [], items: [] }, 'x').n === 0, 'it reports the old to new map');
 
 import { ticketStatus, launchNow, requestDeploy, applyDeploys, setNoDeploy, needsDeploy } from '../../src/lib/devStacks.js';
 const lp = (m, extra = []) => ({ items: [{ id: 'f1', area: 'm', text: 'Feature', done: false, day: 'later', at: 'any', dev: { s: 'f1', r: 'build', code: 'MC001' }, ...m }, ...extra] });
@@ -396,3 +420,26 @@ const stprompt = launchPrompt(schp, schp.items[0]);
 ok(/Sesión de estudio de POO/.test(stprompt) && /21:00–22:30/.test(stprompt) && /90 min/.test(stprompt) && /objetivos\.md, progreso\.md y notas\//.test(stprompt) && /report_progress\(area="School", item_id="st1"/.test(stprompt), 'the study prompt names the course, the time, the files to read and how to report');
 ok(!/Trabaja en una rama/.test(stprompt) && !/Eres la conversación del área/.test(stprompt), 'it is a study session, not a code order');
 ok(!/Próxima fecha/.test(launchPrompt({ ...schp, school: { ...schp.school, courses: schp.school.courses.map((c) => ({ ...c, deadlines: [] })) } }, schp.items[0])), 'no deadline line when the course has none');
+
+// ---- a correction is the next version; a ticket pushed by hand can be closed; deploy blocks are never tickets ----
+import { markDeployed } from '../../src/lib/devStacks.js';
+const nvp = { items: [
+  { id: 'n1', area: 'm', text: 'Feature', done: true, day: '2026-11-22', at: 600, iris: { launch: true, state: 'launched', ended: 'x' }, dev: { s: 'n1', r: 'build', code: 'M0012.1', v: true, vAt: 'y', doneAt: 'z', deployed: 'd' } },
+  { id: 'n2', area: 'm', text: 'Mod', done: false, day: 'later', at: 'any', dev: { s: 'n2', r: 'build', code: 'M0012.2' } }
+] };
+const cv = requestCorrection(nvp, 'n1', { text: 'cámbialo', day: '2026-11-25', at: 600 }, new Date(2026, 10, 24));
+const cvx = cv.plan.items.find((i) => i.id === 'n1');
+ok(cvx.dev.code === 'M0012.3' && cvx.dev.rev === 3 && cvx.dev.codeHistory.join() === 'M0012.1,M0012.3' && /CORRECCIÓN v3 de M0012\.3/.test(cv.plan.iris.notes[1].text) && /Rama: iris\/M0012-<nombre corto>/.test(cv.plan.iris.notes[0].text), 'a correction of M0012.1 takes the next free version of the order (.3, because .2 exists) and the code changes its suffix');
+ok(findByRef(cv.plan, 'M0012.1').id === 'n1' && findByRef(cv.plan, 'M0012.3').id === 'n1', 'the previous version code still finds the ticket');
+const hand = { items: [
+  { id: 'h1', area: 'm', text: 'Hecho a mano', done: false, day: '2026-12-08', at: 1170, iris: { launch: true, state: 'pending' }, dev: { s: 'h1', r: 'build', code: 'M0030.1' } },
+  { id: 'hd', area: 'm', text: 'Subir M0030.1 a main', done: false, day: '2026-11-30', at: 600, deploy: { stack: 'h1' }, iris: { launch: true, state: 'pending', deploy: true } }
+] };
+const md3 = markDeployed(hand, 'h1', '2026-11-30T10:00:00Z');
+const h1 = md3.plan.items.find((i) => i.id === 'h1');
+ok(!md3.error && h1.done && h1.dev.v && h1.dev.deployed === '2026-11-30T10:00:00Z' && h1.dev.deployedBy === 'user' && h1.iris.launch === false && h1.iris.state === 'skipped', 'a ticket pushed by hand closes as validated and in main, and its pending launch is cancelled');
+ok(md3.plan.items.find((i) => i.id === 'hd').done && md3.plan.items.find((i) => i.id === 'hd').iris.state === 'skipped', 'its pending deploy block is closed too');
+ok(markDeployed(md3.plan, 'h1').error.includes('Ya está') && markDeployed(hand, 'nada').error !== '', 'already deployed or unknown: refused');
+const imp = migrateToDev({ areas: [], items: [{ id: 'z1', area: 'm', text: 'Subir X a main', done: false, day: '2026-11-30', at: 600, deploy: { stack: 'q' } }, { id: 'z2', area: 'm', text: 'Tarea suelta', done: false, day: '2026-11-30', at: 'any' }] }, 'm', '2026-11-30');
+ok(!imp.items.find((i) => i.id === 'z1').dev && imp.items.find((i) => i.id === 'z2').dev, 'a deploy block is never turned into a ticket (it used to, and then it asked to be validated and pushed itself)');
+

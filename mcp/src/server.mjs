@@ -11,8 +11,8 @@ import { runEngine, fmtMin as hhmm, WEIGHTS } from '../../src/lib/scheduler/engi
 import { overdueItems, resolveItem, whyPlaced } from '../../src/lib/scheduler/overdue';
 import { daysBetween } from '../../src/lib/areaPlan';
 import { ticketStatus } from '../../src/lib/devStacks';
-import { devStacks, isDev, DEV_ROLES, addDevSlot, addDevStack, editDevItem, moveDevStack, setDevTime, setDevLaunch, setDevBatch } from '../../src/lib/devStacks';
-import { findByRef, assignCode, addModification, codeOf, codeConfig, nextFeatureCode } from '../../src/lib/devCodes';
+import { devStacks, isDev, DEV_ROLES, addDevSlot, addDevStack, editDevItem, moveDevStack, setDevTime, setDevLaunch, setDevBatch, markDeployed } from '../../src/lib/devStacks';
+import { findByRef, assignCode, addModification, codeOf, codeConfig, nextFeatureCode, setTag, migrateCodes, legacyCount, tagLabel } from '../../src/lib/devCodes';
 import { loadAreas } from './irisAreas.mjs';
 import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
 import * as Fin from '../../src/lib/finance';
@@ -64,6 +64,7 @@ const sortKey = (it) => `${it.day}${typeof it.at === 'number' ? String(it.at).pa
 const list = (plan, items, empty) => (items.length ? [...items].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1)).map((it) => lineOf(plan, it)).join('\n') : empty);
 const dated = (it) => ISO.test(it.day);
 
+const DEFAULT_TAGS = (codeConfig({ devCodes: {} }, 'medilyft') || { modules: {} }).modules;
 const cfg = loadConfig();
 const server = new McpServer({ name: 'el-boceto', version: '0.1.0' });
 
@@ -119,9 +120,9 @@ server.registerTool('list_dev_stacks', {
   if (!a) throw new Error(noArea(plan, area || 'MediLyft'));
   // Open tasks that the app has not turned into stacks yet (the Desarrollo tab does it when it is opened) are listed apart.
   const stacks = devStacks(plan, a.id);
-  const loose = plan.items.filter((i) => i.area === a.id && !i.done && !isDev(i) && !i.stackId && !i.reel && !i.film && !i.gen);
+  const loose = plan.items.filter((i) => i.area === a.id && !i.done && !isDev(i) && !i.deploy && !i.stackId && !i.reel && !i.film && !i.gen);
   const piece = (label, it) => (it ? `   ${label}: ${it.done ? (it.dev && it.dev.v ? '[x validado]' : '[x por validar]') : '[ ]'} ${it.text} · id ${it.id}${it.iris && it.iris.launch ? ` [abre sola: ${it.iris.state || 'pendiente'}]` : ''}${it.note ? `\n      ${it.note.split('\n').join('\n      ').slice(0, 600)}` : ''}` : '');
-  const block = stacks.map((st) => [`• ${codeOf(st.main) ? `${codeOf(st.main)} · ` : ''}${st.main.text} · ${when(st.main)} · ESTADO: ${ticketStatus(plan, st).label}`, ...DEV_ROLES.map((r) => piece(r.label, r.role === 'build' ? st.main : st[r.role]))].filter(Boolean).join('\n'));
+  const block = stacks.map((st) => [`• ${codeOf(st.main) ? `${codeOf(st.main)} · ` : ''}${st.main.dev.mod && tagLabel(plan, st.main.area, st.main.dev.mod) ? `[${tagLabel(plan, st.main.area, st.main.dev.mod)}] ` : ''}${st.main.text} · ${when(st.main)} · ESTADO: ${ticketStatus(plan, st).label}`, ...DEV_ROLES.map((r) => piece(r.label, r.role === 'build' ? st.main : st[r.role]))].filter(Boolean).join('\n'));
   return text(`DESARROLLO · ${a.name} (${stacks.length} stacks)\n${block.join('\n\n') || '(vacío)'}${loose.length ? `\n\nTAREAS ABIERTAS QUE AÚN NO SON STACKS (${loose.length}; se convierten al abrir la pestaña Desarrollo)\n${loose.map((it) => lineOf(plan, it)).join('\n')}` : ''}`);
 }));
 
@@ -210,7 +211,7 @@ server.registerTool('batch_dev_stacks', {
 }));
 
 server.registerTool('add_dev_modification', {
-  description: 'Pestaña Desarrollo: crea una MODIFICACIÓN de una feature con ticket (código MC001 → MC001.1, MC001.2…). parent es el código (o id) de la feature. La modificación queda como un stack nuevo, sin hora; para ponerle día, hora o lanzarla usa set_dev_stack.',
+  description: 'Pestaña Desarrollo: crea una NUEVA VERSIÓN de un pedido con ticket (código M0012.1 → M0012.2, M0012.3…: 12 es el número de pedido y .N la versión). parent es el código (o id) del pedido, con o sin versión (M0012 o M0012.1). Queda como un stack nuevo, sin hora; para ponerle día, hora o lanzarla usa set_dev_stack.',
   inputSchema: { parent: z.string(), name: z.string(), day: z.string().optional().describe('AAAA-MM-DD, "today", "tomorrow" o "later"') }
 }, safe(async ({ parent, name, day }) => {
   const out = await mutatePlan(cfg, (plan) => {
@@ -223,23 +224,51 @@ server.registerTool('add_dev_modification', {
 }));
 
 server.registerTool('assign_dev_code', {
-  description: 'Pestaña Desarrollo: da código de ticket a un stack que no lo tiene (p. ej. MC001). stack es el id o el código del stack; module son las letras del módulo (MediLyft: P psicología, T teleconsulta, C chat WhatsApp, CB chat B2B, CC chat B2C, CE chat empresarial, D demos empresariales, A agenda y citas, E empresas/OIM, S seguridad y privacidad, M panel del médico, G gestión interna). Un código ya asignado no cambia.',
-  inputSchema: { stack: z.string(), module: z.string() }
-}, safe(async ({ stack, module }) => {
+  description: 'Pestaña Desarrollo: da código de ticket a un stack que no lo tiene. El código es <letra del área><nº de pedido de 4 cifras>.<versión>, p. ej. M0012.1 (no lleva el producto). stack es el id o el código del stack; tag (opcional) es el producto, que se muestra como etiqueta y se puede cambiar después con set_dev_tag. Un código ya asignado no cambia.',
+  inputSchema: { stack: z.string(), tag: z.string().optional().describe('Producto (etiqueta). En MediLyft: ' + Object.entries(DEFAULT_TAGS).map(([k, v]) => `${k} ${v}`).join(', ')) }
+}, safe(async ({ stack, tag }) => {
   const out = await mutatePlan(cfg, (plan) => {
     const it = findByRef(plan, stack);
     if (!it) throw new Error(`No hay ninguna tarea con id o código ${stack}.`);
-    const made = assignCode(plan, it.id, String(module).toUpperCase());
+    const made = assignCode(plan, it.id, tag ? String(tag).toUpperCase() : '');
     if (made.error) throw new Error(made.error);
     return { plan: made.plan, result: lineOf(made.plan, made.plan.items.find((i) => i.id === it.id)) };
   });
   return text(`Ticket asignado:\n${out}`);
 }));
 
+server.registerTool('set_dev_tag', {
+  description: 'Pestaña Desarrollo: pone o cambia la etiqueta de producto de un ticket (Psicología, Chat, Panel del médico…). La etiqueta no forma parte del código, así que se puede cambiar cuando se quiera. tag vacío la quita.',
+  inputSchema: { stack: z.string().describe('Id o código del ticket'), tag: z.string().describe('Letras del producto, o "" para quitarla') }
+}, safe(async ({ stack, tag }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const it = findByRef(plan, stack);
+    if (!it) throw new Error(`No hay ninguna tarea con id o código ${stack}.`);
+    const made = setTag(plan, it.id, tag ? String(tag).toUpperCase() : '');
+    if (made.error) throw new Error(made.error);
+    return { plan: made.plan, result: lineOf(made.plan, made.plan.items.find((i) => i.id === it.id)) };
+  });
+  return text(`Etiqueta actualizada:\n${out}`);
+}));
+
+server.registerTool('mark_dev_deployed', {
+  description: 'Pestaña Desarrollo: marca un ticket como YA SUBIDO A MAIN (lo subió el usuario a mano, o ya estaba): queda cerrado, validado y en main, y se cancela cualquier arranque automático pendiente. Úsalo solo cuando hayas comprobado que su trabajo está en main (git log) o el usuario lo confirme. Dile qué ticket cerraste.',
+  inputSchema: { stack: z.string().describe('Id o código del ticket') }
+}, safe(async ({ stack }) => {
+  const out = await mutatePlan(cfg, (plan) => {
+    const it = findByRef(plan, stack);
+    if (!it) throw new Error(`No hay ninguna tarea con id o código ${stack}.`);
+    const made = markDeployed(plan, it.id);
+    if (made.error) throw new Error(made.error);
+    return { plan: made.plan, result: lineOf(made.plan, made.plan.items.find((i) => i.id === it.id)) };
+  });
+  return text(`Marcado como subido a main:\n${out}`);
+}));
+
 server.registerTool('add_dev_stack', {
   description: 'Pestaña Desarrollo: crea una feature nueva (stack) con su pieza de Desarrollo, sin hora. Para que además empiece sola a una hora, usa assign_order. Luego puedes añadirle Plan y Verificación con add_dev_piece.',
-  inputSchema: { name: z.string(), area: z.string().optional().describe('Nombre del área; por defecto MediLyft'), module: z.string().optional().describe('Módulo del ticket (letras: P, T, C, CB, CC, CE, D, A, E, S, M, G en MediLyft). Le asigna el código, p. ej. MC001'), day: z.string().optional().describe('AAAA-MM-DD, "today", "tomorrow" o "later"'), note: z.string().optional() }
-}, safe(async ({ name, area, module, day, note }) => {
+  inputSchema: { name: z.string(), area: z.string().optional().describe('Nombre del área; por defecto MediLyft'), tag: z.string().optional().describe('Producto del ticket como etiqueta (letras: P, T, C, CB, CC, CE, D, A, E, S, M, G en MediLyft). El ticket recibe siempre su código de pedido, p. ej. M0012.1'), module: z.string().optional().describe('Igual que tag (nombre antiguo)'), day: z.string().optional().describe('AAAA-MM-DD, "today", "tomorrow" o "later"'), note: z.string().optional() }
+}, safe(async ({ name, area, tag, module, day, note }) => {
   const out = await mutatePlan(cfg, (plan) => {
     const a = area ? areaOf(plan, area) : plan.areas.find((x) => /medilyft/i.test(x.name));
     if (!a) throw new Error(noArea(plan, area || 'MediLyft'));
@@ -247,7 +276,7 @@ server.registerTool('add_dev_stack', {
     const made = addDevStack(plan, { area: a.id, name, day: d, note: note || '' });
     if (!made.id) throw new Error('La feature necesita un nombre.');
     let np = made.plan;
-    if (module) { const c = assignCode(np, made.id, String(module).toUpperCase()); if (c.error) throw new Error(c.error); np = c.plan; }
+    { const t = tag || module; const c = assignCode(np, made.id, t ? String(t).toUpperCase() : ''); if (!c.error) np = c.plan; else if (t) throw new Error(c.error); }
     return { plan: np, result: lineOf(np, np.items.find((i) => i.id === made.id)) };
   });
   return text(`Feature creada:\n${out}`);

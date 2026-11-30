@@ -65,7 +65,7 @@ export function removeDevItem(plan, id) {
 // so the tasks that were already in the backlog show up here. Returns the same plan when there is nothing to import.
 // Done blocks of the last 30 days are imported too, so what was finished shows up. Those from before yesterday count as already validated;
 // the recent ones wait for the user to look at them and validate.
-const importable = (i, areaId, since) => i.area === areaId && !isDev(i) && !i.stackId && !i.reel && !i.film && !i.gen && (!i.done || (/^\d{4}/.test(i.day || '') && i.day >= since));
+const importable = (i, areaId, since) => i.area === areaId && !isDev(i) && !i.stackId && !i.reel && !i.film && !i.gen && !i.deploy && (!i.done || (/^\d{4}/.test(i.day || '') && i.day >= since));
 export function migrateToDev(plan, areaId, today = isoOf(new Date())) {
   const since = addDays(today, -30);
   if (!plan.items.some((i) => importable(i, areaId, since))) return plan;
@@ -144,7 +144,9 @@ export function devBrief(plan, stackId) {
   if (!st) return '';
   const part = (label, it) => (it ? `${label}: ${it.text}${it.note ? `\n${it.note}` : ''}` : '');
   const code = st.main.dev && st.main.dev.code;
-  const head = code ? `Ticket ${code}. Rama: iris/${code}-<nombre corto>. Cita el código en el commit y en el informe.` : '';
+  // New-style codes (M0012.2): every version of the order works on the same branch family, iris/M0012-<name>.
+  const branchKey = /^[A-Z]\d{4}\.\d+$/.test(code || '') ? code.split('.')[0] : code;
+  const head = code ? `Ticket ${code}. Rama: iris/${branchKey}-<nombre corto>. Cita el código completo (${code}) en el commit y en el informe.` : '';
   return [head, part('Feature', st.main), part('Plan', st.plan), part('Verificación', st.check)].filter(Boolean).join('\n\n');
 }
 
@@ -329,7 +331,9 @@ export function requestDeploy(plan, stackId, now = new Date()) {
   const retired = plan.items.map((i) => (i.deploy && i.deploy.stack === stackId && !i.done ? { ...i, deploy: { ...i.deploy, failed: true } } : i));
   const brief = [
     `SUBIR A MAIN: ${label} · ${main.text}`,
-    main.dev.code ? `La rama de este ticket empieza por iris/${main.dev.code}-. Búscala con git branch --list "iris/${main.dev.code}*".` : 'Busca la rama iris/… de este ticket (git branch --list "iris/*").',
+    main.dev.code ? (/^[A-Z]\d{4}\.\d+$/.test(main.dev.code)
+      ? `La rama de este ticket empieza por iris/${main.dev.code.split('.')[0]}. Búscala con git branch --list "iris/${main.dev.code.split('.')[0]}*" (si hay varias versiones, la del número más alto).`
+      : `La rama de este ticket empieza por iris/${main.dev.code}-. Búscala con git branch --list "iris/${main.dev.code}*".`) : 'Busca la rama iris/… de este ticket (git branch --list "iris/*").',
     'Pasos: 1) git status limpio salvo los cambios ajenos del usuario (no los toques ni los incluyas). 2) git checkout main y git pull. 3) git merge --no-ff de la rama del ticket. 4) Corre las pruebas / build que tenga el proyecto; si fallan o hay conflictos, PARA y cuéntalo en PENDIENTE sin forzar nada. 5) git push origin main. 6) Comprueba que el despliegue de producción salió bien (vercel o el estado del commit) y da su URL.',
     'Si el chequeo de seguridad previo al push del repo lo bloquea, el comando permitido para esta subida es exactamente `SKIP_SEGURIDAD=1 git push origin main`; úsalo solo después de comprobar que lo que subes no toca nada sensible, y cuéntalo en DECISIONES.',
     'Nunca uses --force ni borres ramas. Informa con report_progress (done=true solo si main quedó subido y el despliegue salió bien) con el formato RESUMEN / HECHO / VERIFICAR / DECISIONES / PENDIENTE / RAMA · COMMIT.'
@@ -446,6 +450,24 @@ export function scheduleStack(plan, stackId, { day, at }, now = new Date()) {
   return setDevLaunch(setDevTime(moveDevStack(plan, stackId, day), stackId, at), stackId, true, now.toISOString());
 }
 
+// ---- the user pushed it to main by hand ----
+// The ticket closes as validated and in main, and any launch still waiting (a block that would open the conversation again) is cancelled.
+export function markDeployed(plan, stackId, now = new Date().toISOString()) {
+  const main = plan.items.find((i) => i.id === stackId);
+  if (!main || !isDev(main) || main.dev.r !== 'build') return { plan, error: 'No es un ticket.' };
+  if (main.dev.deployed) return { plan, error: 'Ya está marcado como subido a main.' };
+  const items = plan.items.map((i) => {
+    if (i.id === stackId) {
+      const iris = i.iris && i.iris.launch && i.iris.state === 'pending' ? { ...i.iris, launch: false, state: 'skipped' } : i.iris;
+      return { ...i, done: true, ...(iris ? { iris } : {}), dev: { ...i.dev, v: true, vAt: i.dev.vAt || now, doneAt: i.dev.doneAt || now, deployed: now, deployedBy: 'user' } };
+    }
+    // a pending deploy block of this ticket has nothing left to do
+    if (i.deploy && i.deploy.stack === stackId && !i.done) return { ...i, done: true, deploy: { ...i.deploy, failed: true }, iris: { ...(i.iris || {}), launch: false, state: 'skipped' } };
+    return i;
+  });
+  return { plan: { ...plan, items }, error: '' };
+}
+
 // ---- corrections: the ticket goes back to work as its next version (v2, v3…), with the user's comment ----
 export function requestCorrection(plan, stackId, { text, day, at }, now = new Date()) {
   const main = plan.items.find((i) => i.id === stackId);
@@ -453,11 +475,18 @@ export function requestCorrection(plan, stackId, { text, day, at }, now = new Da
   if (!main || !isDev(main) || main.dev.r !== 'build') return { plan, error: 'No es un ticket.' };
   if (!comment) return { plan, error: 'Escribe qué hay que corregir.' };
   if (at !== 'now' && (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || typeof at !== 'number')) return { plan, error: 'Elige cuándo.' };
-  const rev = (main.dev.rev || 1) + 1;
-  const code = main.dev.code || main.text;
+  // New-style code (M0012.1): the correction is the next version of the same order, so the code changes its suffix (M0012.2) and the old code keeps working as a reference.
+  const np = /^([A-Z])(\d{4})\.(\d+)$/.exec(main.dev.code || '');
+  let rev = (main.dev.rev || 1) + 1;
+  let newCode = main.dev.code || '';
+  if (np) {
+    const maxV = plan.items.reduce((m, i) => [i.dev && i.dev.code, ...((i.dev && i.dev.codeHistory) || [])].reduce((mm, c) => { const x = /^([A-Z])(\d{4})\.(\d+)$/.exec(c || ''); return x && x[1] === np[1] && x[2] === np[2] ? Math.max(mm, Number(x[3])) : mm; }, m), 0);
+    rev = maxV + 1; newCode = `${np[1]}${np[2]}.${rev}`;
+  }
+  const code = np ? newCode : (main.dev.code || main.text);
   const prev = parseReport(reportOf(plan, stackId));
   const { v, vAt, doneAt, deployed, ...dev } = main.dev;
-  const reopened = { ...plan, items: plan.items.map((i) => (i.id === stackId ? { ...i, done: false, dev: { ...dev, rev, revisions: [...(main.dev.revisions || []), { n: rev, at: now.toISOString(), text: comment }] }, iris: { launch: true, state: 'pending' } } : i)) };
+  const reopened = { ...plan, items: plan.items.map((i) => (i.id === stackId ? { ...i, done: false, dev: { ...dev, ...(np ? { code: newCode, codeHistory: [...(main.dev.codeHistory || [main.dev.code]), newCode] } : {}), rev, revisions: [...(main.dev.revisions || []), { n: rev, at: now.toISOString(), text: comment }] }, iris: { launch: true, state: 'pending' } } : i)) };
   const brief = [
     `CORRECCIÓN v${rev} de ${code}: ${main.text}`,
     `Lo que Franco pide corregir:\n${comment}`,

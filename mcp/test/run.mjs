@@ -205,11 +205,14 @@ if (nowMin >= 5 && nowMin < 23 * 60) {
   ok(!t.startsWith('ERROR') && bi.iris.batch && bi.iris.batch === ci.iris.batch && ci.at === bi.at + bi.dur && bi.iris.launch && ci.iris.launch && db.plan.iris.notes.filter((n) => [bId, cId].includes(n.item) && n.kind === 'order').length === 2, 'batch_dev_stacks puts the features one after another with the same batch id and leaves one order per feature');
   // ticket codes (MediLyft has a code scheme)
   db.plan.areas.push({ id: 'medilyft', name: 'MediLyft', c: 4 });
-  t = await call('add_dev_stack', { name: 'Flujo del bot', area: 'MediLyft', module: 'cb', day: 'later' }); ok(!t.startsWith('ERROR') && /MCB001/.test(t), 'add_dev_stack with a module gives the ticket code');
-  t = await call('add_dev_modification', { parent: 'mcb001', name: 'Cambiar el saludo' }); ok(!t.startsWith('ERROR') && /MCB001\.1/.test(t), 'add_dev_modification numbers it under the feature');
-  t = await call('add_dev_piece', { stack_id: 'MCB001', role: 'plan' }); ok(!t.startsWith('ERROR') && db.plan.items.some((i) => i.dev && i.dev.r === 'plan' && i.text.includes('Flujo del bot')), 'tools accept the ticket code instead of the id');
-  t = await call('assign_dev_code', { stack: 'MCB001', module: 'A' }); ok(t.startsWith('ERROR') && /no cambian/.test(t), 'a code that exists cannot be reassigned');
-  t = await call('list_dev_stacks', { area: 'MediLyft' }); ok(/MCB001 · Flujo del bot/.test(t) && /MCB001\.1 · Cambiar el saludo/.test(t), 'list_dev_stacks shows the codes');
+  t = await call('add_dev_stack', { name: 'Flujo del bot', area: 'MediLyft', tag: 'cb', day: 'later' }); ok(!t.startsWith('ERROR') && /M0001\.1/.test(t) && /Chat B2B/.test(await call('list_dev_stacks', { area: 'MediLyft' })), 'add_dev_stack gives the order code M0001.1 and the product as a tag');
+  t = await call('add_dev_modification', { parent: 'm0001', name: 'Cambiar el saludo' }); ok(!t.startsWith('ERROR') && /M0001\.2/.test(t), 'add_dev_modification is the next version of the order');
+  t = await call('add_dev_piece', { stack_id: 'M0001.1', role: 'plan' }); ok(!t.startsWith('ERROR') && db.plan.items.some((i) => i.dev && i.dev.r === 'plan' && i.text.includes('Flujo del bot')), 'tools accept the ticket code instead of the id');
+  t = await call('assign_dev_code', { stack: 'M0001.1', tag: 'A' }); ok(t.startsWith('ERROR') && /no cambian/.test(t), 'a code that exists cannot be reassigned');
+  t = await call('set_dev_tag', { stack: 'M0001.1', tag: 'P' }); ok(/Etiqueta actualizada/.test(t) && /Psicología/.test(await call('list_dev_stacks', { area: 'MediLyft' })), 'set_dev_tag changes the product without touching the code');
+  t = await call('mark_dev_deployed', { stack: 'M0001.2' }); ok(/Marcado como subido a main/.test(t) && db.plan.items.find((i) => i.dev && i.dev.code === 'M0001.2').dev.deployed, 'mark_dev_deployed closes a ticket pushed by hand');
+  t = await call('mark_dev_deployed', { stack: 'M0001.2' }); ok(t.startsWith('ERROR') && /Ya está/.test(t), 'mark_dev_deployed: twice is refused');
+  t = await call('list_dev_stacks', { area: 'MediLyft' }); ok(/M0001\.1 · \[Psicología\] Flujo del bot/.test(t) && /M0001\.2 · \[Chat B2B\] Cambiar el saludo/.test(t), 'list_dev_stacks shows the code and the product tag');
   db.plan.areas = db.plan.areas.filter((a) => a.id !== 'medilyft'); db.plan.items = db.plan.items.filter((i) => i.area !== 'medilyft');
   t = await call('list_dev_stacks', { area: 'Life' }); ok(/Recordatorios/.test(t) && /Plan:/.test(t) && /Probar con paciente real/.test(t), 'list_dev_stacks shows features with their pieces and comments');
 } else { console.log('skip  IRIS+ launcher checks (too close to midnight to test with the real clock)'); }

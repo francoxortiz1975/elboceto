@@ -256,3 +256,6 @@
 .tk-modal.tk-glass { background: linear-gradient(155deg, rgba(48, 50, 60, 0.86), rgba(24, 26, 32, 0.86)); background-attachment: scroll; }
 .tk-panel.tk-glass > *, .tk-rail.tk-glass > * { position: relative; }
 @media (prefers-reduced-motion: reduce) { .tk-glass { background-attachment: scroll; } }
+
+.tk-tag { display: inline-block; font-size: .7rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: inherit; white-space: nowrap; }
+.tk-tag.none { opacity: .55; font-weight: 500; }
