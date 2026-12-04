@@ -1,0 +1,36 @@
+/* Computer layout. Everything is inside min-width queries: the phone is untouched. */
+.dk-nav { display: none; }
+
+@media (min-width: 900px) {
+  .dk-nav { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 216px; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; overflow-y: auto;
+    background: #070b14; border-right: 1px solid rgba(255,255,255,.08); font-family: 'Geist Variable', 'Geist', system-ui, sans-serif; }
+  .dk-brand { color: #eef2fa; text-decoration: none; font-weight: 600; letter-spacing: .14em; font-size: .95rem; padding: 4px 10px 8px; }
+  .dk-group { display: grid; gap: 2px; }
+  .dk-group + .dk-group { border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
+  .dk-label { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: #8391ad; padding: 0 10px 4px; }
+  .dk-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 11px; color: #b4bcc9; text-decoration: none; font-size: .88rem; }
+  .dk-item:hover { background: rgba(255,255,255,.05); color: #fff; }
+  .dk-item[aria-current="page"] { background: rgba(111,177,255,.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(111,177,255,.35); }
+  .dk-item:focus-visible { outline: 2px solid #6fb1ff; outline-offset: 2px; }
+
+  /* the dark pages make room for the bar */
+  body.has-desknav .nx-root:not(.embed) { left: 216px; }
+  body.has-desknav .dk-stage { position: fixed; inset: 0 0 0 216px; background: #04060b; }
+  /* the bar already goes back everywhere: the arrow in each page header is not needed */
+  body.has-desknav .nx-top > a.nx-iconbtn[href="/"] { visibility: hidden; }
+
+  /* two columns of widgets; headers, switches and buttons span both */
+  body.has-desknav .nx-page { max-width: 1060px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 22px 28px 60px; align-items: start; }
+  body.has-desknav .nx-page > * { grid-column: 1 / -1; }
+  body.has-desknav .nx-page > .nx-w { grid-column: auto; }
+  body.has-desknav .nx-page > .nx-w[data-wid="fin.hero"], body.has-desknav .nx-page > .nx-w[data-wid="sch.timeline"], body.has-desknav .nx-page > .nx-w[data-wid$=".hero"],
+  body.has-desknav .nx-page > .nx-w[data-wid$=".empty"] { grid-column: 1 / -1; }
+  body.has-desknav .nx-page > .nx-seg { max-width: 520px; width: 100%; justify-self: center; }
+  body.has-desknav .nx-page > .nx-btn.block { max-width: 520px; justify-self: center; }
+  body.has-desknav .av-pad { height: 8px; }
+  body.has-desknav .nx-page svg.nx-line { height: 190px; width: 100%; }
+}
+
+@media (min-width: 1400px) {
+  body.has-desknav .nx-page.av-page, body.has-desknav .nx-page.dh-page { max-width: 1320px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

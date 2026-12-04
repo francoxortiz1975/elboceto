@@ -72,7 +72,7 @@ export function SumayPage({ plan, onChange }) {
   const area = sumayArea(plan);
   const today = isoOf(new Date());
   const c = useMemo(() => contentOverview(plan, today, area && area.id), [plan, today, area]);
-  const openRedes = () => { try { localStorage.setItem('el_boceto_plan_tab_v1', 'social'); } catch { /* storage unavailable */ } window.location.href = '/'; };
+  const openRedes = () => { try { localStorage.setItem('el_boceto_plan_tab_v1', 'social'); } catch { /* storage unavailable */ } window.location.href = '/?view=planner&tab=social'; };
   if (!area) return <Shell title="Sumay" plan={plan} onChange={onChange}><Widget id="sm.empty" def="violeta" name="Sin área"><p className="nx-note">No hay un área llamada Sumay en tu plan. Crea una desde el tablero y aquí aparece su contenido.</p></Widget></Shell>;
   const rows = (list, empty) => (list.length === 0 ? <div className="ir-empty">{empty}</div> : list.map((p) => (
     <div className="ir-row" key={p.id}>

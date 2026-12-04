@@ -130,7 +130,7 @@ export function DesktopAppLayout({
     <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
       {/* Permanent Top-Left Brand Title */}
       <div className="brand-header-top-left">
-        <span className="brand-title" style={{ fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif", fontWeight: 600, letterSpacing: '.12em', fontStyle: 'normal' }}>FLDSMDFR</span>
+        <a className="brand-title" href="/inicio" title="Ir al Inicio de FLDSMDFR" style={{ fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif", fontWeight: 600, letterSpacing: '.12em', fontStyle: 'normal', textDecoration: 'none' }}>FLDSMDFR ↗</a>
       </div>
 
       {/* Permanent Top-Right Reactive Floating Dock */}

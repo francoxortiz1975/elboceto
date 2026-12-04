@@ -15,6 +15,10 @@ import { loadAreaPlan, saveAreaPlan, importSchedule, isoOf } from './lib/areaPla
 import { TicketsPage } from './components/TicketsPage';
 import { FinanzasPage } from './components/FinanzasPage';
 import { SchoolPage } from './components/SchoolPage';
+import { DeskShell } from './components/DeskShell';
+import { DeskHome } from './components/DeskHome';
+import { AreasView } from './components/AreasView';
+import { IrisView } from './components/IrisView';
 import { MedilyftPage, SumayPage } from './components/AreaPanels';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
@@ -116,7 +120,12 @@ const INITIAL_PLANNER_TASKS = [
 
 export default function App() {
   // On a phone the app opens on Hoy (the day); on a computer, on the canvas.
-  const [activeView, setActiveView] = useState(() => (typeof window !== 'undefined' && window.innerWidth <= 768 ? 'planner' : 'board'));
+  const [activeView, setActiveView] = useState(() => {
+    if (typeof window === 'undefined') return 'board';
+    const asked = new URLSearchParams(window.location.search).get('view'); // a link from the computer side bar
+    if (asked === 'planner' || asked === 'board' || asked === 'notes') return asked;
+    return window.innerWidth <= 768 ? 'planner' : 'board';
+  });
 
   // Notes state
   const [notes, setNotes] = useState(() => {
@@ -170,6 +179,8 @@ export default function App() {
   const [topExtra, setTopExtra] = useTopExtra();
   const [planTab, setPlanTab] = useState(() => {
     try {
+      const asked = new URLSearchParams(window.location.search).get('tab');
+      if (['day', 'board', 'week', 'month', 'social', 'motor'].includes(asked)) return asked;
       const saved = localStorage.getItem(STORAGE_KEY_PLAN_TAB);
       if (saved === 'day' || saved === 'board' || saved === 'week' || saved === 'month' || saved === 'social' || saved === 'motor') return saved;
     } catch { /* storage unavailable */ }
@@ -983,13 +994,19 @@ function parseTextToBlocks(rawText) {
   };
 
 
+  // The dark screens share the computer side bar (DeskShell); on a phone it is not shown.
+  const path = window.location.pathname;
+  const shell = (node) => <DeskShell path={path}>{node}</DeskShell>;
+  if (path === '/inicio') return shell(<DeskHome plan={areaPlan} onChange={setAreaPlan} />);
+  if (path === '/areas') return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={setAreaPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
+  if (path === '/iris') return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={setAreaPlan} /></div>);
   // /medilyft and /sumay: the two work areas at a glance (tickets; social media pieces)
-  if (window.location.pathname === '/medilyft') return <MedilyftPage plan={areaPlan} onChange={setAreaPlan} />;
-  if (window.location.pathname === '/sumay') return <SumayPage plan={areaPlan} onChange={setAreaPlan} />;
+  if (path === '/medilyft') return shell(<MedilyftPage plan={areaPlan} onChange={setAreaPlan} />);
+  if (path === '/sumay') return shell(<SumayPage plan={areaPlan} onChange={setAreaPlan} />);
   // /school: courses, grades and what each one still needs
-  if (window.location.pathname === '/school' || window.location.pathname.startsWith('/school/')) return <SchoolPage plan={areaPlan} onChange={setAreaPlan} />;
+  if (path === '/school' || path.startsWith('/school/')) return shell(<SchoolPage plan={areaPlan} onChange={setAreaPlan} />);
   // /finanzas: personal finances (same plan, same account)
-  if (window.location.pathname === '/finanzas' || window.location.pathname.startsWith('/finanzas/')) return <FinanzasPage plan={areaPlan} onChange={setAreaPlan} />;
+  if (path === '/finanzas' || path.startsWith('/finanzas/')) return shell(<FinanzasPage plan={areaPlan} onChange={setAreaPlan} />);
 
   // /tickets: the tickets console (same plan, same account)
   if (window.location.pathname === '/tickets' || window.location.pathname.startsWith('/tickets/')) return <TicketsPage plan={areaPlan} onChange={setAreaPlan} user={user} />;
