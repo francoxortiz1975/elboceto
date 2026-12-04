@@ -1,0 +1,16 @@
+import { shelfKind, shelfGroups, shelfTotals } from '../../src/lib/shelf.js';
+let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
+const T = '2026-12-04';
+const it = (id, area, day, at, extra = {}) => ({ id, area, day, at, text: id, done: false, ...extra });
+ok(shelfKind(it('a', 'l', 'later', 'any'), T) === 'later' && shelfKind(it('b', 'l', T, 'any'), T) === 'today' && shelfKind(it('c', 'l', T, 'pm'), T) === 'today', 'undated and today-without-hour go to the shelf');
+ok(shelfKind(it('d', 'l', '2026-12-01', 600), T) === 'late' && shelfKind(it('e', 'l', '2026-12-01', 'any'), T) === 'late', 'anything pending from past days is late');
+ok(shelfKind(it('f', 'l', T, 600), T) === null && shelfKind(it('g', 'l', '2026-12-06', 'any'), T) === null && shelfKind(it('h', 'l', '2026-12-06', 600), T) === null, 'scheduled today and anything on a coming day stays in the calendar');
+ok(shelfKind(it('i', 'l', 'later', 'any', { done: true }), T) === null && shelfKind(it('j', 'l', '2026-12-01', 540, { gen: 'fx:x' }), T) === null && shelfKind(it('k', 'l', T, 'any', { deploy: { stack: 'x' } }), T) === null, 'done, fixed events and deploy blocks never');
+const plan = { areas: [{ id: 'l', name: 'Life', c: 0 }, { id: 's', name: 'School', c: 1 }, { id: 'w', name: 'Work', c: 2 }], hidden: [], items: [it('1', 'l', 'later', 'any'), it('2', 'l', T, 'any'), it('3', 'l', '2026-12-01', 600), it('4', 's', 'later', 'any'), it('5', 'w', T, 600)] };
+const before = JSON.stringify(plan);
+let g = shelfGroups(plan, T);
+ok(g.map((x) => x.area.id).join() === 'l,s' && g[0].items.map((x) => x.item.id).join() === '3,2,1' && g[0].late === 1 && g[0].today === 1, 'grouped by area, areas with nothing left out; late first, then today, then undated');
+ok(JSON.stringify(shelfTotals(g)) === JSON.stringify({ later: 2, today: 1, late: 1 }), 'totals');
+ok(shelfGroups({ ...plan, hidden: ['l'] }, T).map((x) => x.area.id).join() === 's', 'the area filter applies');
+ok(JSON.stringify(plan) === before, 'the shelf only reads');
+process.exit(bad ? 1 : 0);

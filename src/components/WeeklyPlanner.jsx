@@ -1,4 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { PendingShelf } from './PendingShelf';
+import { shelfKind } from '../lib/shelf';
 import {
   ChevronLeft,
   ChevronRight,
@@ -174,7 +176,10 @@ export function WeeklyPlanner({
       dayIso: dayObj.isoDate,
       dayKey: dayObj.key
     }));
-  const untimedAreaItems = (dayObj) => areaItemsOn(dayObj.isoDate).filter(it => typeof it.at !== 'number');
+  // today's and past pending blocks without an hour are in the shelf above; the thin row keeps the ones of coming days (and what was done)
+  const todayIso = isoOf(new Date());
+  const untimedAreaItems = (dayObj) => areaItemsOn(dayObj.isoDate).filter(it => typeof it.at !== 'number' && !shelfKind(it, todayIso));
+  const [fullDays, setFullDays] = useState(() => new Set()); // days whose untimed list is shown whole
   const changeArea = (fn) => { if (onChangeAreaPlan) onChangeAreaPlan(fn); };
 
   // Tasks for a day (planner tasks + board notes with eventDate + area plan blocks)
@@ -538,6 +543,8 @@ export function WeeklyPlanner({
         )}
       </div>
 
+      {onChangeAreaPlan && <div className="wk-shelf"><PendingShelf plan={plan} onChange={changeArea} /></div>}
+
       {/* Mobile 2-Day View Pair Selector Header */}
       {isMobile && mode === 'week' && (
         <div className="mobile-2day-header">
@@ -615,7 +622,7 @@ export function WeeklyPlanner({
             const bandLabel = (at) => (BANDS.find(b => b.id === at) || {}).label;
             return (
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? `48px repeat(${visibleDays.length}, 1fr)` : '48px repeat(7, 1fr)', borderBottom: 'var(--border-hairline)', flexShrink: 0, maxHeight: '150px', overflowY: 'auto' }}>
-                <div className="font-mono" style={{ fontSize: '0.55rem', color: 'var(--text-subtle)', padding: '5px 6px 0 0', textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.06em' }}>sin hora</div>
+                <div className="font-mono" style={{ fontSize: '0.55rem', lineHeight: 1.25, color: 'var(--text-subtle)', padding: '6px 4px 0 2px', textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'normal' }}>sin<br />hora</div>
                 {visibleDays.map(day => (
                   <div
                     key={day.key}
@@ -630,7 +637,7 @@ export function WeeklyPlanner({
                       changeArea(p => placeAreaItem(p, id, { day: day.isoDate, at: 'any' }));
                     }}
                   >
-                    {untimedAreaItems(day).map(it => {
+                    {untimedAreaItems(day).slice(0, fullDays.has(day.key) ? 99 : 2).map(it => {
                       const a = areaById[it.area];
                       return (
                         <div
@@ -654,6 +661,11 @@ export function WeeklyPlanner({
                         </div>
                       );
                     })}
+                    {untimedAreaItems(day).length > 2 && (
+                      <button type="button" className="wk-moreun" onClick={() => setFullDays(v => { const n = new Set(v); if (n.has(day.key)) n.delete(day.key); else n.add(day.key); return n; })}>
+                        {fullDays.has(day.key) ? 'ver menos' : `+${untimedAreaItems(day).length - 2} más`}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

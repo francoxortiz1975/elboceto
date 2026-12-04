@@ -1,0 +1,26 @@
+/* Pending shelf: theme tokens only, so it follows light and dark. */
+.sh { flex: none; display: grid; gap: 8px; min-width: 0; }
+.sh-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .84rem; }
+.sh-head b { font-weight: 600; }
+.sh-head small { color: var(--text-muted); font-size: .76rem; margin-left: 6px; }
+.sh-link { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: var(--text-muted); font: 500 .76rem var(--font-body); cursor: pointer; padding: 4px 2px; }
+.sh-row-of-stacks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 8px; overscroll-behavior-x: contain; }
+.sh-stack { min-width: 0; display: grid; align-content: start; gap: 2px; padding: 9px 10px; border: var(--border-hairline); border-radius: 12px; background: var(--bg-note); box-shadow: 0 4px 0 -1px var(--bg-book), 0 5px 0 -1px rgba(var(--ink-rgb), .14); }
+.sh-stack.open { border-color: var(--c); }
+.sh-name { display: flex; align-items: center; gap: 7px; background: none; border: 0; padding: 0 0 4px; font: 600 .82rem var(--font-body); color: var(--text-ink); cursor: pointer; text-align: left; }
+.sh-name i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.sh-name span { margin-left: auto; color: var(--text-muted); font-weight: 500; }
+.sh ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.sh-row { display: flex; align-items: center; gap: 7px; min-height: 26px; min-width: 0; cursor: grab; }
+.sh-chk { flex: none; width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--c); border-radius: 4px; background: transparent; cursor: pointer; }
+.sh-chk:hover { background: color-mix(in srgb, var(--c) 35%, transparent); }
+.sh-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.sh-tag { flex: none; font-size: .64rem; padding: 1px 6px; border-radius: 999px; border: var(--border-hairline); color: var(--text-muted); white-space: nowrap; }
+.sh-tag.late { color: var(--danger); border-color: var(--danger); }
+.sh-more { justify-self: start; background: none; border: 0; padding: 2px 0 0; color: var(--text-muted); font: 500 .74rem var(--font-body); cursor: pointer; }
+.sh-panel { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--c); border-radius: 12px; background: var(--bg-note); max-height: 260px; overflow: auto; }
+.sh-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sh-add input { flex: 1; min-width: 180px; min-height: 36px; padding: 0 12px; border: var(--border-strong); border-radius: 9px; background: var(--bg-book); color: var(--text-ink); font: 400 .86rem var(--font-body); }
+.sh-add button:not(.sh-link) { min-height: 36px; padding: 0 12px; border: var(--border-strong); border-radius: 9px; background: var(--bg-book); color: var(--text-ink); font: 500 .8rem var(--font-body); cursor: pointer; }
+.sh-all { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 18px; }
+@media (max-width: 768px) { .sh-row-of-stacks { grid-auto-columns: minmax(160px, 70%); } .sh-all { grid-template-columns: 1fr; } .sh-add input { font-size: 16px; } }

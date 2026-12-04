@@ -58,3 +58,7 @@
 
 /* One-line block titles end in an ellipsis instead of being cut mid-letter. */
 .planner-task-card input.block-text-input { text-overflow: ellipsis; }
+
+.wk-shelf { flex: none; padding: 4px 24px 6px; min-width: 0; }
+.wk-moreun { justify-self: start; background: none; border: 0; padding: 0 2px; color: var(--text-muted); font: 500 .7rem var(--font-body); cursor: pointer; }
+@media (max-width: 768px) { .wk-shelf { padding: 4px 10px 6px; } }

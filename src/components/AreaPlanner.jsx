@@ -5,6 +5,7 @@ import {
   hasAreaDrag, placeAreaItem, pickArea, uid, isoOf, addDays, dayLabel, fmtMin, durLabel, durOf, rowStart, effectiveSlot, computeLanes, completePastClasses
 } from '../lib/areaPlan';
 import { openReel } from '../lib/contentPlan';
+import { PendingShelf } from './PendingShelf';
 import { getScheduler, kindDur } from '../lib/scheduler/config';
 import { PlanTabs } from './PlanTabs';
 import './AreaPlanner.css';
@@ -93,14 +94,14 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
     return { col, list, lanes: computeLanes(list) };
   });
 
+  // What has no hour yet lives in the pending shelf above: today starts clean at the first hour.
   const detailedRows = (day) => [
-    { day, at: 'any', label: 'Cuando sea', tall: true },
+    ...(day === today ? [] : [{ day, at: 'any', label: 'Cuando sea', tall: true }]),
     ...SLOTS.map((m) => ({ day, at: m, label: fmtMin(m), slot: true, half: m % 60 === 30 }))
   ];
   const dayAfter = addDays(today, 2);
   const tomorrowOpen = !plan.tomorrowCollapsed;
   const sections = [
-    { id: 'later', title: 'Más adelante', sub: 'sin fecha', rows: [{ day: 'later', at: 'any', label: 'Backlog', tall: true }] },
     {
       id: 'hoy', title: 'Hoy', sub: `${dayLabel(today)} · bloques de 15 min`,
       rows: detailedRows(today)
@@ -205,6 +206,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
         document.body.classList.add('ap-moving');
       }
       const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (hit && hit.closest('.sh')) { if (last !== 'shelf') { last = 'shelf'; setOverKey(null); patchItem(it.id, { day: 'later', at: 'any' }); } return; }
       const cell = hit && hit.closest('.ap-cell');
       if (!cell || !cell.dataset.kind || cell.dataset.kind === 'rest') return;
       let at;
@@ -438,6 +440,8 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
           </label>
         )}
       </div>
+
+      <PendingShelf plan={plan} onChange={mutate} />
 
       <div className="ap-wrap" ref={wrapRef} onPointerDownCapture={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}>
         <div className="ap-board" style={{ gridTemplateColumns: gridTemplate, minWidth: boardMinWidth }}>

@@ -209,41 +209,7 @@ export function DesktopAppLayout({
           </>
         )}
 
-        {/* Week Switcher Controls in Planner View (only while looking at the week) */}
-        {activeView === 'planner' && planTab === 'week' && (
-          <>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-              <button
-                className="dock-icon-btn"
-                onClick={() => setWeekOffset(p => p - 1)}
-                title="Semana Anterior"
-              >
-                <ChevronLeft size={13} />
-              </button>
-              <span className="font-mono" style={{ fontSize: '0.75rem', padding: '0 4px', whiteSpace: 'nowrap' }}>
-                {currentWeekLabel}
-              </span>
-              <button
-                className="dock-icon-btn"
-                onClick={() => setWeekOffset(p => p + 1)}
-                title="Semana Siguiente"
-              >
-                <ChevronRight size={13} />
-              </button>
-              {weekOffset !== 0 && (
-                <button
-                  className="dock-icon-btn active font-mono"
-                  style={{ fontSize: '0.7rem', padding: '2px 6px' }}
-                  onClick={() => setWeekOffset(0)}
-                  title="Ir a Semana Actual"
-                >
-                  Hoy
-                </button>
-              )}
-            </div>
-            <div className="dock-divider" />
-          </>
-        )}
+        {/* The week switcher lives only in the week view's own header (it used to be here too, on top of it) */}
 
         {/* 1. Pin / Inicio Button with ▼ toggle popover */}
         <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
