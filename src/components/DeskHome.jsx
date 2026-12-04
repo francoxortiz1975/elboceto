@@ -91,14 +91,16 @@ export function DeskHome({ plan, onChange }) {
             <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} />
           </section>
         )}
-        {sel && (
-          <section className="mo-w" aria-live="polite">
-            <h2 className="mo-h">{sel.name} · lo que viene</h2>
-            {sel.upcoming.length === 0 && <div className="mo-mu">Nada con fecha por delante.</div>}
-            <ul className="mo-list" style={{ '--k': '104px' }}>{sel.upcoming.map((i) => <li key={i.id}><span className="mo-mu mo-mono">{when(i, today)}</span><span>{i.text}</span></li>)}</ul>
-            <a className="mo-a" href={sel.href}>Abrir {sel.name} →</a>
-          </section>
-        )}
+        <div className="mo-coming">
+          {nodes.map((n) => (
+            <section key={n.id} className={`mo-w${sel && n.id === sel.id ? ' on' : ''}`} style={{ '--c': color(n.area) }}>
+              <h2 className="mo-h">{n.name} · lo que viene</h2>
+              {n.upcoming.length === 0 && <div className="mo-mu">Nada con fecha por delante.</div>}
+              <ul className="mo-list">{n.upcoming.slice(0, 4).map((i) => <li key={i.id}><span className="mo-mu mo-mono">{when(i, today)}</span><span>{i.text}</span></li>)}</ul>
+              <a className="mo-a" href={n.href}>Abrir {n.name} →</a>
+            </section>
+          ))}
+        </div>
       </div>
 
       <div className="mo-col mo-r">

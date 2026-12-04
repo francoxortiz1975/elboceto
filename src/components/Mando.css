@@ -68,6 +68,14 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-big { font: 500 1.65rem var(--mo-m); }
 .mo-capture { display: flex; gap: 8px; margin-bottom: 4px; } .mo-capture input { flex: 1; }
 
+/* what is coming, one card per area */
+.mo-coming { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.mo-coming .mo-w { display: flex; flex-direction: column; }
+.mo-coming .mo-a { margin-top: auto; padding-top: 8px; }
+.mo-hud .mo-coming .mo-h { color: var(--c); }
+.mo-coming .mo-w.on { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.mo-coming .mo-list li { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+
 /* objectives */
 .mo-node small.mo-goal { color: var(--c); margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--c) 25%, transparent); }
 .mo-node small.mo-goal.none { color: var(--mo-mu); opacity: .6; }
