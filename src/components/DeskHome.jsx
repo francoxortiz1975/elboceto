@@ -1,120 +1,137 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Palette, ChevronRight, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
-import './DeskHome.css';
-import { Widget, WidgetProvider } from '../ui/Widget';
-import { AREA_COLORS, isoOf, durOf, fmtMin, dayLabel, hidesDone, toggleHideDone, completePastClasses } from '../lib/areaPlan';
+import './Mando.css';
+import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone } from '../lib/areaPlan';
 import { addInbox, inboxSorted } from '../lib/inbox';
-import { upcoming, daysText, hasSchool } from '../lib/school';
+import { upcoming, hasSchool } from '../lib/school';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
-import { medilyftArea, sumayArea, ticketsOverview, contentOverview } from '../lib/panels';
+import { medilyftArea, ticketsOverview } from '../lib/panels';
+import { mapNodes, todayBlocks, ringPositions } from '../lib/mando';
+import { runs, nextRun } from '../lib/irisControl';
 
 const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const when = (i, today) => `${i.day === today ? 'hoy' : dayLabel(i.day)}${typeof i.at === 'number' ? ` ${fmtMin(i.at)}` : ''}`;
 
-const Go = ({ href, children }) => <a className="dh-go" href={href}>{children} <ChevronRight size={14} /></a>;
-
-// Home on the computer: today, the inbox, the next dates and one line of each area, each linking to its screen.
-export function DeskHome({ plan: raw, onChange }) {
-  const [edit, setEdit] = useState(false);
-  const [note, setNote] = useState('');
-  const now = new Date();
+// Home: the areas as a map around today, with the systems on one side and the day on the other.
+export function DeskHome({ plan, onChange }) {
+  const now = useNow(30000);
   const today = isoOf(now);
-  const plan = useMemo(() => completePastClasses(raw, new Date()), [raw]); // shown only; nothing is saved from here
-  const areas = Object.fromEntries(plan.areas.map((a) => [a.id, a]));
-  const colorOf = (id) => AREA_COLORS[(areas[id] ? areas[id].c : 6) % AREA_COLORS.length];
+  const [picked, setPicked] = useState(null);
+  const [note, setNote] = useState('');
+  const nodes = useMemo(() => mapNodes(plan, now), [plan, now]);
+  const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
+  const sel = nodes.find((n) => n.id === picked) || nodes.find((n) => n.upcoming.length) || nodes[0];
+  const pos = ringPositions(nodes.length);
+  const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const hide = hidesDone(plan);
-  const all = plan.items.filter((i) => i.day === today).sort((a, b) => (typeof a.at === 'number' ? a.at : 1e4) - (typeof b.at === 'number' ? b.at : 1e4));
-  const shown = all.filter((i) => !(hide && i.done));
-  const done = all.filter((i) => i.done).length;
+  const shown = day.list.filter((i) => !(hide && i.done));
   const inbox = inboxSorted(plan);
   const dates = hasSchool(plan) ? upcoming(plan, today).slice(0, 5) : [];
   const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
-  const ml = medilyftArea(plan); const sm = sumayArea(plan);
+  const ml = medilyftArea(plan);
   const tk = ml ? ticketsOverview(plan, ml.id) : null;
-  const ct = sm ? contentOverview(plan, today, sm.id) : null;
-  const toggle = (it) => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, done: !i.done } : i)) }));
+  const next = nextRun(plan);
+  const unclosed = runs(plan).filter((r) => r.kind === 'open').length;
+  const toggle = (it) => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, done: !it.done } : i)) }));
   const capture = (e) => { e.preventDefault(); if (!note.trim()) return; onChange((p) => addInbox(p, note)); setNote(''); };
 
   return (
-    <WidgetProvider plan={plan} onChange={onChange} edit={edit}>
-      <div className={`nx-root${edit ? ' nx-edit' : ''}`}><div className="nx-page dh-page">
-        <div className="nx-top">
-          <div>
-            <div className="nx-eyebrow">{DOW[now.getDay()]} {now.getDate()} de {MON[now.getMonth()]}</div>
-            <h1 className="nx-h1">Inicio</h1>
-          </div>
-          <button type="button" className="nx-iconbtn" aria-pressed={edit} aria-label="Cambiar colores" title="Cambiar colores" onClick={() => setEdit((v) => !v)}><Palette /></button>
-        </div>
+    <div className="nx-root mo-root"><div className="mo-hud">
+      <header className="mo-top">
+        <a className="mo-back" href="/">← Volver</a>
+        <h1>FLDSMDFR</h1>
+        <span className="mo-mu mo-mono">{DOW[now.getDay()]} {now.getDate()} de {MON[now.getMonth()]}</span>
+        <span className="mo-clock">{hhmm(now)}</span>
+      </header>
 
-        <Widget id="home.today" def="azul" tint name="Hoy">
-          <div className="nx-head"><div className="nx-title">Hoy</div><span className="nx-sub">{all.length ? `${done} de ${all.length} hechas` : 'sin tareas'}</span></div>
-          {shown.length === 0 && <p className="dh-empty">{all.length ? 'Todo hecho ✓' : 'Nada para hoy.'}</p>}
-          <ul className="dh-list">
+      <div className="mo-col mo-l">
+        <ClaudeUsage plan={plan} now={now} />
+        <Tempo now={now} />
+        <section className="mo-w">
+          <h2 className="mo-h">IRIS</h2>
+          {next ? <><div>{(next.item.dev && next.item.dev.code) || 'Siguiente'} · {next.item.text}</div><div className="mo-mu mo-mono">{when(next.item, today)}</div></> : <div className="mo-mu">Nada en cola.</div>}
+          {unclosed > 0 && <div style={{ color: 'var(--mo-or)', marginTop: 6 }}>{unclosed} {unclosed === 1 ? 'conversación sin cerrar' : 'conversaciones sin cerrar'}</div>}
+          <a className="mo-a" href="/iris">Abrir el control →</a>
+        </section>
+        {tk && (
+          <section className="mo-w">
+            <h2 className="mo-h">Tickets</h2>
+            <div>{tk.counts.attention ? `${tk.counts.attention} ${tk.counts.attention === 1 ? 'espera' : 'esperan'} por ti` : 'Nada espera por ti'}</div>
+            <div className="mo-mu">{tk.counts.active} en curso · {tk.counts.pending} pendientes</div>
+            <a className="mo-a" href="/tickets">Abrir la consola →</a>
+          </section>
+        )}
+      </div>
+
+      <div className="mo-col mo-mid">
+        <div className="mo-map">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <ellipse className="mo-ring" cx="50" cy="50" rx="37" ry="40" />
+            {nodes.map((n, i) => <line key={n.id} className={sel && n.id === sel.id ? 'on' : ''} stroke={color(n.area)} vectorEffect="non-scaling-stroke" x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} />)}
+          </svg>
+          <a className="mo-core" href="/?view=planner&tab=day"><span className="mo-mu mo-mono">HOY</span><strong>{day.done}/{day.list.length}</strong><span className="mo-mu">bloques hechos</span></a>
+          {nodes.map((n, i) => (
+            <button type="button" key={n.id} className="mo-node" aria-pressed={!!sel && n.id === sel.id} style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(n.id)}>
+              <b><span>{n.name}</span><em>{n.open}</em></b>
+              <small>{n.next ? `${when(n.next, today)} · ${n.next.text}` : 'sin nada con fecha'}</small>
+              <small>abiertas · hoy {n.today}</small>
+            </button>
+          ))}
+        </div>
+        {sel && (
+          <section className="mo-w" aria-live="polite">
+            <h2 className="mo-h">{sel.name} · lo que viene</h2>
+            {sel.upcoming.length === 0 && <div className="mo-mu">Nada con fecha por delante.</div>}
+            <ul className="mo-list" style={{ '--k': '104px' }}>{sel.upcoming.map((i) => <li key={i.id}><span className="mo-mu mo-mono">{when(i, today)}</span><span>{i.text}</span></li>)}</ul>
+            <a className="mo-a" href={sel.href}>Abrir {sel.name} →</a>
+          </section>
+        )}
+      </div>
+
+      <div className="mo-col mo-r">
+        <section className="mo-w">
+          <h2 className="mo-h">Hoy</h2>
+          {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy.'}</div>}
+          <ul className="mo-list mo-today">
             {shown.map((i) => (
-              <li key={i.id} className={i.done ? 'done' : ''}>
-                <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="dh-check" onClick={() => toggle(i)}><Check size={14} /></button>
-                <i className="dh-dot" style={{ background: colorOf(i.area) }} />
-                <span className="dh-text">{i.text}<small>{typeof i.at === 'number' ? `${fmtMin(i.at)}–${fmtMin(i.at + durOf(i))}` : 'sin hora'} · {areas[i.area] ? areas[i.area].name : ''}</small></span>
+              <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
+                <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="mo-check" onClick={() => toggle(i)}><Check size={12} /></button>
+                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}</span>
               </li>
             ))}
           </ul>
-          <div className="dh-foot">
-            <button type="button" className="dh-link" onClick={() => onChange(toggleHideDone)}>{hide ? 'Mostrar hechas' : 'Ocultar hechas'}</button>
-            <Go href="/?view=planner&tab=day">Abrir el día</Go>
-          </div>
-        </Widget>
-
-        <Widget id="home.inbox" def="plata" name="Inbox">
-          <div className="nx-head"><div className="nx-title">Inbox</div><span className="nx-sub">{inbox.length}</span></div>
-          <form className="dh-capture" onSubmit={capture}>
-            <input className="nx-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anota lo que sea…" aria-label="Anotar en el Inbox" maxLength={300} />
-            <button type="submit" className="nx-iconbtn" aria-label="Guardar en el Inbox"><Plus /></button>
+          <button type="button" className="mo-btn" style={{ marginTop: 8 }} onClick={() => onChange(toggleHideDone)}>{hide ? 'Mostrar hechas' : 'Ocultar hechas'}</button>
+        </section>
+        {dates.length > 0 && (
+          <section className="mo-w">
+            <h2 className="mo-h">Próximas evaluaciones</h2>
+            <ul className="mo-list">{dates.map(({ course, deadline, days }) => <li key={deadline.id}><span className="mo-mono" style={days <= 7 ? { color: 'var(--mo-or)' } : undefined}>{days === 0 ? 'hoy' : `${days} d`}</span><span>{course.name} · {deadline.label}</span></li>)}</ul>
+            <a className="mo-a" href="/school">Abrir School →</a>
+          </section>
+        )}
+        {fin && (
+          <section className="mo-w">
+            <h2 className="mo-h">{monthLabel(monthKey())}</h2>
+            <div className="mo-big" style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</div>
+            <div className="mo-mu">quedan de {eur(fin.income)} · gastos {eur(fin.spend)}</div>
+            <span className="mo-meter" style={{ '--c': 'var(--mo-or)', marginTop: 8 }}><b style={{ width: `${fin.income > 0 ? Math.min(100, (fin.spend / fin.income) * 100) : 0}%` }} /></span>
+            <a className="mo-a" href="/finanzas">Abrir Finanzas →</a>
+          </section>
+        )}
+        <section className="mo-w">
+          <h2 className="mo-h">Inbox · {inbox.length}</h2>
+          <form className="mo-capture" onSubmit={capture}>
+            <input className="mo-in" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anota lo que sea…" aria-label="Anotar en el Inbox" maxLength={300} />
+            <button type="submit" className="mo-btn" aria-label="Guardar en el Inbox"><Plus size={15} /></button>
           </form>
-          <ul className="dh-list">
-            {inbox.slice(0, 6).map((n) => <li key={n.id}><span className="dh-text full">{n.text}</span></li>)}
-          </ul>
-          {inbox.length === 0 && <p className="dh-empty">Nada sin clasificar.</p>}
-          <p className="nx-note" style={{ padding: 0 }}>Se clasifican en el celular, o pidiéndoselo a IRIS.</p>
-        </Widget>
-
-        <Widget id="home.dates" def="rojo" name="Próximas fechas">
-          <div className="nx-head"><div className="nx-title">Próximas fechas</div></div>
-          {dates.length === 0 && <p className="dh-empty">Sin fechas por delante.</p>}
-          <ul className="dh-list">
-            {dates.map(({ course, deadline, days }) => (
-              <li key={deadline.id}><span className={`dh-days${days <= 7 ? ' soon' : ''}`}>{days === 0 ? 'hoy' : `${days}d`}</span><span className="dh-text">{deadline.label}<small>{course.name} · {dayLabel(deadline.date)} · {daysText(days)}</small></span></li>
-            ))}
-          </ul>
-          <div className="dh-foot"><span /><Go href="/school">Abrir School</Go></div>
-        </Widget>
-
-        <Widget id="home.fin" def="verde" tint name="Finanzas">
-          <div className="nx-eyebrow">{monthLabel(monthKey())}</div>
-          <div className="dh-big">{fin ? <>Te queda <span className={fin.left >= 0 ? 'nx-pos' : 'nx-neg'}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</span></> : 'Sin presupuesto'}</div>
-          {fin && <div className="nx-sub">Ingresos {eur(fin.income)} · gastos {eur(fin.spend)}</div>}
-          <div className="dh-foot"><span /><Go href="/finanzas">Abrir Finanzas</Go></div>
-        </Widget>
-
-        {tk && (
-          <Widget id="home.ml" def="naranja" tint name="MediLyft">
-            <div className="nx-eyebrow">MediLyft</div>
-            <div className="dh-big">{tk.counts.attention ? `${tk.counts.attention} ${tk.counts.attention === 1 ? 'espera' : 'esperan'} por ti` : 'Nada espera por ti'}</div>
-            <div className="nx-sub">{tk.counts.active} en curso · {tk.counts.pending} pendientes · {tk.counts.closed} cerrados</div>
-            <div className="dh-foot"><a className="dh-link" href="/tickets">Consola de tickets</a><Go href="/medilyft">Abrir panel</Go></div>
-          </Widget>
-        )}
-        {ct && (
-          <Widget id="home.sm" def="violeta" tint name="Sumay">
-            <div className="nx-eyebrow">Sumay</div>
-            <div className="dh-big">{ct.weekTotal ? `${ct.weekPosted} de ${ct.weekTotal} esta semana` : 'Nada esta semana'}</div>
-            <div className="nx-sub">{ct.overdue.length} retrasadas · {ct.pending} por publicar</div>
-            <div className="dh-foot"><span /><Go href="/sumay">Abrir panel</Go></div>
-          </Widget>
-        )}
-      </div></div>
-    </WidgetProvider>
+          <ul className="mo-list" style={{ '--k': '0px' }}>{inbox.slice(0, 5).map((n) => <li key={n.id} style={{ display: 'block' }}>{n.text}</li>)}</ul>
+        </section>
+      </div>
+    </div></div>
   );
 }

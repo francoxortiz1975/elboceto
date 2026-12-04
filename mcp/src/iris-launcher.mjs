@@ -23,6 +23,7 @@ import { addWin, loadWins, saveWins, windowsToClose, closeWindow, screenHash } f
 import { sessionFile } from './irisResume.mjs';
 import { addNotes, notesOf, markRead } from '../../src/lib/iris';
 import { promptFor } from '../../src/lib/irisPrompt';
+import { parseUsage, withUsage } from '../../src/lib/macStatus';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString('es-ES')}]`, ...a);
@@ -77,6 +78,19 @@ async function openFor(c, file, conf) {
   }
   await exec('open', [deepLink(c.dir, c.prompt)]);
   return 'app';
+}
+
+// Claude plan usage, asked to the CLI itself (`/usage` makes no model request). safe-mode: no hooks or MCP; nothing is saved as a session.
+export function readUsage(bin) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|ANTHROPIC_)/.test(k)));
+  env.PATH = `${path.dirname(bin)}:${env.PATH || '/usr/bin:/bin'}`;
+  return new Promise((resolve, reject) => {
+    const child = execFile(bin, ['-p', '/usage', '--output-format', 'json', '--safe-mode', '--no-session-persistence'], { env, cwd: os.homedir(), timeout: 40000 }, (e, out) => {
+      if (e) return reject(e);
+      try { resolve(parseUsage(JSON.parse(out).result)); } catch (err) { reject(err); }
+    });
+    child.stdin.end();
+  });
 }
 
 // One pass. Returns what it did (for logs and tests).
@@ -169,6 +183,13 @@ export async function tick({ now = new Date(), dry = false } = {}) {
         log(`archivos .md guardados para ${Object.keys(found).length} ticket(s)`);
       }
     } catch (e) { log(`archivos md: ${e.message}`); }
+  }
+  // Every 5 minutes: the Claude plan usage goes into the plan for the home screen (IRIS_AREAS = a test run: never calls the real CLI)
+  if (!dry && now.getMinutes() % 5 === 0 && conf.claudeBin && !process.env.IRIS_AREAS) {
+    try {
+      const usage = await readUsage(conf.claudeBin);
+      if (usage && withUsage(plan, usage, now.toISOString()) !== plan) await mutatePlan(cfg, (p) => ({ plan: withUsage(p, usage, now.toISOString()), result: null }));
+    } catch (e) { log(`uso de Claude: ${String(e.message).split('\n')[0].slice(0, 160)}`); }
   }
   // Every 10 minutes: the project's own rules (CLAUDE.md, the El Boceto part) go into the plan, so the page shows what else the agent receives
   if (!dry && now.getMinutes() % 10 === 0) {

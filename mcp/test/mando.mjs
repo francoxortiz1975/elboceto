@@ -1,0 +1,61 @@
+import { parseUsage, parseReset, resetDate, withUsage } from '../../src/lib/macStatus.js';
+import { possibleColors, readTempo, fetchTempo } from '../../src/lib/tempo.js';
+import { runs, runNow, pause, resume, reschedule, undoMove, replanNow, lastNight, nextMidnight, timeline } from '../../src/lib/irisControl.js';
+import { mapNodes, todayBlocks, ringPositions } from '../../src/lib/mando.js';
+import { rollover } from '../../src/lib/scheduler/rollover.js';
+import { mergePlans } from '../../src/lib/areaPlanMerge.js';
+let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
+
+const text = 'You are currently using your subscription\n\nCurrent session: 72% used · resets Dec 4 at 5:09am (Europe/Paris)\nCurrent week (all models): 17% used · resets Dec 10 at 2am (Europe/Paris)\n';
+const u = parseUsage(text);
+ok(u.session.pct === 72 && u.week.pct === 17, 'usage percentages');
+ok(u.session.reset.min === 309 && u.week.reset.d === 10 && u.week.reset.min === 120, 'usage reset times');
+ok(parseUsage('nothing here') === null, 'no usage, no data');
+ok(parseReset('Dec 4 at 12:30pm').min === 750 && parseReset('Jan 1 at 12am').min === 0, 'noon and midnight');
+ok(resetDate(parseReset('Jan 2 at 3am'), new Date(2026, 11, 31)).getFullYear() === 2027, 'reset across the new year');
+const withU = withUsage({ items: [] }, u, '2026-12-04T10:00:00.000Z');
+ok(withUsage(withU, u, '2026-12-04T10:05:00.000Z') === withU, 'unchanged usage is not rewritten');
+ok(withUsage(withU, u, '2026-12-04T10:20:00.000Z') !== withU, 'but the heartbeat is refreshed');
+const base = { items: [], areas: [] };
+ok(mergePlans(base, base, { ...base, mac: withU.mac }).mac.usage.week.pct === 17, 'the app takes the Mac status from the cloud');
+const newer = { ...base, mac: { ...withU.mac, t: 'z' } };
+ok(mergePlans({ ...base, mac: withU.mac }, { ...base, mac: withU.mac }, newer).mac.t === 'z', 'a stale device does not overwrite a newer reading');
+
+ok(possibleColors(new Date(2026, 11, 5)).join() === 'azul,blanco', 'Saturday is never red');
+ok(possibleColors(new Date(2026, 11, 6)).join() === 'azul', 'Sunday is always blue');
+ok(possibleColors(new Date(2026, 11, 7)).includes('rojo') && !possibleColors(new Date(2026, 5, 8)).includes('rojo'), 'red only in winter');
+const t = readTempo({ codeJour: 2 }, { codeJour: 0 }, { joursRougesRestants: 20, joursBlancsRestants: 33, joursBleusRestants: 217, joursBleusConsommes: 83 });
+ok(t.today === 'blanco' && t.tomorrow === null && t.left.azulTotal === 300, 'tempo answer');
+ok((await fetchTempo(() => Promise.reject(new Error('down')))) === null, 'tempo down gives no data');
+
+const NOW = new Date(2026, 11, 4, 10, 0);
+const plan = {
+  areas: [{ id: 's', name: 'School', c: 0 }, { id: 'l', name: 'Life', c: 1 }],
+  items: [
+    { id: 'q', area: 's', text: 'Queued', done: false, day: '2026-12-09', at: 1380, dur: 30, iris: { launch: true, state: 'pending' } },
+    { id: 'o', area: 's', text: 'Open run', done: false, day: '2026-12-01', at: 600, dur: 30, lock: true, iris: { launch: true, state: 'launched', at: '2026-12-01T09:00:00.000Z', ended: '2026-12-01T09:13:00.000Z' } },
+    { id: 'm', area: 'l', text: 'Old task', done: false, day: '2026-12-03', at: 600, dur: 30 }
+  ]
+};
+ok(runs(plan).map((r) => `${r.item.id}:${r.kind}`).join() === 'q:queued,o:open', 'runs and their states');
+const p1 = pause(plan, 'q', NOW);
+ok(runs(p1).find((r) => r.item.id === 'q').kind === 'paused', 'pause');
+ok(runs(resume(p1, 'q', NOW))[0].kind === 'queued', 'resume');
+const p2 = runNow(plan, 'o', NOW).items.find((i) => i.id === 'o');
+ok(p2.day === '2026-12-04' && p2.at === 600 && p2.iris.state === 'pending' && !p2.iris.at, 'run now queues it for this minute');
+const p3 = reschedule(plan, 'q', '2026-12-05', 540, NOW);
+ok(p3.items[0].day === '2026-12-05' && p3.items[0].at === 540 && timeline(p3, p3.items[0]).length === 1, 'reschedule leaves a line');
+ok(timeline(plan, plan.items[1]).length === 2, 'timeline has opening and end');
+const rolled = rollover(plan, '2026-12-04', { nowMin: 5, now: '2026-12-04T00:05:00.000Z' }).plan;
+ok(lastNight(rolled).moves.some((m) => m.id === 'm'), 'the old task moved overnight');
+const again = replanNow(rolled, NOW).plan;
+ok(lastNight(again).moves.some((m) => m.id === 'm'), 'replanning again keeps what can be undone');
+const back = undoMove(again, 'm', NOW);
+ok(back.items.find((i) => i.id === 'm').day === '2026-12-03' && !lastNight(back).moves.some((m) => m.id === 'm'), 'undo one move only');
+ok(nextMidnight(NOW).getDate() === 5 && nextMidnight(NOW).getHours() === 0, 'next midnight');
+
+const nodes = mapNodes(plan, NOW);
+ok(nodes.length === 2 && nodes[0].open === 2 && nodes[0].next.id === 'q' && nodes[0].href === '/school', 'map nodes');
+ok(todayBlocks(plan, NOW).list.length === 0 && ringPositions(7).length === 7, 'today and ring');
+console.log(bad ? `${bad} FAIL` : 'all ok');
+process.exit(bad ? 1 : 0);

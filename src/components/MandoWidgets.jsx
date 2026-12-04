@@ -1,0 +1,90 @@
+import React, { useEffect, useState } from 'react';
+import { macOf, resetDate } from '../lib/macStatus';
+import { fetchTempo, possibleColors, TEMPO_TOTAL } from '../lib/tempo';
+
+const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const two = (n) => String(n).padStart(2, '0');
+export const hhmm = (d) => `${two(d.getHours())}:${two(d.getMinutes())}`;
+export const ago = (t, now) => { const m = Math.max(0, Math.round((now - Date.parse(t)) / 60000)); return m < 2 ? 'ahora' : m < 90 ? `hace ${m} min` : m < 2880 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+
+export function useNow(ms) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), ms); return () => clearInterval(t); }, [ms]);
+  return now;
+}
+
+function Gauge({ label, data, now }) {
+  const reset = data ? resetDate(data.reset, now) : null;
+  const over = !!reset && reset <= now; // the window restarted after the last reading: that number is no longer true
+  const pct = data && !over ? data.pct : 0;
+  const color = pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)';
+  const len = 2 * Math.PI * 44;
+  const same = reset && reset.toDateString() === now.toDateString();
+  return (
+    <div>
+      <svg viewBox="0 0 108 108" role="img" aria-label={data && !over ? `${label}: ${pct}% usado` : `${label}: sin dato`}>
+        <circle cx="54" cy="54" r="44" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
+        <circle cx="54" cy="54" r="44" fill="none" stroke={color} strokeWidth="8" strokeDasharray={`${(len * pct) / 100} ${len}`} transform="rotate(-90 54 54)" />
+        <text x="54" y="62" textAnchor="middle">{data && !over ? `${pct}%` : '—'}</text>
+      </svg>
+      <div>{label}</div>
+      <div className="mo-mu mo-mono">{!reset ? 'sin dato' : over ? 'ya reinició' : `reinicia ${same ? hhmm(reset) : `${DOW[reset.getDay()]} ${reset.getDate()} ${hhmm(reset)}`}`}</div>
+    </div>
+  );
+}
+
+export function ClaudeUsage({ plan, now }) {
+  const mac = macOf(plan);
+  const usage = mac && mac.usage;
+  return (
+    <section className="mo-w">
+      <h2 className="mo-h">Claude</h2>
+      <div className="mo-gauges"><Gauge label="Sesión 5 h" data={usage && usage.session} now={now} /><Gauge label="Semana" data={usage && usage.week} now={now} /></div>
+      <p className="mo-p mo-mu mo-mono">{mac ? `leído por tu Mac ${ago(mac.t, now)}` : 'esperando la primera lectura de tu Mac'}</p>
+    </section>
+  );
+}
+
+const CACHE = 'fldsmdfr_tempo_v1';
+export function Tempo({ now }) {
+  const day = now.toDateString();
+  const [data, setData] = useState(() => { try { const c = JSON.parse(localStorage.getItem(CACHE)); return c && c.day === day ? c.data : undefined; } catch { return undefined; } });
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetchTempo().then((d) => {
+      if (!alive) return;
+      setData((prev) => d || prev || null);
+      if (d) { try { localStorage.setItem(CACHE, JSON.stringify({ day: new Date().toDateString(), data: d })); } catch { /* private mode */ } }
+    });
+    load();
+    const t = setInterval(load, 20 * 60000);
+    return () => { alive = false; clearInterval(t); };
+  }, [day]);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const maybe = possibleColors(next);
+  const dayBox = (when, date, color, empty) => (
+    <div className={`mo-day ${color || 'none'}`}><i /><span className="mo-mu mo-mono">{when} · {DOW[date.getDay()]} {date.getDate()}</span><strong>{color || empty}</strong></div>
+  );
+  const left = data && data.left;
+  return (
+    <section className="mo-w">
+      <h2 className="mo-h">EDF Tempo</h2>
+      <div className="mo-days">
+        {dayBox('hoy', now, data && data.today, data === undefined ? '…' : 'Sin dato')}
+        {dayBox('mañana', next, (data && data.tomorrow) || (maybe.length === 1 ? maybe[0] : null), data === undefined ? '…' : 'Por publicar')}
+      </div>
+      {data && !data.tomorrow && maybe.length > 1 && <p className="mo-p mo-mu">{maybe.includes('rojo') ? 'Mañana todavía no está publicado. Suele salir a finales de la mañana.' : 'Mañana no puede ser rojo: será azul o blanco.'}</p>}
+      {data === null && <p className="mo-p mo-mu">No pude consultar los colores. Reintento solo.</p>}
+      {left && (
+        <>
+          <div className="mo-quota">
+            {[['Rojo', left.rojo, TEMPO_TOTAL.rojo, '#ff5a52'], ['Blanco', left.blanco, TEMPO_TOTAL.blanco, '#e9eef7'], ['Azul', left.azul, left.azulTotal, '#3b82f6']].map(([n, v, max, c]) => (
+              <div key={n}><span>{n}</span><span className="mo-meter" style={{ '--c': c }}><b style={{ width: `${Math.min(100, (v / max) * 100)}%` }} /></span><span className="mo-mono">{v}/{max}</span></div>
+            ))}
+          </div>
+          <p className="mo-p mo-mu mo-mono">días que quedan en la temporada</p>
+        </>
+      )}
+    </section>
+  );
+}
