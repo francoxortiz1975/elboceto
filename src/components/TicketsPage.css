@@ -259,3 +259,41 @@
 
 .tk-tag { display: inline-block; font-size: .7rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: inherit; white-space: nowrap; }
 .tk-tag.none { opacity: .55; font-weight: 500; }
+
+/* ── Tickets as one more FLDSMDFR work window: same ground, light, surfaces and type as the other screens ── */
+.tk-root { --tk-bg: #04060b; --tk-ink: #eef2fa; --tk-muted: #8f9cb6; --tk-faint: rgba(238, 242, 250, 0.36); --tk-glass: rgba(255, 255, 255, 0.045); --tk-glass2: rgba(255, 255, 255, 0.085); --tk-edge: rgba(255, 255, 255, 0.09); --tk-orange: #f2a03d; --tk-red: #ff6b5e; --tk-green: #4fd6a0;
+  font-family: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, sans-serif; font-size: 15px;
+  background: radial-gradient(720px 520px at 104% -6%, rgba(40, 90, 225, 0.32), transparent 70%), radial-gradient(640px 640px at 108% 66%, rgba(215, 100, 40, 0.2), transparent 70%), radial-gradient(620px 520px at -10% 104%, rgba(40, 70, 165, 0.2), transparent 70%), #04060b; }
+.tk-room { display: none; }
+.tk-glass { border-radius: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 30px -18px rgba(0, 0, 0, 0.8); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
+.tk-top h1 { font-weight: 500; font-size: 26px; }
+.tk-top p { font-size: 14px; }
+.tk-kpi { border-radius: 16px; padding: 13px 16px 12px; }
+.tk-kpi[aria-pressed='true'] { background: rgba(111, 177, 255, 0.16); border-color: rgba(111, 177, 255, 0.5); transform: none; box-shadow: 0 0 18px -6px rgba(111, 177, 255, 0.5); }
+.tk-kpi b { font-weight: 500; font-size: 30px; }
+.tk-row { border-radius: 14px; }
+.tk-row[aria-selected='true'] { background: rgba(111, 177, 255, 0.12); border-color: rgba(111, 177, 255, 0.35); }
+.tk-ttl { font-size: 15.5px; }
+.tk-title { font-weight: 500; font-size: 20px; }
+.tk-act, .tk-file { border-radius: 14px; background: rgba(2, 5, 12, 0.5); }
+.tk-btn { min-height: 46px; border-radius: 13px; font-weight: 600; font-size: 15px; }
+.tk-btn.dark { background: linear-gradient(160deg, #6fb1ff, #2f6bf0); border-color: transparent; color: #05080f; }
+.tk-modal { background: rgba(12, 17, 29, 0.94); }
+.tk-pill { background-clip: padding-box; }
+.p-gray { background: rgba(255, 255, 255, 0.08); color: #b4bcc9; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.p-black { background: rgba(111, 177, 255, 0.14); color: #cfe4ff; box-shadow: inset 0 0 0 1px rgba(111, 177, 255, 0.45); }
+.p-orange { background: rgba(242, 160, 61, 0.16); color: #ffd59b; box-shadow: inset 0 0 0 1px rgba(242, 160, 61, 0.55); }
+.p-red { background: rgba(255, 107, 94, 0.16); color: #ffb4ad; box-shadow: inset 0 0 0 1px rgba(255, 107, 94, 0.55); }
+.p-green { background: rgba(79, 214, 160, 0.14); color: #a9f0d2; box-shadow: inset 0 0 0 1px rgba(79, 214, 160, 0.5); }
+.d-black { background: #6fb1ff; box-shadow: none; }
+
+/* on the computer it sits next to the shared side bar, which replaces its own small rail */
+@media (min-width: 900px) {
+  body.has-desknav .tk-root { left: 216px; padding: 22px 28px 40px; }
+  body.has-desknav .tk-shell { grid-template-columns: minmax(0, 1fr); max-width: 1320px; }
+  body.has-desknav .tk-rail { display: none; }
+  body.has-desknav .tk-panel { max-height: calc(100vh - 56px); }
+}
+@media (min-width: 900px) and (max-width: 1280px) { body.has-desknav .tk-work.split { grid-template-columns: minmax(0, 1fr); } body.has-desknav .tk-panel { position: static; max-height: none; order: -1; } body.has-desknav .tk-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { body.has-desknav .tk-search { min-width: 220px; width: 260px; } body.has-desknav .tk-tools { flex-wrap: nowrap; } body.has-desknav .tk-add { white-space: nowrap; } }
+@media (max-width: 899px) { .tk-shell { grid-template-columns: minmax(0, 1fr); } .tk-rail { position: static; flex-direction: row; justify-content: flex-start; padding: 4px; border-radius: 14px; justify-self: start; } .tk-rail a { width: auto; padding: 0 14px; border-radius: 11px; font-size: 14px; } }

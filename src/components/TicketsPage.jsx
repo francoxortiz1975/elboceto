@@ -379,9 +379,9 @@ export function TicketsPage({ plan, onChange, user }) {
       </svg>
       <div className="tk-room" aria-hidden="true"><i /><i /><i /></div>
       <div className="tk-shell">
+        {/* only on the phone: the computer has the shared side bar */}
         <nav className="tk-glass tk-rail" aria-label="Secciones">
-          <button className="on" title="Tickets" aria-label="Tickets">T</button>
-          <a href="/" title="Volver al planificador" aria-label="Planificador">P</a>
+          <a href="/" title="Volver al planificador">← Volver</a>
         </nav>
         <div className="tk-main">
           <header className="tk-top">

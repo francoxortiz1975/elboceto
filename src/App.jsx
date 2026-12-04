@@ -1044,8 +1044,8 @@ function parseTextToBlocks(rawText) {
   // /finanzas: personal finances (same plan, same account)
   if (path === '/finanzas' || path.startsWith('/finanzas/')) return shell(<FinanzasPage plan={areaPlan} onChange={editPlan} />);
 
-  // /tickets: the tickets console (same plan, same account)
-  if (window.location.pathname === '/tickets' || window.location.pathname.startsWith('/tickets/')) return <TicketsPage plan={areaPlan} onChange={editPlan} user={user} />;
+  // /tickets: the tickets work window, inside the same shell as the other screens
+  if (path === '/tickets' || path.startsWith('/tickets/')) return shell(<TicketsPage plan={areaPlan} onChange={editPlan} user={user} />);
 
 
   return (
