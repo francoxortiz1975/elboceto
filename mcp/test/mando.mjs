@@ -2,6 +2,7 @@ import { parseUsage, parseReset, resetDate, withUsage } from '../../src/lib/macS
 import { possibleColors, readTempo, fetchTempo } from '../../src/lib/tempo.js';
 import { runs, runNow, pause, resume, reschedule, undoMove, replanNow, lastNight, nextMidnight, timeline } from '../../src/lib/irisControl.js';
 import { mapNodes, todayBlocks, ringPositions } from '../../src/lib/mando.js';
+import { addGoal, editGoal, deleteGoal, openGoals, goalsOf } from '../../src/lib/goals.js';
 import { rollover } from '../../src/lib/scheduler/rollover.js';
 import { mergePlans } from '../../src/lib/areaPlanMerge.js';
 let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
@@ -57,5 +58,15 @@ ok(nextMidnight(NOW).getDate() === 5 && nextMidnight(NOW).getHours() === 0, 'nex
 const nodes = mapNodes(plan, NOW);
 ok(nodes.length === 2 && nodes[0].open === 2 && nodes[0].next.id === 'q' && nodes[0].href === '/school', 'map nodes');
 ok(todayBlocks(plan, NOW).list.length === 0 && ringPositions(7).length === 7, 'today and ring');
+const g1 = addGoal(addGoal(plan, 's', 'Aprobar el semestre', ''), 's', 'Nota 14 en POO', '2027-01-15');
+ok(openGoals(g1, 's').length === 2 && goalsOf(g1, 's')[0].date === '2027-01-15' && addGoal(g1, 's', '  ') === g1 && addGoal(g1, 'zz', 'x') === g1, 'objectives are added and ordered by date');
+const gid = goalsOf(g1, 's')[0].id;
+ok(openGoals(editGoal(g1, gid, { done: true }), 's').length === 1 && !('date' in goalsOf(editGoal(g1, gid, { date: '' }), 's').find((g) => g.id === gid)) && deleteGoal(g1, gid).goals.length === 1, 'tick, remove date, delete');
+const other = addGoal(plan, 'l', 'Ahorrar');
+ok(mergePlans(plan, g1, other).goals.length === 3, 'objectives from two devices are both kept');
+ok(mapNodes(g1, NOW)[0].goals.length === 2, 'the map node carries them');
+const withClass = { ...plan, items: [...plan.items, { id: 'c', area: 's', text: 'Cours (app)', done: false, day: '2026-12-04', at: 615, dur: 90, lock: true, kind: 'meeting', src: 'captura del horario' }, { id: 'n', area: 'l', text: 'Sofa', done: false, day: '2026-12-04', at: 1170, dur: 30 }] };
+const td = todayBlocks(withClass, NOW);
+ok(td.list.map((i) => i.id).join() === 'n' && td.classes === 1 && td.classSpan[0] === 615, 'today leaves the classes out and counts them apart');
 console.log(bad ? `${bad} FAIL` : 'all ok');
 process.exit(bad ? 1 : 0);

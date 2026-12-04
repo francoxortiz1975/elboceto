@@ -42,7 +42,7 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-meter { display: block; height: 5px; background: rgba(255,255,255,.08); }
 .mo-meter b { display: block; height: 100%; background: var(--c); }
 
-.mo-map { position: relative; height: 600px; min-width: 0; }
+.mo-map { position: relative; height: 560px; min-width: 0; }
 .mo-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mo-map line { stroke-width: 1.2; opacity: .35; }
 .mo-map line.on { opacity: 1; stroke-width: 2; stroke-dasharray: 6 6; animation: mo-flow 1s linear infinite; }
@@ -67,6 +67,20 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-today li.now { color: var(--mo-cy); }
 .mo-big { font: 500 1.65rem var(--mo-m); }
 .mo-capture { display: flex; gap: 8px; margin-bottom: 4px; } .mo-capture input { flex: 1; }
+
+/* objectives */
+.mo-node small.mo-goal { color: var(--c); margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--c) 25%, transparent); }
+.mo-node small.mo-goal.none { color: var(--mo-mu); opacity: .6; }
+.mo-classes { display: block; text-decoration: none; margin: -2px 0 6px; }
+.mo-goals { display: grid; gap: 8px; }
+.mo-goals .mo-list li { grid-template-columns: 20px minmax(0,1fr); }
+.mo-goals li.done .mo-check { background: rgba(111,177,255,.4); border-color: transparent; color: #fff; }
+.mo-goals li.done .mo-t { opacity: .55; text-decoration: line-through; }
+.nx-root .mo-goaltext { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; display: grid; font-size: .86rem; overflow-wrap: anywhere; }
+.mo-goalform { display: flex; gap: 8px; flex-wrap: wrap; }
+.mo-goalform input[type="date"] { color-scheme: dark; }
+.mo-goalform input:not([type="date"]) { flex: 1 1 180px; }
+.nx-root .mo-btn:disabled { opacity: .45; cursor: default; }
 
 /* IRIS control */
 .mo-hud.mo-iris { grid-template-columns: minmax(0,1fr); grid-template-areas: none; max-width: 1120px; }

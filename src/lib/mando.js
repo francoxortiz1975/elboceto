@@ -1,7 +1,8 @@
 // The numbers behind the home map: one node per area, today's blocks, and where each node leads.
-import { isoOf, durOf, completePastClasses } from './areaPlan';
+import { isoOf, durOf, completePastClasses, isClass } from './areaPlan';
 import { areaSummary } from './iris';
 import { medilyftArea, sumayArea } from './panels';
+import { openGoals } from './goals';
 
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 const slot = (i) => `${i.day}${String(typeof i.at === 'number' ? i.at : 99999).padStart(5, '0')}`;
@@ -23,17 +24,24 @@ export function mapNodes(raw, now = new Date()) {
     const open = plan.items.filter((i) => i.area === a.id && !i.done);
     const upcoming = open.filter((i) => isoRe.test(i.day || '') && i.day >= today).sort((x, y) => slot(x).localeCompare(slot(y)));
     const s = summary[a.id];
-    return { id: a.id, area: a, name: a.name, open: s.open, today: s.todayCount, next: upcoming[0] || null, upcoming: upcoming.slice(0, 5), href: hrefOf(plan, a) };
+    return { id: a.id, area: a, name: a.name, open: s.open, today: s.todayCount, next: upcoming[0] || null, upcoming: upcoming.slice(0, 5), goals: openGoals(plan, a.id), href: hrefOf(plan, a) };
   });
 }
 
+// Today without the classes (they are a fixed timetable, not something to tick): those are only counted apart.
 export function todayBlocks(raw, now = new Date()) {
   const plan = completePastClasses(raw, now);
   const today = isoOf(now);
-  const list = plan.items.filter((i) => i.day === today).sort((a, b) => slot(a).localeCompare(slot(b)));
+  const all = plan.items.filter((i) => i.day === today).sort((a, b) => slot(a).localeCompare(slot(b)));
+  const list = all.filter((i) => !isClass(i));
+  const classes = all.filter((i) => isClass(i));
   const min = now.getHours() * 60 + now.getMinutes();
   const current = list.find((i) => !i.done && typeof i.at === 'number' && i.at + durOf(i) > min) || null;
-  return { list, done: list.filter((i) => i.done).length, current: current ? current.id : null };
+  const timed = classes.filter((i) => typeof i.at === 'number');
+  return {
+    list, done: list.filter((i) => i.done).length, current: current ? current.id : null,
+    classes: classes.length, classSpan: timed.length ? [Math.min(...timed.map((i) => i.at)), Math.max(...timed.map((i) => i.at + durOf(i)))] : null
+  };
 }
 
 // Positions (in % of the map) around the centre, the first area on top.

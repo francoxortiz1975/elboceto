@@ -119,6 +119,7 @@ export function mergePlans(base, local, cloud) {
     else if (k === 'finance') out.finance = mergeFinance(b.finance, local.finance, cloud.finance);
     else if (k === 'school') out.school = mergeSchool(b.school, local.school, cloud.school);
     else if (k === 'inbox') out.inbox = mergeById(b.inbox, local.inbox, cloud.inbox);
+    else if (k === 'goals') out.goals = mergeById(b.goals, local.goals, cloud.goals);
     else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];
   });

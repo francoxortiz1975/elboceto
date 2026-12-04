@@ -11,6 +11,7 @@ import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 import { medilyftArea, ticketsOverview } from '../lib/panels';
 import { mapNodes, todayBlocks, ringPositions } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
+import { AreaGoals } from './AreaGoals';
 
 const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -80,9 +81,16 @@ export function DeskHome({ plan, onChange }) {
               <b><span>{n.name}</span><em>{n.open}</em></b>
               <small>{n.next ? `${when(n.next, today)} · ${n.next.text}` : 'sin nada con fecha'}</small>
               <small>abiertas · hoy {n.today}</small>
+              <small className={`mo-goal${n.goals.length ? '' : ' none'}`}>{n.goals.length ? `◎ ${n.goals[0].text}${n.goals.length > 1 ? ` · +${n.goals.length - 1}` : ''}` : '◎ sin objetivo'}</small>
             </button>
           ))}
         </div>
+        {sel && (
+          <section className="mo-w">
+            <h2 className="mo-h">{sel.name} · objetivos</h2>
+            <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} />
+          </section>
+        )}
         {sel && (
           <section className="mo-w" aria-live="polite">
             <h2 className="mo-h">{sel.name} · lo que viene</h2>
@@ -96,7 +104,8 @@ export function DeskHome({ plan, onChange }) {
       <div className="mo-col mo-r">
         <section className="mo-w">
           <h2 className="mo-h">Hoy</h2>
-          {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy.'}</div>}
+          {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
+          {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
           <ul className="mo-list mo-today">
             {shown.map((i) => (
               <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
