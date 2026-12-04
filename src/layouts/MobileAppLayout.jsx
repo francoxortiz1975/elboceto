@@ -56,7 +56,9 @@ export function MobileAppLayout({
   onSaveToCloud,
   onLoadFromCloud,
   theme,
-  onThemeChange
+  onThemeChange,
+  handleUndo,
+  handleRedo
 }) {
   const currentDoc = documents.find(d => d.id === activeDocId) || documents[0];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -106,6 +108,8 @@ export function MobileAppLayout({
           onToggleHideDone={() => setAreaPlan(toggleHideDone)}
           theme={theme}
           onTheme={onThemeChange}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
           canPin={activeView === 'notes' || activeView === 'board'}
           onGoHome={handleGoToHomePin}
           onSetHome={handleConfirmSetHomePin}

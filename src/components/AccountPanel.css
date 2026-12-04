@@ -1,0 +1,16 @@
+.acc { display: grid; gap: 4px; min-width: 0; }
+.acc-list { display: grid; gap: 4px; }
+.acc-who, .acc-btn { display: flex; align-items: center; gap: 8px; min-height: 34px; width: 100%; padding: 0 10px; border-radius: 10px; border: var(--border-hairline); background: transparent; color: var(--text-ink); font: 500 .8rem var(--font-body); cursor: pointer; text-align: left; }
+.acc-who span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-who svg { flex: none; } .acc-who svg.up { transform: rotate(180deg); }
+.acc-btn:hover, .acc-who:hover { background: var(--bg-hover); }
+.acc-btn:disabled { opacity: .5; }
+.acc-btn.go { background: var(--text-ink); color: var(--bg-book); justify-content: center; }
+.acc-ask { display: grid; gap: 6px; font-size: .76rem; padding: 6px 2px; }
+.acc-ask > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.acc-note { font-size: .68rem; color: var(--text-muted); padding: 0 4px; }
+/* inside the side bar, which is always dark */
+.dk-nav .acc-who, .dk-nav .acc-btn { color: #b4bcc9; border-color: rgba(255,255,255,.1); }
+.dk-nav .acc-who:hover, .dk-nav .acc-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
+.dk-nav .acc-btn.go { background: linear-gradient(160deg, #6fb1ff, #2f6bf0); color: #05080f; }
+.dk-nav .acc-note, .dk-nav .acc-ask { color: #8391ad; }

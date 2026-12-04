@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
-import { LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Ticket, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText } from 'lucide-react';
+import { Undo2, Redo2, LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Ticket, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
+import { AccountPanel } from './AccountPanel';
 
 // The computer version of FLDSMDFR: one side bar shared by the dark screens. The planner, the notes and the canvas stay as they are
 // and are one click away. Under 900 px the bar is not shown (the phone has its own dock).
@@ -12,7 +13,7 @@ const GROUPS = [
   [['/?view=planner&tab=day', 'Hoy', Sun], ['/?view=planner&tab=board', 'Planificador', CalendarRange], ['/?view=board', 'Lienzo', PenLine], ['/?view=notes', 'Notas', FileText]]
 ];
 
-export function DeskNav({ path, className = '' }) {
+export function DeskNav({ path, className = '', tools }) {
   return (
     <nav className={`dk-nav ${className}`.trim()} aria-label="FLDSMDFR">
       <a className="dk-brand" href="/inicio">FLDSMDFR</a>
@@ -26,14 +27,23 @@ export function DeskNav({ path, className = '' }) {
           ))}
         </div>
       ))}
+      {tools && (
+        <div className="dk-foot">
+          <div className="dk-undo">
+            <button type="button" onClick={tools.onUndo} title="Deshacer (Cmd+Z)"><Undo2 size={16} /> Deshacer</button>
+            <button type="button" onClick={tools.onRedo} title="Rehacer (Cmd+Shift+Z)" aria-label="Rehacer"><Redo2 size={16} /></button>
+          </div>
+          <AccountPanel onSave={tools.onSave} onLoad={tools.onLoad} collapsible />
+        </div>
+      )}
     </nav>
   );
 }
 
-export function DeskShell({ path, children }) {
+export function DeskShell({ path, tools, children }) {
   useEffect(() => {
     document.body.classList.add('has-desknav');
     return () => document.body.classList.remove('has-desknav');
   }, []);
-  return (<><DeskNav path={path} />{children}</>);
+  return (<><DeskNav path={path} tools={tools} />{children}</>);
 }

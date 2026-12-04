@@ -16,6 +16,7 @@ import { TicketsPage } from './components/TicketsPage';
 import { FinanzasPage } from './components/FinanzasPage';
 import { SchoolPage } from './components/SchoolPage';
 import { DeskShell } from './components/DeskShell';
+import { createHistory, record, takeUndo, takeRedo, revert, reapply } from './lib/planHistory';
 import { DeskHome } from './components/DeskHome';
 import { AreasView } from './components/AreasView';
 import { IrisView } from './components/IrisView';
@@ -151,6 +152,23 @@ export default function App() {
 
   // Area planner ("Plan por áreas"): local-first, persisted in localStorage.
   const [areaPlan, setAreaPlan] = useState(loadAreaPlan);
+  // Undo / redo of the plan itself (tasks, school, finances…). Only edits the person makes are recorded: what sync or the app does on its own
+  // (no click, key or drag just before) goes through setAreaPlan directly or is skipped.
+  const planHist = useRef(createHistory());
+  const lastInput = useRef(0);
+  useEffect(() => {
+    const mark = () => { lastInput.current = Date.now(); };
+    const drag = (e) => { if (e.buttons) mark(); };
+    const types = ['pointerdown', 'pointerup', 'keydown', 'input', 'drop'];
+    types.forEach((t) => window.addEventListener(t, mark, true));
+    window.addEventListener('pointermove', drag, true);
+    return () => { types.forEach((t) => window.removeEventListener(t, mark, true)); window.removeEventListener('pointermove', drag, true); };
+  }, []);
+  const editPlan = useCallback((update) => setAreaPlan((prev) => {
+    const next = typeof update === 'function' ? update(prev) : update;
+    if (next !== prev && Date.now() - lastInput.current < 4000) record(planHist.current, prev, next);
+    return next;
+  }), []);
   useEffect(() => { saveAreaPlan(areaPlan); }, [areaPlan]);
   // Blocks the scheduler creates by itself (fixed events marked "en el calendario", weekly habits): run when the app opens,
   // when the day changes and when their rules change. Idempotent, so it only touches the plan when something is missing.
@@ -333,6 +351,7 @@ export default function App() {
     }
     lastHistoryTime.current = now;
     historyPast.current.push({
+      t: now,
       notes: JSON.parse(JSON.stringify(notes)),
       plannerTasks: JSON.parse(JSON.stringify(plannerTasks))
     });
@@ -342,10 +361,19 @@ export default function App() {
     historyFuture.current = [];
   }, [notes, plannerTasks]);
 
+  // One undo for everything: the most recent step, whether it was a change of the plan or of the canvas notes.
   const handleUndo = useCallback(() => {
+    const planStep = planHist.current.past.at(-1);
+    const noteStep = historyPast.current.at(-1);
+    if (planStep && (!noteStep || planStep.t >= (noteStep.t || 0))) {
+      const entry = takeUndo(planHist.current);
+      setAreaPlan((cur) => revert(cur, entry));
+      return;
+    }
     if (historyPast.current.length === 0) return;
     const previous = historyPast.current.pop();
     historyFuture.current.push({
+      at: Date.now(),
       notes: JSON.parse(JSON.stringify(notes)),
       plannerTasks: JSON.parse(JSON.stringify(plannerTasks))
     });
@@ -354,9 +382,17 @@ export default function App() {
   }, [notes, plannerTasks]);
 
   const handleRedo = useCallback(() => {
+    const planStep = planHist.current.future.at(-1);
+    const noteStep = historyFuture.current.at(-1);
+    if (planStep && (!noteStep || planStep.undoneAt >= (noteStep.at || 0))) {
+      const entry = takeRedo(planHist.current);
+      setAreaPlan((cur) => reapply(cur, entry));
+      return;
+    }
     if (historyFuture.current.length === 0) return;
     const next = historyFuture.current.pop();
     historyPast.current.push({
+      t: Date.now(),
       notes: JSON.parse(JSON.stringify(notes)),
       plannerTasks: JSON.parse(JSON.stringify(plannerTasks))
     });
@@ -996,20 +1032,20 @@ function parseTextToBlocks(rawText) {
 
   // The dark screens share the computer side bar (DeskShell); on a phone it is not shown.
   const path = window.location.pathname;
-  const shell = (node) => <DeskShell path={path}>{node}</DeskShell>;
-  if (path === '/inicio') return shell(<DeskHome plan={areaPlan} onChange={setAreaPlan} />);
-  if (path === '/areas') return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={setAreaPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
-  if (path === '/iris') return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={setAreaPlan} /></div>);
+  const shell = (node) => <DeskShell path={path} tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: handleSaveToCloud, onLoad: handleLoadFromCloud }}>{node}</DeskShell>;
+  if (path === '/inicio') return shell(<DeskHome plan={areaPlan} onChange={editPlan} />);
+  if (path === '/areas') return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
+  if (path === '/iris') return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
   // /medilyft and /sumay: the two work areas at a glance (tickets; social media pieces)
-  if (path === '/medilyft') return shell(<MedilyftPage plan={areaPlan} onChange={setAreaPlan} />);
-  if (path === '/sumay') return shell(<SumayPage plan={areaPlan} onChange={setAreaPlan} />);
+  if (path === '/medilyft') return shell(<MedilyftPage plan={areaPlan} onChange={editPlan} />);
+  if (path === '/sumay') return shell(<SumayPage plan={areaPlan} onChange={editPlan} />);
   // /school: courses, grades and what each one still needs
-  if (path === '/school' || path.startsWith('/school/')) return shell(<SchoolPage plan={areaPlan} onChange={setAreaPlan} />);
+  if (path === '/school' || path.startsWith('/school/')) return shell(<SchoolPage plan={areaPlan} onChange={editPlan} />);
   // /finanzas: personal finances (same plan, same account)
-  if (path === '/finanzas' || path.startsWith('/finanzas/')) return shell(<FinanzasPage plan={areaPlan} onChange={setAreaPlan} />);
+  if (path === '/finanzas' || path.startsWith('/finanzas/')) return shell(<FinanzasPage plan={areaPlan} onChange={editPlan} />);
 
   // /tickets: the tickets console (same plan, same account)
-  if (window.location.pathname === '/tickets' || window.location.pathname.startsWith('/tickets/')) return <TicketsPage plan={areaPlan} onChange={setAreaPlan} user={user} />;
+  if (window.location.pathname === '/tickets' || window.location.pathname.startsWith('/tickets/')) return <TicketsPage plan={areaPlan} onChange={editPlan} user={user} />;
 
 
   return (
@@ -1038,7 +1074,7 @@ function parseTextToBlocks(rawText) {
           autoSortCompleted={autoSortCompleted}
           plannerTasks={plannerTasks}
           areaPlan={areaPlan}
-          setAreaPlan={setAreaPlan}
+          setAreaPlan={editPlan}
           planTab={planTab}
           setPlanTab={setPlanTab}
           handleUpdatePlannerTasks={handleUpdatePlannerTasks}
@@ -1054,6 +1090,8 @@ function parseTextToBlocks(rawText) {
           onLoadFromCloud={handleLoadFromCloud}
           theme={theme}
           onThemeChange={setTheme}
+          handleUndo={handleUndo}
+          handleRedo={handleRedo}
         />
       ) : (
         <DesktopAppLayout
@@ -1080,7 +1118,7 @@ function parseTextToBlocks(rawText) {
           setAutoSortCompleted={setAutoSortCompleted}
           plannerTasks={plannerTasks}
           areaPlan={areaPlan}
-          setAreaPlan={setAreaPlan}
+          setAreaPlan={editPlan}
           planTab={planTab}
           setPlanTab={setPlanTab}
           handleUpdatePlannerTasks={handleUpdatePlannerTasks}
@@ -1141,10 +1179,10 @@ function parseTextToBlocks(rawText) {
         onUpdatePlannerTasks={handleUpdatePlannerTasks}
         onUpdateBoardNotes={handleUpdateNote}
         areaPlan={areaPlan}
-        onChangeAreaPlan={setAreaPlan}
+        onChangeAreaPlan={editPlan}
       />
 
-      <ReelDetailHost plan={areaPlan} onChange={setAreaPlan} />
+      <ReelDetailHost plan={areaPlan} onChange={editPlan} />
 
       {legacyOpen && (
         <UnassignedEvents

@@ -34,3 +34,10 @@
 @media (min-width: 1400px) {
   body.has-desknav .nx-page.av-page, body.has-desknav .nx-page.dh-page { max-width: 1320px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+@media (min-width: 900px) {
+  .dk-foot { margin-top: auto; display: grid; gap: 8px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
+  .dk-undo { display: grid; grid-template-columns: 1fr 40px; gap: 6px; }
+  .dk-undo button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: transparent; color: #b4bcc9; font: 500 .8rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
+  .dk-undo button:hover { background: rgba(255,255,255,.06); color: #fff; }
+}

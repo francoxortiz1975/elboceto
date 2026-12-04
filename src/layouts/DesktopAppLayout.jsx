@@ -30,10 +30,8 @@ import { SPRINTS, sprintSchedule } from '../data/sprints';
 import { isoOf } from '../lib/areaPlan';
 import sumayPlan from '../../docs/sumay-instagram.plan.json';
 import { exportContentPlan, baseStackIds } from '../lib/contentPlan';
-import { AuthButton } from '../components/AuthButton';
-import { SaveButton } from '../components/SaveButton';
 import { DeskNav } from '../components/DeskShell';
-import { LoadButton } from '../components/LoadButton';
+import { AccountPanel } from '../components/AccountPanel';
 
 export function DesktopAppLayout({
   activeView,
@@ -130,7 +128,7 @@ export function DesktopAppLayout({
   return (
     <div className="dk-app" data-view={activeView} style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
       {/* Dark theme on the computer: the planner shares the side bar of the other screens (hidden in light, see noche-app.css) */}
-      {activeView === 'planner' && <DeskNav path={`/?view=planner&tab=${planTab === 'day' ? 'day' : 'board'}`} className="dk-planner" />}
+      {activeView === 'planner' && <DeskNav path={`/?view=planner&tab=${planTab === 'day' ? 'day' : 'board'}`} className="dk-planner" tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: onSaveToCloud, onLoad: onLoadFromCloud }} />}
       {/* Permanent Top-Left Brand Title */}
       <div className="brand-header-top-left">
         <a className="brand-title" href="/inicio" title="Ir al Inicio de FLDSMDFR" style={{ fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif", fontWeight: 600, letterSpacing: '.12em', fontStyle: 'normal', textDecoration: 'none' }}>FLDSMDFR ↗</a>
@@ -211,6 +209,8 @@ export function DesktopAppLayout({
 
         {/* The week switcher lives only in the week view's own header (it used to be here too, on top of it) */}
 
+        {/* On the planner the bar is just undo, redo and ⋮. Pin and Escribir belong to the canvas and the notes. */}
+        {activeView !== 'planner' && (<>
         {/* 1. Pin / Inicio Button with ▼ toggle popover */}
         <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
           <button
@@ -248,12 +248,7 @@ export function DesktopAppLayout({
         </div>
 
         <div className="dock-divider" />
-
-        <AuthButton />
-        <SaveButton onSave={onSaveToCloud} />
-        <LoadButton onLoad={onLoadFromCloud} />
-
-        <div className="dock-divider" />
+        </>)}
 
         {/* 2. Undo & Redo */}
         <button className="dock-icon-btn" onClick={handleUndo} title="Deshacer (Cmd+Z)">
@@ -265,13 +260,16 @@ export function DesktopAppLayout({
 
         <div className="dock-divider" />
 
-        {/* Create Note Action */}
-        <button className="dock-icon-btn active" onClick={() => handleAddNote(180, 180, false)} title="Crear Nota">
-          <Plus size={13} />
-          <span className="font-mono">Escribir</span>
-        </button>
-
-        <div className="dock-divider" />
+        {activeView !== 'planner' && (
+          <>
+            {/* Create Note Action */}
+            <button className="dock-icon-btn active" onClick={() => handleAddNote(180, 180, false)} title="Crear Nota">
+              <Plus size={13} />
+              <span className="font-mono">Escribir</span>
+            </button>
+            <div className="dock-divider" />
+          </>
+        )}
 
         {/* 3. More Button (⋯) with Vertical Panel */}
         <div style={{ position: 'relative' }}>
@@ -285,6 +283,9 @@ export function DesktopAppLayout({
 
           {showMoreMenu && (
             <div className="vertical-more-panel" onClick={(e) => e.stopPropagation()}>
+              <div className="panel-section-title font-mono">CUENTA</div>
+              <div style={{ marginBottom: '12px' }}><AccountPanel onSave={onSaveToCloud} onLoad={onLoadFromCloud} /></div>
+
               {/* Índice de Notas */}
               <div className="panel-section-title font-mono">ÍNDICE DE NOTAS</div>
               <button

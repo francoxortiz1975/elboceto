@@ -27,3 +27,4 @@
 .mm-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 4px 6px; }
 .mm-seg button { min-height: 44px; border-radius: var(--radius-md); border: var(--border-strong); background: transparent; color: var(--text-muted); font: 600 .84rem var(--font-body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 .mm-seg button[aria-pressed="true"] { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
+.mm-seg.two { grid-template-columns: 1fr 1fr; padding-top: 4px; }

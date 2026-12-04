@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Home, Pin, FileText, PenLine, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
+import { Undo2, Redo2, Home, Pin, FileText, PenLine, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
 import './MobileDayView.css';
 import './MobileMenu.css';
 
 // Phone menu: everything that used to be six small buttons in the header (home position, account, cloud save and load) plus Tickets and Finanzas.
-export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, onTheme, canPin, onGoHome, onSetHome, onSave, onLoad }) {
+export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, onTheme, onUndo, onRedo, canPin, onGoHome, onSetHome, onSave, onLoad }) {
   const { user, signOut } = useAuth();
   const [login, setLogin] = useState(false);
   const [confirmPin, setConfirmPin] = useState(false);
@@ -27,6 +27,11 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
       <div className="md-sheet" role="dialog" aria-modal="true" aria-label="Menú" onClick={(e) => e.stopPropagation()}>
         <div className="md-sheet-head"><h2>Menú</h2><button type="button" className="md-x" aria-label="Cerrar" onClick={onClose}>×</button></div>
         <div className="mm-menu">
+          <div className="mm-seg two" role="group" aria-label="Deshacer y rehacer">
+            <button type="button" onClick={onUndo}><Undo2 size={16} /> Deshacer</button>
+            <button type="button" onClick={onRedo}><Redo2 size={16} /> Rehacer</button>
+          </div>
+
           <div className="mm-sec">Vista</div>
           <button type="button" className="mm-row" role="switch" aria-checked={!!hideDone} onClick={onToggleHideDone}>
             <EyeOff size={20} /><span>Ocultar tareas hechas<small>En Hoy, Tablero, Semana y Mes</small></span>
