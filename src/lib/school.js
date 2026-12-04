@@ -431,3 +431,29 @@ export function monthCells(ym) {
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 }
 export const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+
+// ── risk warnings (the regulation: a course under 6/20 is "ajourné", a semester under 10/20 too; the Mémoire needs 10/20) ──
+export const floorOf = (course, school) => (semOf(course) === 'anual' ? school.pass : round2((6 * school.max) / 20));
+// level: 'none' (no grades) | 'ok' | 'low' (under the pass mark but above the floor: the semester can make up for it) |
+//        'danger' (under the floor today, still recoverable) | 'ajourne' (under the floor for good: even a perfect rest does not reach it).
+// needFloor: the average needed on what is left just to avoid being ajourné (null when nothing is left or it is already safe).
+export function courseRisk(course, school) {
+  const st = courseStats(course, school); const floor = floorOf(course, school);
+  if (st.status === 'none') return { level: 'none', floor, needFloor: null };
+  let needFloor = null;
+  if (st.remaining > 0.0001) { const sum = course.grades.reduce((s, g) => s + g.score * g.weight, 0); const n = round2((floor * 100 - sum) / st.remaining); if (n > 0) needFloor = n; }
+  const lost = st.best !== null && st.best < floor;
+  const level = lost || (st.status === 'closed' && st.final < floor) ? 'ajourne' : st.status !== 'closed' && st.avg < floor ? 'danger' : (st.status === 'closed' ? st.final : st.avg) < school.pass ? 'low' : 'ok';
+  return { level, floor, needFloor: lost ? null : needFloor };
+}
+export const mentionOf = (avg, max = 20) => { if (avg === null || avg === undefined) return null; const n = (avg * 20) / max; return n >= 16 ? 'Très Bien' : n >= 14 ? 'Bien' : n >= 12 ? 'Assez Bien' : n >= 10 ? 'Passable' : null; };
+// Everything to watch: courses in trouble (worst first), semesters under the pass mark, and the year so far.
+// The year average weighted by coefficient (ECTS) over all graded courses is the official formula (57 × without Mémoire + 3 × Mémoire) / 60 once everything is graded.
+export function risks(plan) {
+  const sch = schoolOf(plan);
+  const rank = { ajourne: 0, danger: 1, low: 2 };
+  const courses = sch.courses.map((course) => ({ course, ...courseRisk(course, sch) })).filter((r) => r.level in rank).sort((a, b) => rank[a.level] - rank[b.level] || b.course.coef - a.course.coef);
+  const semesters = ['S1', 'S2'].map((sem) => ({ sem, avg: overall(plan, sem).avg })).filter((s) => s.avg !== null && s.avg < sch.pass);
+  const y = overall(plan);
+  return { courses, semesters, year: { avg: y.avg, graded: y.graded, courses: y.courses, mention: mentionOf(y.avg, sch.max) } };
+}

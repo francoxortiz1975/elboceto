@@ -296,4 +296,35 @@ const m = S.monthCells('2026-12');
 ok(m.length === 5 && m[0][0] === null && m[0][1] === '2026-12-01' && m[4][3] === '2026-12-31' && m[4][4] === null && m.every((w) => w.length === 7), 'December 2026 starts on a Tuesday (Monday first grid)');
 ok(S.monthCells('2027-02')[0][0] === '2027-02-01' && S.monthCells('2027-02').length === 4, 'February 2027 starts on a Monday, four weeks');
 ok(S.shiftMonth('2026-12', 1) === '2027-01' && S.shiftMonth('2027-01', -1) === '2026-12', 'moving between months');
+
+// ── risk warnings ──
+let rk = S.seedCourses({ areas: [], items: [] }).plan;
+const rid = (c) => S.courseByRef(rk, c).id;
+const put = (code, re, score) => { const c = S.courseByRef(rk, code); rk = S.setPartScore(rk, c.id, c.parts.find((x) => re.test(x.label)).id, score); };
+const risk = (code) => S.courseRisk(S.courseByRef(rk, code), S.schoolOf(rk));
+ok(S.risks(rk).courses.length === 0 && S.risks(rk).semesters.length === 0 && S.risks(rk).year.avg === null && risk('26_S1_POO').level === 'none', 'no grades: no warnings');
+ok(risk('26_S1_POO').floor === 6 && risk('26_ANUAL_MEMOIRE').floor === 10, 'the floor is 6/20, and 10/20 for the Mémoire');
+put('26_S1_POO', /Contr/, 4);
+ok(risk('26_S1_POO').level === 'danger' && risk('26_S1_POO').needFloor === 7.33, 'under 6 today but recoverable: it says what the rest needs to reach 6 ((600-160)/60)');
+put('26_S1_POO', /Contr/, 8);
+ok(risk('26_S1_POO').level === 'low' && risk('26_S1_POO').needFloor === 4.67, 'between 6 and 10: low, with what avoids being ajourné');
+put('26_S1_POO', /Contr/, 16);
+ok(risk('26_S1_POO').level === 'ok' && risk('26_S1_POO').needFloor === null, 'safe: nothing needed to avoid the floor');
+put('26_S1_SGBD', /Exam/, 5);
+ok(risk('26_S1_SGBD').level === 'ajourne' && risk('26_S1_SGBD').needFloor === null, 'a closed course under 6 is ajourné');
+put('26_S2_SECURITE', /Contr/, 0);
+ok(risk('26_S2_SECURITE').level === 'danger' && risk('26_S2_SECURITE').needFloor === 15, '0 on a 60% part: still possible, 15 needed on the other 40%');
+put('26_S2_WEB', /Projet/, 0);
+ok(risk('26_S2_WEB').level === 'ajourne', 'when even a perfect rest cannot reach 6 it is lost');
+rk = S.addGrade(rk, rid('26_ANUAL_MEMOIRE'), { label: 'Nota', score: 9, weight: 100 }, 'mem').plan;
+ok(risk('26_ANUAL_MEMOIRE').level === 'ajourne', 'a Mémoire at 9 is ajourné');
+const r = S.risks(rk);
+ok(r.courses[0].level === 'ajourne' && r.courses.at(-1).level !== 'ajourne' && r.courses.every((x) => x.level !== 'ok'), 'the worst first, healthy courses are left out');
+ok(r.semesters.some((x) => x.sem === 'S2'), 'a semester under 10 is flagged');
+ok(S.mentionOf(16) === 'Très Bien' && S.mentionOf(14) === 'Bien' && S.mentionOf(12) === 'Assez Bien' && S.mentionOf(10) === 'Passable' && S.mentionOf(9.99) === null && S.mentionOf(null) === null && S.mentionOf(80, 100) === 'Très Bien', 'mentions');
+// the weighted average of everything equals the official formula
+let fy = S.seedCourses({ areas: [], items: [] }).plan;
+S.schoolOf(fy).courses.forEach((c, i) => { const s = S.semOf(c) === 'S1' ? 12 : S.semOf(c) === 'S2' ? 14 : 16; fy = S.addGrade(fy, c.id, { label: 'n', score: s, weight: 100 }, 'g' + i).plan; });
+const official = (57 * ((30 * 12 + 27 * 14) / 57) + 3 * 16) / 60;
+ok(Math.abs(S.risks(fy).year.avg - official) < 0.01 && S.risks(fy).year.mention === 'Assez Bien', 'with everything graded the year average is the official formula');
 process.exit(bad ? 1 : 0);

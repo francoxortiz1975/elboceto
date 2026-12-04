@@ -336,6 +336,7 @@ export function SchoolPage({ plan, onChange }) {
   const course = sheet && sheet.course ? sch.courses.find((c) => c.id === sheet.course) : null;
   const dl = sheet && sheet.type === 'deadline' && sheet.id && course ? (course.deadlines || []).find((d) => d.id === sheet.id) : null;
   const soon = useMemo(() => Sch.upcoming(plan, today), [plan, today]);
+  const risk = useMemo(() => Sch.risks(plan), [plan]);
   const mcc = useMemo(() => Sch.mccPending(plan), [plan]);
   const missing = Sch.SEED_COURSES.length - Sch.SEED_COURSES.filter(([code]) => sch.courses.some((c) => (c.code || '').toLowerCase() === code.toLowerCase())).length;
   const part = sheet && sheet.type === 'part' && sheet.id && course ? (course.parts || []).find((x) => x.id === sheet.id) : null;
@@ -391,6 +392,21 @@ export function SchoolPage({ plan, onChange }) {
                 </div>
               </div>
             </Widget>
+
+            {risk.year.avg !== null && (
+              <Widget id="sch.riesgo" def={risk.courses.some((r) => r.level !== 'low') ? 'rojo' : risk.courses.length || risk.semesters.length ? 'naranja' : 'verde'} name="Riesgo y año" pad={false}>
+                <div className="nx-head" style={{ padding: '16px 16px 0' }}><div className="nx-title">Año (provisional): {num(risk.year.avg)}{risk.year.mention ? ` · ${risk.year.mention}` : ''}</div><span className="nx-sub">{risk.year.graded}/{risk.year.courses}</span></div>
+                <ul className="sch-risks">
+                  {risk.courses.length === 0 && risk.semesters.length === 0 && <li><span className="sch-flag ok">Sin avisos</span><span>Ningún curso ni semestre en riesgo con las notas que hay.</span></li>}
+                  {risk.semesters.map((x) => <li key={x.sem}><span className="sch-flag bad">{x.sem}</span><span>{Sch.SEMESTER_ES[x.sem]} va en {num(x.avg)}: por debajo de {sch.pass} quedaría aplazado.</span></li>)}
+                  {risk.courses.map((r) => (
+                    <li key={r.course.id}><span className={`sch-flag ${r.level === 'low' ? 'warn' : 'bad'}`}>{r.level === 'ajourne' ? 'Aplazado' : r.level === 'danger' ? `Bajo ${num(r.floor)}` : `Bajo ${sch.pass}`}</span>
+                      <span>{r.course.name}{r.needFloor !== null ? ` · necesitas ${num(r.needFloor)} en lo que falta para no quedar aplazado` : r.level === 'ajourne' ? ' · iría a recuperación' : ' · se compensa si el semestre llega a ' + sch.pass}</span></li>
+                  ))}
+                </ul>
+                <p className="nx-note" style={{ padding: '0 16px 14px' }}>Con las notas cargadas hasta ahora; los cursos sin nota no cuentan.</p>
+              </Widget>
+            )}
 
             <Widget id="sch.fechas" def="rojo" name="Próximas fechas" pad={false}>
               <div className="nx-head" style={{ padding: '16px 16px 0' }}><div className="nx-title">Próximas fechas</div><button type="button" className="nx-btn sch-newdate" onClick={() => setSheet({ type: 'wizard' })}><Plus /> Nueva fecha</button></div>
@@ -452,6 +468,7 @@ export function SchoolPage({ plan, onChange }) {
                   </div>
                   <div className="sch-chips">
                     {(() => { const sh = Sch.semShare(plan, c); return <span className="sch-chip coef" title={`Vale ${num(sh.num)}/${num(sh.den)} de tu ${sh.scope}`}>{Math.round(sh.pct)}% · {num(c.coef)} ECTS</span>; })()}
+                    {(() => { const r = Sch.courseRisk(c, sch); return r.level === 'ajourne' ? <span className="sch-chip bad">Aplazado</span> : r.level === 'danger' ? <span className="sch-chip bad">Bajo {num(r.floor)}</span> : r.level === 'low' ? <span className="sch-chip low">Bajo {sch.pass}</span> : null; })()}
                     {examOnly ? <span className="sch-chip only">Solo examen</span> : (c.parts || []).length > 0 && <span className="sch-chip split">{Sch.splitText(c)}</span>}
                   </div>
                   <div className="sch-bar" role="img" aria-label={`${num(st.graded)}% calificado`}><i style={{ width: `${Math.min(100, st.graded)}%` }} /></div>

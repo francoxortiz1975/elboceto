@@ -406,7 +406,13 @@ server.registerTool('school_summary', {
   if (one) return text(`SCHOOL · ${body}`);
   const up = Sch.upcoming(plan, td).map(({ course: c, deadline: d, days }) => `  ${d.date} (${Sch.daysText(days)}) · ${c.code || c.name} · ${Sch.DEADLINE_KIND_ES[d.kind] || 'Fecha'}: ${d.label}`).join('\n') || '  (ninguna fecha cargada)';
   const o = Sch.overall(plan, semester);
-  return text(`SCHOOL (hoy ${td}) · escala ${sch.max}, aprobar ${sch.pass} · promedio ${semester ? Sch.SEMESTER_ES[semester] : 'general'} ${numTxt(o.avg)}\n\nPRÓXIMAS FECHAS\n${up}\n\nCURSOS\n${body}`);
+  const rk = Sch.risks(plan);
+  const warn = [
+    ...rk.semesters.map((x) => `  ${Sch.SEMESTER_ES[x.sem]} en ${numTxt(x.avg)}: bajo ${sch.pass} quedaría aplazado`),
+    ...rk.courses.map((r) => `  ${r.course.code || r.course.name}: ${r.level === 'ajourne' ? 'APLAZADO (va a recuperación)' : r.level === 'danger' ? `bajo ${numTxt(r.floor)} (aplazaría)` : `bajo ${sch.pass}`}${r.needFloor !== null ? ` · necesita ${numTxt(r.needFloor)} en lo que falta para no quedar aplazado` : ''}`)
+  ].join('\n');
+  const year = rk.year.avg === null ? '' : `\nAÑO (provisional, ${rk.year.graded}/${rk.year.courses} cursos con nota): ${numTxt(rk.year.avg)}${rk.year.mention ? ` · ${rk.year.mention}` : ''}${warn ? `\nAVISOS\n${warn}` : '\nSin avisos de riesgo.'}`;
+  return text(`SCHOOL (hoy ${td}) · escala ${sch.max}, aprobar ${sch.pass} · promedio ${semester ? Sch.SEMESTER_ES[semester] : 'general'} ${numTxt(o.avg)}${year}\n\nPRÓXIMAS FECHAS\n${up}\n\nCURSOS\n${body}`);
 }));
 
 server.registerTool('school_add_course', {

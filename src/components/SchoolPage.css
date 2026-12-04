@@ -85,3 +85,13 @@
 .sch-tchip.sug { color: #fff; background: rgba(var(--g1), .28); border-color: rgba(var(--g1), .6); font-weight: 600; }
 .sch-tchip.quiet { margin-top: 4px; width: fit-content; background: none; border-color: transparent; color: var(--t2); padding: 0; min-height: 28px; text-decoration: underline; }
 .sch-pick[aria-pressed="true"] { border-color: rgba(var(--g1), .7); background: rgba(var(--g1), .16); }
+
+.sch-risks { list-style: none; margin: 0; padding: 4px 16px 6px; display: grid; }
+.sch-risks li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.06); font-size: .82rem; line-height: 1.4; }
+.sch-risks li:first-child { border-top: 0; }
+.sch-flag { font-size: .68rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.sch-flag.bad { color: var(--red); border-color: rgba(255,107,94,.55); }
+.sch-flag.warn { color: var(--amber); border-color: rgba(242,184,75,.55); }
+.sch-flag.ok { color: var(--green); border-color: rgba(79,214,160,.5); }
+.sch-chip.bad { color: #fff; background: #ef4444; border-color: transparent; }
+.sch-chip.low { color: var(--amber); border-color: rgba(242,184,75,.6); }
