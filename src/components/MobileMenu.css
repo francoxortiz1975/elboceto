@@ -17,8 +17,6 @@
 .mm-confirm div { display: flex; gap: 8px; }
 .mm-confirm button { flex: 1; min-height: 46px; border-radius: var(--radius-md); border: var(--border-strong); background: var(--bg-note); color: var(--text-ink); font: 600 .9rem var(--font-body); cursor: pointer; }
 .mm-confirm button.go { background: var(--text-ink); color: var(--bg-book); border-color: var(--text-ink); }
-/* Tickets and Finanzas live in the phone menu and the bottom bar: they leave the scrolling tab strip */
-@media (max-width: 768px) { .ap-seg button[title^="Abre"] { display: none; } }
 
 .mm-switch { width: 46px; height: 28px; border-radius: 999px; background: var(--bg-active); border: var(--border-strong); position: relative; flex: none; transition: background .15s; }
 .mm-switch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-muted); transition: transform .15s, background .15s; }

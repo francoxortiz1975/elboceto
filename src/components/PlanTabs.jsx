@@ -6,11 +6,11 @@ const TABS = [
   ['board', 'Tablero'],
   ['week', 'Semana'],
   ['month', 'Mes'],
-  ['social', 'Redes'],
   ['motor', 'Motor']
 ];
 
-// Switch between the ways of looking at the same plan.
+// Switch between the ways of looking at the same plan. Tickets, Finanzas and Redes are not here: they live in the side bar (computer),
+// the phone menu and the area panels (Redes opens from Sumay).
 export function PlanTabs({ value, onChange }) {
   const badges = useContext(PlanBadgeContext);
   return (
@@ -23,8 +23,6 @@ export function PlanTabs({ value, onChange }) {
           </button>
         );
       })}
-      <button onClick={() => { window.location.href = '/tickets'; }} title="Abre la consola de tickets">Tickets ↗</button>
-      <button onClick={() => { window.location.href = '/finanzas'; }} title="Abre tus finanzas">Finanzas ↗</button>
     </div>
   );
 }
