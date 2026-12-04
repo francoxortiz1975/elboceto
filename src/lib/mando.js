@@ -57,5 +57,14 @@ export function weekGrid(raw, now = new Date()) {
   return { days, today, rows };
 }
 
+// At night: how much sleep is left if one went to bed this minute, to get up at `wake` (minutes of the day). null during the day.
+export function sleepLeft(now = new Date(), wake = 7 * 60 + 30, from = 21 * 60) {
+  const min = now.getHours() * 60 + now.getMinutes();
+  if (min >= wake && min < from) return null;
+  const up = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (min >= from ? 1 : 0), Math.floor(wake / 60), wake % 60);
+  const total = Math.max(0, Math.round((up - now) / 60000));
+  return { total, text: `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}` };
+}
+
 // Positions (in % of the map) around the centre, the first area on top.
 export const ringPositions = (n) => Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return { x: 50 + 37 * Math.cos(a), y: 50 + 40 * Math.sin(a) }; });

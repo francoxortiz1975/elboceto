@@ -7,6 +7,9 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .mo-hud .mo-top h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: .3em; }
 .mo-clock { font: 500 1.4rem var(--mo-m); color: var(--mo-cy); }
+.mo-time { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.mo-sleep { font-size: .8rem; color: var(--mo-mu); } .mo-sleep b { font: 500 .95rem var(--mo-m); color: #eef2fa; }
+.mo-sleep.mid b { color: var(--mo-or); } .mo-sleep.low b { color: var(--mo-red); }
 .mo-back { color: var(--mo-cy); text-decoration: none; font-size: .85rem; }
 @media (min-width: 900px) { .mo-back { display: none; } }
 .mo-col { display: grid; gap: 12px; align-content: start; min-width: 0; }

@@ -9,7 +9,7 @@ import { addInbox, inboxSorted } from '../lib/inbox';
 import { upcoming, hasSchool } from '../lib/school';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 import { medilyftArea, ticketsOverview } from '../lib/panels';
-import { mapNodes, todayBlocks, ringPositions } from '../lib/mando';
+import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { AreaGoals } from './AreaGoals';
 import { WeekGlance } from './WeekGlance';
@@ -30,6 +30,7 @@ export function DeskHome({ plan, onChange }) {
   const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
   const sel = nodes.find((n) => n.id === picked) || null;
   const progress = goalProgress(plan);
+  const sleep = sleepLeft(now);
   const pos = ringPositions(nodes.length);
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const hide = hidesDone(plan);
@@ -50,7 +51,10 @@ export function DeskHome({ plan, onChange }) {
         <a className="mo-back" href="/">← Volver</a>
         <h1>FLDSMDFR</h1>
         <span className="mo-mu mo-mono">{DOW[now.getDay()]} {now.getDate()} de {MON[now.getMonth()]}</span>
-        <span className="mo-clock">{hhmm(now)}</span>
+        <span className="mo-time">
+          {sleep && <span className={`mo-sleep${sleep.total < 240 ? ' low' : sleep.total < 360 ? ' mid' : ''}`}>si duermes ya: <b>{sleep.text}</b> de sueño hasta las 7:30</span>}
+          <span className="mo-clock">{hhmm(now)}</span>
+        </span>
       </header>
 
       <div className="mo-col mo-l">

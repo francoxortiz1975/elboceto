@@ -1,7 +1,7 @@
 import { parseUsage, parseReset, resetDate, withUsage } from '../../src/lib/macStatus.js';
 import { possibleColors, readTempo, fetchTempo } from '../../src/lib/tempo.js';
 import { runs, runNow, pause, resume, reschedule, undoMove, replanNow, lastNight, nextMidnight, timeline } from '../../src/lib/irisControl.js';
-import { mapNodes, todayBlocks, ringPositions, weekGrid } from '../../src/lib/mando.js';
+import { mapNodes, todayBlocks, ringPositions, weekGrid, sleepLeft } from '../../src/lib/mando.js';
 import { addGoal, editGoal, deleteGoal, openGoals, goalsOf, goalProgress } from '../../src/lib/goals.js';
 import { rollover } from '../../src/lib/scheduler/rollover.js';
 import { mergePlans } from '../../src/lib/areaPlanMerge.js';
@@ -71,5 +71,7 @@ ok(td.list.map((i) => i.id).join() === 'n' && td.classes === 1 && td.classSpan[0
 ok(goalProgress(plan).pct === 0 && goalProgress(editGoal(g1, gid, { done: true })).pct === 25 && goalProgress(editGoal(other, other.goals[0].id, { done: true })).pct === 50, 'the centre: each area weighs the same and earns it with its objectives');
 const wk = weekGrid(withClass, NOW);
 ok(wk.days[0] === '2026-11-30' && wk.days[6] === '2026-12-06' && wk.rows[0].cells[4].some((c) => c.cls) && wk.rows[1].cells[3].length === 1, 'week grid by area and day');
+ok(sleepLeft(new Date(2026, 11, 4, 2, 35)).text === '4 h 55' && sleepLeft(new Date(2026, 11, 4, 23, 0)).text === '8 h 30', 'sleep left at night');
+ok(sleepLeft(new Date(2026, 11, 4, 7, 30)) === null && sleepLeft(new Date(2026, 11, 4, 15, 0)) === null, 'nothing during the day');
 console.log(bad ? `${bad} FAIL` : 'all ok');
 process.exit(bad ? 1 : 0);
