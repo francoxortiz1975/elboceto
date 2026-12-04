@@ -8,6 +8,16 @@ export const goalsOf = (plan, areaId) => allGoals(plan).filter((g) => g.area ===
   .sort((a, b) => Number(!!a.done) - Number(!!b.done) || String(a.date || '9999').localeCompare(String(b.date || '9999')) || String(a.created).localeCompare(String(b.created)));
 export const openGoals = (plan, areaId) => goalsOf(plan, areaId).filter((g) => !g.done);
 
+// The whole is 100 %: every area weighs the same (1 of N), and an area earns its part as its objectives are achieved.
+export function goalProgress(plan) {
+  const n = plan.areas.length;
+  const parts = plan.areas.map((a) => {
+    const g = allGoals(plan).filter((x) => x.area === a.id);
+    return { area: a, share: g.length ? g.filter((x) => x.done).length / g.length : 0 };
+  });
+  return { pct: n ? Math.round((parts.reduce((s, p) => s + p.share, 0) / n) * 100) : 0, parts };
+}
+
 export function addGoal(plan, areaId, text, date = '', now = new Date().toISOString()) {
   const clean = String(text || '').trim().slice(0, 200);
   if (!clean || !plan.areas.some((a) => a.id === areaId)) return plan;

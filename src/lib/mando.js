@@ -1,5 +1,5 @@
 // The numbers behind the home map: one node per area, today's blocks, and where each node leads.
-import { isoOf, durOf, completePastClasses, isClass } from './areaPlan';
+import { isoOf, durOf, completePastClasses, isClass, addDays } from './areaPlan';
 import { areaSummary } from './iris';
 import { medilyftArea, sumayArea } from './panels';
 import { openGoals } from './goals';
@@ -42,6 +42,19 @@ export function todayBlocks(raw, now = new Date()) {
     list, done: list.filter((i) => i.done).length, current: current ? current.id : null,
     classes: classes.length, classSpan: timed.length ? [Math.min(...timed.map((i) => i.at)), Math.max(...timed.map((i) => i.at + durOf(i)))] : null
   };
+}
+
+// This week, Monday to Sunday: for each area, the blocks of each day in time order.
+export function weekGrid(raw, now = new Date()) {
+  const plan = completePastClasses(raw, now);
+  const today = isoOf(now);
+  const monday = addDays(today, -((now.getDay() + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, k) => addDays(monday, k));
+  const rows = plan.areas.map((area) => ({
+    area,
+    cells: days.map((day) => plan.items.filter((i) => i.area === area.id && i.day === day).sort((a, b) => slot(a).localeCompare(slot(b))).map((item) => ({ item, cls: isClass(item) })))
+  }));
+  return { days, today, rows };
 }
 
 // Positions (in % of the map) around the centre, the first area on top.

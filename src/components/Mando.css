@@ -55,7 +55,8 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-node em { font: 500 .85rem var(--mo-m); font-style: normal; color: var(--c); }
 .mo-node small { display: block; color: var(--mo-mu); font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mo-core { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 164px; height: 164px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 1px solid var(--mo-cy); background: radial-gradient(circle, rgba(111,177,255,.28), #070c18 70%); box-shadow: 0 0 50px -8px var(--mo-cy), inset 0 0 30px -10px var(--mo-cy); text-decoration: none; color: inherit; }
-.mo-core strong { font: 500 2.1rem var(--mo-m); }
+.mo-core strong { font: 500 2.1rem var(--mo-m); position: relative; }
+.mo-core > svg { position: absolute; inset: -1px; width: 164px; height: 164px; }
 
 .mo-list { list-style: none; margin: 0; padding: 0; }
 .mo-list li { display: grid; grid-template-columns: var(--k, 44px) minmax(0,1fr); gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(130,180,255,.1); overflow-wrap: anywhere; }
@@ -68,13 +69,22 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-big { font: 500 1.65rem var(--mo-m); }
 .mo-capture { display: flex; gap: 8px; margin-bottom: 4px; } .mo-capture input { flex: 1; }
 
-/* what is coming, one card per area */
-.mo-coming { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.mo-coming .mo-w { display: flex; flex-direction: column; }
-.mo-coming .mo-a { margin-top: auto; padding-top: 8px; }
-.mo-hud .mo-coming .mo-h { color: var(--c); }
-.mo-coming .mo-w.on { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
-.mo-coming .mo-list li { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+/* the week at a glance */
+.nx-root a.mo-week { display: grid; gap: 8px; text-decoration: none; color: inherit; }
+.nx-root a.mo-week:hover { border-color: var(--mo-cy); }
+.mo-weekhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.mo-weekhead .mo-h, .mo-weekhead .mo-a { margin: 0; }
+.mo-week table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.mo-week thead th { font: 500 .66rem var(--mo-m); color: var(--mo-mu); padding: 0 0 6px; text-align: center; }
+.mo-week thead th:first-child { width: 22%; }
+.mo-week thead th.now { color: var(--mo-cy); }
+.mo-week tbody th { text-align: left; font-weight: 500; font-size: .74rem; color: var(--c); padding: 6px 6px 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-top: 1px solid rgba(130,180,255,.1); }
+.mo-week td { vertical-align: top; padding: 6px 3px; border-top: 1px solid rgba(130,180,255,.1); }
+.mo-week td.now { background: rgba(111,177,255,.1); }
+.mo-week td i { display: block; height: 7px; border-radius: 2px; background: var(--c); margin-bottom: 3px; }
+.mo-week td i.cls { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.mo-week td i.done { opacity: .28; }
+.mo-week td.past i:not(.done) { opacity: .65; }
 
 /* objectives */
 .mo-node small.mo-goal { color: var(--c); margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--c) 25%, transparent); }
