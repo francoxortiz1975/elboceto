@@ -1,0 +1,80 @@
+/* Dark theme of the whole app = the FLDSMDFR (Noche) look: near-black with ambient light, glass surfaces, thin borders, Geist.
+   EVERY rule here is under :root[data-theme="dark"], so the light theme stays exactly as it was. */
+:root[data-theme="dark"] {
+  --ink-rgb: 238, 242, 250;
+  --book-rgb: 7, 11, 20;
+  --bg-book: #04060b;
+  --bg-note: #0b101b;
+  --bg-postit: #121a2c;
+  --bg-hover: #121827;
+  --bg-active: #1a2336;
+  --text-ink: #eef2fa;
+  --text-muted: #8f9cb6;
+  --text-subtle: rgba(238, 242, 250, 0.34);
+  --border-hairline: 1px solid rgba(255, 255, 255, 0.075);
+  --border-strong: 1px solid rgba(255, 255, 255, 0.13);
+  --danger: #ff6b5e;
+  --danger-wash: rgba(255, 107, 94, 0.14);
+  --ap-now: #f2762e;
+  --ap-now-wash: rgba(242, 118, 46, 0.09);
+  --font-title: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+  --font-body: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --shadow-subtle: 0 8px 22px -14px rgba(0, 0, 0, 0.8);
+  --shadow-floating: 0 18px 40px -18px rgba(0, 0, 0, 0.85);
+}
+:root[data-theme="dark"] body { font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] .font-title, :root[data-theme="dark"] h1, :root[data-theme="dark"] h2, :root[data-theme="dark"] h3 { font-style: normal; font-weight: 500; letter-spacing: -0.01em; }
+:root[data-theme="dark"] .font-mono { letter-spacing: 0; }
+
+/* planner screens: the same ambient light as the other pages */
+:root[data-theme="dark"] .ap-root {
+  background:
+    radial-gradient(720px 520px at 104% -6%, rgba(40, 90, 225, 0.30), transparent 70%),
+    radial-gradient(640px 640px at 108% 66%, rgba(215, 100, 40, 0.18), transparent 70%),
+    radial-gradient(620px 520px at -10% 104%, rgba(40, 70, 165, 0.20), transparent 70%),
+    #04060b;
+}
+:root[data-theme="dark"] .ap-head h1 { font-weight: 500; font-size: 1.55rem; }
+:root[data-theme="dark"] .ap-band h2 { font-weight: 500; font-size: 1.12rem; }
+:root[data-theme="dark"] .ap-sub, :root[data-theme="dark"] .ap-flabel { letter-spacing: 0.06em; }
+
+/* switches, chips and buttons: glass, with a blue tint when chosen */
+:root[data-theme="dark"] .ap-seg { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 13px; background: rgba(255, 255, 255, 0.03); padding: 3px; gap: 2px; }
+:root[data-theme="dark"] .ap-seg button { background: transparent; border: 0; border-radius: 10px; }
+:root[data-theme="dark"] .ap-seg button + button { border-left: 0; }
+:root[data-theme="dark"] .ap-seg button[aria-pressed="true"] { background: rgba(111, 177, 255, 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgba(111, 177, 255, 0.45), 0 0 16px -4px rgba(111, 177, 255, 0.45); }
+:root[data-theme="dark"] .ap-seg button[aria-pressed="true"] .ap-badge { background: var(--ap-now); color: #fff; }
+:root[data-theme="dark"] .ap-chip, :root[data-theme="dark"] .ap-btn { background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.12); }
+:root[data-theme="dark"] .ap-chip[aria-pressed="false"] { opacity: 0.55; }
+:root[data-theme="dark"] .ap-chip:hover, :root[data-theme="dark"] .ap-btn:hover { border-color: rgba(255, 255, 255, 0.26); }
+
+/* the board: one glass panel; sticky parts stay opaque so nothing shows through */
+:root[data-theme="dark"] .ap-wrap { border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 18px; background: rgba(9, 13, 23, 0.72); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 40px -24px rgba(0, 0, 0, 0.9); }
+:root[data-theme="dark"] .ap-hcell, :root[data-theme="dark"] .ap-addcol { background: #0c1220; }
+:root[data-theme="dark"] .ap-rail { background: #0a0f1b; }
+:root[data-theme="dark"] .ap-band { background: #070b15; }
+:root[data-theme="dark"] .ap-chk { border-radius: 5px; }
+:root[data-theme="dark"] .ap-toast { background: #eef2fa; color: #05080f; border-radius: 12px; }
+
+/* floating header of the canvas, notes and planner */
+:root[data-theme="dark"] .reactive-floating-dock, :root[data-theme="dark"] .brand-header-top-left .brand-title {
+  background: rgba(11, 16, 27, 0.78); border: 1px solid rgba(255, 255, 255, 0.09);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+:root[data-theme="dark"] .dock-icon-btn.active { background: linear-gradient(160deg, #6fb1ff, #2f6bf0); color: #05080f; border-color: transparent; }
+:root[data-theme="dark"] .dock-icon-btn.active * { color: #05080f; }
+
+/* computer, dark: the planner gets the same side bar as the other screens */
+.dk-nav.dk-planner { display: none; }
+@media (min-width: 900px) {
+  :root[data-theme="dark"] .dk-nav.dk-planner { display: flex; z-index: 1100; }
+  :root[data-theme="dark"] .dk-planview { left: 216px !important; }
+  :root[data-theme="dark"] .dk-app[data-view="planner"] .brand-header-top-left { display: none; }
+}
+
+/* no italic serif leftovers in dark (week headings, brand, page titles) */
+:root[data-theme="dark"] .font-title, :root[data-theme="dark"] .brand-title { font-style: normal !important; }

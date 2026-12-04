@@ -12,9 +12,9 @@ const GROUPS = [
   [['/?view=planner&tab=day', 'Hoy', Sun], ['/?view=planner&tab=board', 'Planificador', CalendarRange], ['/?view=board', 'Lienzo', PenLine], ['/?view=notes', 'Notas', FileText]]
 ];
 
-export function DeskNav({ path }) {
+export function DeskNav({ path, className = '' }) {
   return (
-    <nav className="dk-nav" aria-label="FLDSMDFR">
+    <nav className={`dk-nav ${className}`.trim()} aria-label="FLDSMDFR">
       <a className="dk-brand" href="/inicio">FLDSMDFR</a>
       {GROUPS.map((g, i) => (
         <div key={g[0][0]} className="dk-group">

@@ -32,6 +32,7 @@ import sumayPlan from '../../docs/sumay-instagram.plan.json';
 import { exportContentPlan, baseStackIds } from '../lib/contentPlan';
 import { AuthButton } from '../components/AuthButton';
 import { SaveButton } from '../components/SaveButton';
+import { DeskNav } from '../components/DeskShell';
 import { LoadButton } from '../components/LoadButton';
 
 export function DesktopAppLayout({
@@ -127,7 +128,9 @@ export function DesktopAppLayout({
     `translateY(${(VIEW_ORDER.indexOf(view) - VIEW_ORDER.indexOf(activeView)) * 100}vh)`;
 
   return (
-    <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
+    <div className="dk-app" data-view={activeView} style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
+      {/* Dark theme on the computer: the planner shares the side bar of the other screens (hidden in light, see noche-app.css) */}
+      {activeView === 'planner' && <DeskNav path={`/?view=planner&tab=${planTab === 'day' ? 'day' : 'board'}`} className="dk-planner" />}
       {/* Permanent Top-Left Brand Title */}
       <div className="brand-header-top-left">
         <a className="brand-title" href="/inicio" title="Ir al Inicio de FLDSMDFR" style={{ fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif", fontWeight: 600, letterSpacing: '.12em', fontStyle: 'normal', textDecoration: 'none' }}>FLDSMDFR ↗</a>
@@ -636,6 +639,7 @@ export function DesktopAppLayout({
 
       {/* View 3: Plan — area board, week and month (BELOW MAIN BOARD) */}
       <div
+        className="dk-planview"
         style={{
           position: 'absolute',
           inset: 0,
