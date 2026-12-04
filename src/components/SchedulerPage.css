@@ -112,3 +112,34 @@
 .sc-prop.no { color: var(--ap-now); }
 .sc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .sc-acts.alts { padding-top: 2px; border-top: 1px dashed rgba(var(--ink-rgb), 0.16); padding-top: 8px; }
+
+/* Motor → Pendientes: what needs a decision first, then what was moved */
+.pd { display: grid; gap: 18px; max-width: 880px; }
+.pd-sec { border: var(--border-hairline); border-radius: 16px; background: var(--bg-note); padding: 16px 18px; display: grid; gap: 12px; }
+.pd-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.pd-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.pd-head p { margin: 2px 0 0; font-size: 0.85rem; color: var(--text-muted); }
+.pd-sec h3 { margin: 4px 0 -4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.pd-list, .pd-moves { list-style: none; margin: 0; padding: 0; display: grid; }
+.pd-card { display: grid; gap: 10px; padding: 14px 0; border-top: var(--border-hairline); }
+.pd-card:first-child { border-top: 0; padding-top: 6px; }
+.pd-top { display: flex; align-items: flex-start; gap: 10px; }
+.pd-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; }
+.pd-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pd-name b { font-size: 0.98rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.pd-name span { font-size: 0.82rem; color: var(--text-muted); }
+.pd-tag { flex: none; font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ap-now); color: var(--ap-now); white-space: nowrap; }
+.pd-prop { margin: 0 0 0 20px; font-size: 0.88rem; }
+.pd-prop span { color: var(--text-muted); }
+.pd-prop.warn { color: var(--ap-now); }
+.pd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 20px; }
+.sc-root .pd .ap-btn { min-height: 34px; padding: 0 14px; font-size: 0.82rem; }
+.sc-root .pd .ap-btn.ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+.pd-moves li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 9px 0; border-top: var(--border-hairline); font-size: 0.9rem; }
+.pd-moves li:first-child { border-top: 0; }
+.pd-moves li > span:first-child { overflow-wrap: anywhere; }
+.pd-when { display: inline-flex; gap: 10px; align-items: baseline; font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pd-when s { opacity: 0.7; }
+.pd-when b { color: var(--text-ink); font-weight: 600; }
+.pd-left summary { cursor: pointer; font-size: 0.82rem; color: var(--text-muted); padding: 4px 0; }
+@media (max-width: 700px) { .pd-moves li { grid-template-columns: 1fr; gap: 3px; } .pd-prop, .pd-acts { margin-left: 0; } .pd-top { flex-wrap: wrap; } }

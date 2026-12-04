@@ -221,9 +221,10 @@ export function importSchedule(plan, schedule) {
   return { plan: { ...plan, areas, items: [...plan.items, ...fresh] }, added: fresh.length, total: schedule.items.length };
 }
 
-// Imported timetable classes (id "im-…", with a start time) are ticked as done once they have ended: nobody does them "later".
+// Imported timetable classes (id "im-…", or meetings taken from a screenshot of the timetable, with a start time) are ticked as done once they have
+// ended: nobody does them "later".
 // Only classes; every other block stays as it is. Returns the same plan object when nothing changes.
-export const isClass = (it) => typeof it.id === 'string' && it.id.startsWith('im-') && typeof it.at === 'number';
+export const isClass = (it) => typeof it.at === 'number' && ((typeof it.id === 'string' && it.id.startsWith('im-')) || (it.kind === 'meeting' && it.src === 'captura del horario'));
 export function completePastClasses(plan, now = new Date()) {
   const today = isoOf(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();

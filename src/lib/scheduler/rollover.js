@@ -9,6 +9,7 @@
 //          and anything with no room, which stays in Pendientes for the user
 //   4. a summary is stored (lastRollover) so the app can say what happened overnight and offer Deshacer
 
+import { examFor } from '../studyExam';
 import { getScheduler, buildEngineInput, isMeeting, nowMinutes } from './config';
 import { runEngine } from './engine';
 import { runGenerators } from './generate';
@@ -38,9 +39,12 @@ export function rollover(plan, today, { nowMin = nowMinutes(), by = 'auto', now 
   // 3. overdue work
   const skipped = new Set(getScheduler(cur).history.filter((h) => h.kind === 'skip').map((h) => h.id));
   const overdue = overdueItems(cur, today);
-  const movable = overdue.filter((i) => !i.lock && !isMeeting(i) && !skipped.has(i.id));
+  // study for a test that already happened is not moved: it would land after it
+  const passed = (i) => { const d = examFor(cur, i); return !!d && d.date < today; };
+  const movable = overdue.filter((i) => !i.lock && !isMeeting(i) && !skipped.has(i.id) && !passed(i));
   const moves = []; const undos = [];
   let lastRes = null;
+  const late = new Set();
   if (movable.length) {
     const inp = buildEngineInput(cur, today);
     const res = runEngine(inp.cfg, inp.tasks, { today, nowMin, blocks: inp.blocks });
@@ -49,6 +53,8 @@ export function rollover(plan, today, { nowMin = nowMinutes(), by = 'auto', now 
       const p = res.placed.find((x) => x.task.id === it.id);
       if (!p) return;
       const target = { day: res.G.days[p.choice.d], at: p.choice.start, dur: p.task.dur };
+      const exam = examFor(cur, it);
+      if (exam && target.day >= exam.date) { late.add(it.id); return; }
       const out = resolveItem(cur, it.id, { action: 'move', via: 'auto', target, today, by, now });
       cur = out.plan;
       if (out.undo) undos.push(out.undo);
@@ -57,7 +63,7 @@ export function rollover(plan, today, { nowMin = nowMinutes(), by = 'auto', now 
   }
   const moved = new Set(moves.map((m) => m.id));
   const noRoom = (i) => { const t = (lastRes && lastRes.unplaced.find((x) => x.task.id === i.id)); return t && t.task.win ? `sin hueco en ${t.task.winLabel}` : 'sin hueco'; };
-  const left = overdue.filter((i) => !moved.has(i.id)).map((i) => ({ id: i.id, area: i.area, day: i.day, title: i.text, why: i.lock ? 'candado' : isMeeting(i) ? 'reunión' : skipped.has(i.id) ? 'la dejaste' : noRoom(i) }));
+  const left = overdue.filter((i) => !moved.has(i.id)).map((i) => ({ id: i.id, area: i.area, day: i.day, title: i.text, why: passed(i) ? 'la prueba ya pasó' : late.has(i.id) ? 'no cabe antes de la prueba' : i.lock ? 'candado' : isMeeting(i) ? 'reunión' : skipped.has(i.id) ? 'la dejaste' : noRoom(i) }));
 
   const last = {
     day: today, t: now, by, moves, undos, left,

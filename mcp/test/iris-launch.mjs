@@ -443,3 +443,8 @@ ok(markDeployed(md3.plan, 'h1').error.includes('Ya está') && markDeployed(hand,
 const imp = migrateToDev({ areas: [], items: [{ id: 'z1', area: 'm', text: 'Subir X a main', done: false, day: '2026-11-30', at: 600, deploy: { stack: 'q' } }, { id: 'z2', area: 'm', text: 'Tarea suelta', done: false, day: '2026-11-30', at: 'any' }] }, 'm', '2026-11-30');
 ok(!imp.items.find((i) => i.id === 'z1').dev && imp.items.find((i) => i.id === 'z2').dev, 'a deploy block is never turned into a ticket (it used to, and then it asked to be validated and pushed itself)');
 
+
+// ---- timetable taken from a screenshot also counts as classes ----
+const shot = { items: [{ id: 'ap_c', day: '2026-11-20', at: 600, dur: 90, kind: 'meeting', src: 'captura del horario', done: false, lock: true }, { id: 'ap_m', day: '2026-11-20', at: 600, dur: 30, kind: 'meeting', done: false }] };
+const shotDone = completePastClasses(shot, new Date(2026, 10, 20, 13, 0));
+ok(shotDone.items[0].done === true && shotDone.items[1].done === false, 'a past class from a timetable screenshot is ticked; an ordinary meeting is not');

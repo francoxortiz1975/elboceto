@@ -78,3 +78,6 @@
 
 /* no italic serif leftovers in dark (week headings, brand, page titles) */
 :root[data-theme="dark"] .font-title, :root[data-theme="dark"] .brand-title { font-style: normal !important; }
+
+:root[data-theme="dark"] .ap-root .ap-btn.primary, :root[data-theme="dark"] .sc-root .ap-btn.primary { background: linear-gradient(160deg, #6fb1ff, #2f6bf0); border-color: transparent; color: #05080f; font-weight: 600; }
+:root[data-theme="dark"] .ap-root .ap-btn:disabled { opacity: 0.45; }

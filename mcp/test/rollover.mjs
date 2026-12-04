@@ -53,3 +53,13 @@ ok(nts.some((n) => n.area === 'l' && /Factura Loginet/.test(n.text)), 'rollover 
 ok(nts.some((n) => /Reunión cliente/.test(n.text) && /reunión/.test(n.text)) && nts.some((n) => /candado/.test(n.text)), 'things left for the user are also reported to their area');
 ok(nts.every((n) => n.dir === 'to_area' && !n.read), 'all of them are unread notes for the areas');
 ok(((undoRollover(r.plan).iris || {}).notes || []).some((n) => n.from === 'user' && /deshizo/.test(n.text)), 'undoing the rollover tells the areas too');
+
+// ---- study for a test is never moved past the test ----
+const st = (id, day) => ({ id, area: 'm', course: 'c1', text: id, done: false, day, at: 1260, dur: 60 });
+const exam = (date) => ({ max: 20, pass: 10, courses: [{ id: 'c1', name: 'POO', coef: 3, grades: [], deadlines: [{ id: 'd', label: 'CC', date, kind: 'cc' }] }] });
+const gone = rollover({ ...mk(), items: [st('estudio', '2026-11-16')], school: exam('2026-11-17') }, today, { nowMin: 0 });
+ok(gone.plan.items.find((i) => i.id === 'estudio').day === '2026-11-16' && gone.plan.scheduler.lastRollover.left.some((l) => l.why === 'la prueba ya pasó'), 'study for a test that already happened stays where it was');
+const near = rollover({ ...mk(), items: [st('estudio', '2026-11-17')], school: exam(today) }, today, { nowMin: 0 });
+ok(near.plan.items.find((i) => i.id === 'estudio').day === '2026-11-17' && near.plan.scheduler.lastRollover.left.some((l) => l.why === 'no cabe antes de la prueba'), 'when the only free slot is on or after the test, it is not moved there');
+const fine = rollover({ ...mk(), items: [st('estudio', '2026-11-17')], school: exam('2026-12-10') }, today, { nowMin: 0 });
+ok(fine.plan.items.find((i) => i.id === 'estudio').day >= today && fine.plan.items.find((i) => i.id === 'estudio').day < '2026-12-10', 'with room before the test it is moved as usual');

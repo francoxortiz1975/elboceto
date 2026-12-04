@@ -9,6 +9,7 @@ import { getScheduler, attrsOf, ruleOf, areaWindow, windowLabel, isMeeting, kind
 import { overdueItems, resolveItem, undoResolve, whyPlaced } from '../lib/scheduler/overdue';
 import { planHabits, habitStatus, newHabit, withNewArea } from '../lib/scheduler/generate';
 import { undoRollover } from '../lib/scheduler/rollover';
+import { examFor } from '../lib/studyExam';
 import { notesOf, markRead, unreadFor } from '../lib/iris';
 import { isAutoStart, stateOf, LAUNCH_STATE_ES } from '../lib/irisLaunch';
 import './SchedulerPage.css';
@@ -114,7 +115,7 @@ export function SchedulerPage({ plan, onChange, onBack, compact, tab, onTabChang
 /* ---------- Pendientes de ayer ---------- */
 const clock = (day, at) => (typeof at === 'number' ? `${dayLabel(day)} ${fmtMin(at)}` : dayLabel(day));
 
-function PendingPanel({ res, today, overdue, onChange, colorOf, areaName, cfg }) {
+function PendingPanel({ plan, res, today, overdue, onChange, colorOf, areaName, cfg }) {
   const [last, setLast] = useState(null); // { undo, text } of the last action
   const [hidden, setHidden] = useState(() => new Set());
   const [alts, setAlts] = useState(null); // item id whose alternatives are open
@@ -130,63 +131,56 @@ function PendingPanel({ res, today, overdue, onChange, colorOf, areaName, cfg })
   const rows = overdue.filter((it) => !hidden.has(it.id));
   const yesterday = rows.filter((it) => it.day === addDays(today, -1));
   const older = rows.filter((it) => it.day !== addDays(today, -1));
-  const acceptAll = () => {
-    const todo = rows.filter((it) => place(it.id));
+  const acceptAll = (todo) => {
     onChange((p) => todo.reduce((acc, it) => { const pl = place(it.id); return resolveItem(acc, it.id, { action: 'move', via: 'accept', target: target(pl, pl.choice), today }).plan; }, p));
     setLast({ undo: null, text: `${todo.length} propuestas aceptadas.` });
   };
 
   const card = (it) => {
-    const pl = place(it.id); const nr = noRoom(it.id); const late = daysBetween(it.day, today);
+    const late = daysBetween(it.day, today);
+    const exam = examFor(plan, it);
+    const passed = !!exam && exam.date < today;
+    let pl = passed ? null : place(it.id);
+    if (pl && exam && res.G.days[pl.choice.d] >= exam.date) pl = null; // a slot after the test is no use
+    const nr = noRoom(it.id);
+    const drop = () => act(it, { action: 'later' }, `“${it.text}” pasa a Más adelante.`);
     return (
-      <div className="sc-card" key={it.id}>
-        <div className="sc-head">
-          <i className="sc-dot" style={{ background: colorOf(it.area) }} />
-          <b className="sc-ttl">{it.text}</b>
-          <span className="sc-stat">{areaName(it.area)} · era {clock(it.day, it.at)} · {late === 1 ? 'ayer' : `hace ${late} días`}</span>
+      <li className="pd-card" key={it.id}>
+        <div className="pd-top">
+          <i className="pd-dot" style={{ background: colorOf(it.area) }} />
+          <div className="pd-name">
+            <b>{it.text}</b>
+            <span>{areaName(it.area)} · {clock(it.day, it.at)} · {late === 1 ? 'ayer' : `hace ${late} días`}</span>
+          </div>
+          {it.lock && <span className="pd-tag">Con candado</span>}
+          {passed && <span className="pd-tag">La prueba ya pasó</span>}
         </div>
         {pl && (
-          <div className="sc-prop">
-            <span>Propuesta: <b>{clock(res.G.days[pl.choice.d], pl.choice.start)}</b></span>
-            {whyPlaced(pl.choice.parts) && <span className="sc-stat">por {whyPlaced(pl.choice.parts)}</span>}
-          </div>
+          <p className="pd-prop">Propuesta: <b>{clock(res.G.days[pl.choice.d], pl.choice.start)}</b>{whyPlaced(pl.choice.parts) ? <span> · por {whyPlaced(pl.choice.parts)}</span> : null}</p>
         )}
-        {nr && <div className="sc-prop no">{nr.reason} Elige qué hacer con ella.</div>}
-        {it.lock && <div className="sc-prop no">Tenía candado, así que el motor no la mueve solo. Elige qué hacer con ella.</div>}
-        <div className="sc-acts">
-          {it.lock && <button className="ap-btn primary" onClick={() => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, lock: undefined } : i)) }))}>Quitar candado y proponer hueco</button>}
-          {pl && <button className="ap-btn primary" onClick={() => act(it, { action: 'move', via: 'accept', target: target(pl, pl.choice) }, `“${it.text}” movida a ${clock(res.G.days[pl.choice.d], pl.choice.start)}.`)}>Aceptar</button>}
+        {!pl && !passed && !it.lock && nr && <p className="pd-prop warn">{nr.reason}</p>}
+        <div className="pd-acts">
+          {pl && <button className="ap-btn primary" onClick={() => act(it, { action: 'move', via: 'accept', target: target(pl, pl.choice) }, `“${it.text}” movida a ${clock(res.G.days[pl.choice.d], pl.choice.start)}.`)}>Mover ahí</button>}
+          <button className={`ap-btn${pl ? '' : ' primary'}`} onClick={() => act(it, { action: 'done' }, `“${it.text}” marcada como hecha.`)}>Ya está hecha</button>
           {pl && pl.alts.length > 0 && <button className="ap-btn" aria-expanded={alts === it.id} onClick={() => setAlts(alts === it.id ? null : it.id)}>Otro hueco</button>}
-          <button className="ap-btn" onClick={() => act(it, { action: 'done' }, `“${it.text}” marcada como hecha.`)}>Ya está hecha</button>
-          <button className="ap-btn" onClick={() => act(it, { action: 'later' }, `“${it.text}” pasa a Más adelante.`)}>A “Más adelante”</button>
-          <button className="ap-btn" onClick={() => { act(it, { action: 'skip' }, `“${it.text}” se queda como está.`); setHidden((h) => new Set(h).add(it.id)); }}>Dejar</button>
+          {it.lock && !passed && <button className="ap-btn" onClick={() => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, lock: undefined } : i)) }))}>Quitar candado</button>}
+          <button className="ap-btn" onClick={drop}>Más adelante</button>
+          <button className="ap-btn ghost" onClick={() => { act(it, { action: 'skip' }, `“${it.text}” se queda como está.`); setHidden((h) => new Set(h).add(it.id)); }}>Dejar</button>
         </div>
         {pl && alts === it.id && (
-          <div className="sc-acts alts">
-            {pl.alts.map((a, i) => <button key={i} className="ap-btn" onClick={() => act(it, { action: 'move', via: 'alt', target: target(pl, a) }, `“${it.text}” movida a ${clock(res.G.days[a.d], a.start)}.`)}>{clock(res.G.days[a.d], a.start)}</button>)}
+          <div className="pd-acts">
+            {pl.alts.filter((a) => !exam || res.G.days[a.d] < exam.date).map((a, i) => <button key={i} className="ap-btn" onClick={() => act(it, { action: 'move', via: 'alt', target: target(pl, a) }, `“${it.text}” movida a ${clock(res.G.days[a.d], a.start)}.`)}>{clock(res.G.days[a.d], a.start)}</button>)}
           </div>
         )}
-      </div>
+      </li>
     );
   };
 
   const lr = cfg.lastRollover && cfg.lastRollover.day === today ? cfg.lastRollover : null;
-  const whenTxt = (m) => clock(m.day, m.at);
+  const usable = (it) => { const pl = place(it.id); if (!pl) return false; const x = examFor(plan, it); return !x || (x.date >= today && res.G.days[pl.choice.d] < x.date); };
+  const acceptable = rows.filter(usable);
   return (
-    <>
-      {lr && (
-        <div className="sc-card">
-          <div className="sc-head"><b className="sc-ttl">Reagendamiento de esta noche</b>
-            <span className="sc-stat">{lr.undone ? 'deshecho' : `${lr.moves.length} movidas · ${lr.left.length} esperan tu decisión`}</span></div>
-          {lr.moves.map((m) => <div className="sc-stat" key={m.id}>“{m.title}”: {whenTxt(m.from)} → <b>{whenTxt(m.to)}</b></div>)}
-          {!lr.moves.length && !lr.undone && <div className="sc-stat">No hubo nada que mover.</div>}
-          {(lr.habitsAdded > 0 || lr.habitsMissed > 0) && <div className="sc-stat">Hábitos: {lr.habitsMissed} sin hacer ayer · {lr.habitsAdded} bloques nuevos planificados.</div>}
-          {lr.closed > 0 && <div className="sc-stat">{lr.closed} {lr.closed === 1 ? 'evento fijo cerrado' : 'eventos fijos cerrados'} (ya pasaron).</div>}
-          {lr.left.map((l) => <div className="sc-stat" key={l.id}>Pendiente: “{l.title}” ({l.why}).</div>)}
-          {lr.moves.length > 0 && <div className="sc-acts"><button className="ap-btn" onClick={() => onChange((p) => undoRollover(p))}>Deshacer lo que movió</button></div>}
-        </div>
-      )}
-      <p className="sc-note">Lo que estaba planeado para días pasados y no se marcó como hecho. Para cada cosa, el motor propone un nuevo hueco con su motivo; tú decides. Todo queda registrado para que aprenda de lo que aceptas y de lo que no.</p>
+    <div className="pd">
       {last && (
         <div className="sc-apply">
           <span>{last.text}</span>
@@ -194,19 +188,37 @@ function PendingPanel({ res, today, overdue, onChange, colorOf, areaName, cfg })
           <button className="ap-btn" onClick={() => setLast(null)}>Cerrar</button>
         </div>
       )}
-      {!rows.length ? (
-        <div className="sc-empty">Nada pendiente de días anteriores. Buen día.</div>
-      ) : (
-        <div className="sc-stack">
-          <div className="sc-filters">
-            <span className="sc-stat">{rows.length} {rows.length === 1 ? 'pendiente' : 'pendientes'}</span>
-            <button className="ap-btn" disabled={!rows.some((it) => place(it.id))} onClick={acceptAll}>Aceptar todas las propuestas</button>
-          </div>
-          {yesterday.length > 0 && <><div className="sc-stage" style={{ borderTop: 0, paddingTop: 0 }}>De ayer</div>{yesterday.map(card)}</>}
-          {older.length > 0 && <><div className="sc-stage" style={yesterday.length ? undefined : { borderTop: 0, paddingTop: 0 }}>Anteriores</div>{older.map(card)}</>}
-        </div>
+
+      <section className="pd-sec">
+        <header className="pd-head">
+          <div><h2>Por decidir</h2><p>{rows.length ? 'Estaba planeado para días pasados y no se marcó como hecho.' : 'Nada pendiente de días anteriores. Buen día.'}</p></div>
+          {acceptable.length > 1 && <button className="ap-btn primary" onClick={() => acceptAll(acceptable)}>Mover las {acceptable.length} propuestas</button>}
+        </header>
+        {yesterday.length > 0 && <><h3>Ayer</h3><ul className="pd-list">{yesterday.map(card)}</ul></>}
+        {older.length > 0 && <><h3>Antes</h3><ul className="pd-list">{older.map(card)}</ul></>}
+      </section>
+
+      {lr && (
+        <section className="pd-sec">
+          <header className="pd-head">
+            <div><h2>Lo que moví anoche</h2><p>{lr.undone ? 'Deshecho.' : lr.moves.length ? `${lr.moves.length} ${lr.moves.length === 1 ? 'bloque cambió' : 'bloques cambiaron'} de sitio.` : 'No hubo nada que mover.'}{lr.closed > 0 ? ` ${lr.closed} ${lr.closed === 1 ? 'evento fijo cerrado' : 'eventos fijos cerrados'}.` : ''}{(lr.habitsAdded > 0 || lr.habitsMissed > 0) ? ` Hábitos: ${lr.habitsMissed} sin hacer, ${lr.habitsAdded} nuevos.` : ''}</p></div>
+            {lr.moves.length > 0 && <button className="ap-btn" onClick={() => onChange((p) => undoRollover(p))}>Deshacer</button>}
+          </header>
+          {lr.moves.length > 0 && (
+            <ul className="pd-moves">
+              {lr.moves.map((m) => (
+                <li key={m.id}><span>{m.title}</span><span className="pd-when"><s>{clock(m.from.day, m.from.at)}</s><b>{clock(m.to.day, m.to.at)}</b></span></li>
+              ))}
+            </ul>
+          )}
+          {lr.left.length > 0 && (
+            <details className="pd-left"><summary>{lr.left.length} sin mover</summary>
+              <ul className="pd-moves">{lr.left.map((l) => <li key={l.id}><span>{l.title}</span><span className="pd-when">{l.why}</span></li>)}</ul>
+            </details>
+          )}
+        </section>
       )}
-    </>
+    </div>
   );
 }
 
