@@ -13,6 +13,7 @@ import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { AreaGoals } from './AreaGoals';
 import { WeekGlance } from './WeekGlance';
+import { GoalTimeline } from './GoalTimeline';
 import { goalProgress } from '../lib/goals';
 
 const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
@@ -112,6 +113,7 @@ export function DeskHome({ plan, onChange }) {
             <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} />
           </section>
         )}
+        <GoalTimeline plan={plan} now={now} onChange={onChange} />
         <WeekGlance plan={plan} now={now} />
       </div>
 
