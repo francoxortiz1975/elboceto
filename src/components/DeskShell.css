@@ -1,5 +1,5 @@
 /* Computer layout. Everything is inside min-width queries: the phone is untouched. */
-.dk-nav { display: none; }
+.dk-nav, .dk-show { display: none; }
 
 @media (min-width: 900px) {
   .dk-nav { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 216px; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; overflow-y: auto;
@@ -40,4 +40,24 @@
   .dk-undo { display: grid; grid-template-columns: 1fr 40px; gap: 6px; }
   .dk-undo button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: transparent; color: #b4bcc9; font: 500 .8rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
   .dk-undo button:hover { background: rgba(255,255,255,.06); color: #fff; }
+}
+
+@media (min-width: 900px) {
+  .dk-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .dk-top .dk-brand { padding-bottom: 4px; }
+  .dk-hide, .dk-show { align-items: center; justify-content: center; border-radius: 10px; color: #b4bcc9; cursor: pointer; padding: 0; }
+  .dk-hide { display: flex; flex: none; width: 32px; height: 32px; border: 0; background: transparent; }
+  .dk-hide:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .dk-show { position: fixed; z-index: 1100; left: 12px; bottom: 12px; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.14); background: #0b101b; }
+  .dk-show:hover { color: #fff; border-color: #6fb1ff; }
+  .dk-hide:focus-visible, .dk-show:focus-visible { outline: 2px solid #6fb1ff; outline-offset: 2px; }
+
+  /* hidden: the bar goes, a button brings it back, and every page takes the full width */
+  html.dk-hidden .dk-nav { display: none !important; }
+  html.dk-hidden .dk-show:not(.dk-planner) { display: flex; }
+  :root.dk-hidden[data-theme="dark"] .dk-show.dk-planner { display: flex; }
+  html.dk-hidden body.has-desknav .nx-root:not(.embed) { left: 0; }
+  html.dk-hidden body.has-desknav .dk-stage { inset: 0; }
+  html.dk-hidden body.has-desknav .tk-root { left: 0; }
+  :root.dk-hidden[data-theme="dark"] .dk-planview { left: 0 !important; }
 }
