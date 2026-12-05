@@ -1,14 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="g" cx="50%" cy="50%" r="55%">
-      <stop offset="0" stop-color="#2f6bf0" stop-opacity=".85"/>
-      <stop offset=".45" stop-color="#2f6bf0" stop-opacity=".38"/>
-      <stop offset="1" stop-color="#2f6bf0" stop-opacity="0"/>
+    <radialGradient id="g" cx="50%" cy="50%" r="62%">
+      <stop offset="0" stop-color="#2f7bff" stop-opacity=".95"/>
+      <stop offset=".42" stop-color="#2456c8" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#04102e" stop-opacity="0"/>
     </radialGradient>
-    <filter id="b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="b" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="s" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
-  <rect width="512" height="512" fill="#04060b"/>
+  <rect width="512" height="512" fill="#030714"/>
   <rect width="512" height="512" fill="url(#g)"/>
-  <path fill="#6fb1ff" filter="url(#b)" d="M168 120H356V172H226V232H332V284H226V392H168Z"/>
-  <path fill="#ffffff" d="M168 120H356V172H226V232H332V284H226V392H168Z"/>
+  <g fill="none" stroke="#bfe0ff">
+    <circle cx="256" cy="256" r="204" stroke-width="2" opacity=".35"/>
+    <circle cx="256" cy="256" r="188" stroke-width="9" stroke-dasharray="3 21.6" opacity=".28"/>
+    <path d="M256 52A204 204 0 0 1 460 256M256 460A204 204 0 0 1 52 256" stroke-width="6" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <g id="f" fill="#cfe6ff" filter="url(#b)" opacity=".95">
+    <rect x="144" y="116" width="76" height="280" rx="20"/><rect x="236" y="116" width="136" height="76" rx="20"/><rect x="236" y="214" width="96" height="76" rx="20"/>
+  </g>
+  <g fill="#ffffff" filter="url(#s)" opacity=".8">
+    <rect x="144" y="116" width="76" height="280" rx="20"/><rect x="236" y="116" width="136" height="76" rx="20"/><rect x="236" y="214" width="96" height="76" rx="20"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="144" y="116" width="76" height="280" rx="20"/><rect x="236" y="116" width="136" height="76" rx="20"/><rect x="236" y="214" width="96" height="76" rx="20"/>
+  </g>
 </svg>
