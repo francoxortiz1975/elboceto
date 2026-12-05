@@ -740,9 +740,11 @@ function parseTextToBlocks(rawText) {
   // Explicit sync in both directions, for the Guardar/Cargar buttons.
   const handleSaveToCloud = useCallback(() => {
     if (!user) return Promise.reject(new Error('No hay sesión iniciada'));
+    // Uploading before this device has taken the cloud copy would delete in the cloud whatever it does not have yet.
+    if (reconciledUserId !== user.id) return Promise.reject(new Error('Espera: todavía se está descargando tu copia de la nube'));
     markPushed({ notes, documents, plannerTasks });
     return syncLocalToCloud(user.id, { notes, documents, plannerTasks, gridMode, viewport });
-  }, [user, notes, documents, plannerTasks, gridMode, viewport]);
+  }, [user, reconciledUserId, notes, documents, plannerTasks, gridMode, viewport]);
 
   // Automatic background sync, once the initial reconcile above has settled
   // (avoids racing a fresh pull with an auto-push of stale pre-reconcile

@@ -5,12 +5,13 @@ import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
 import './AccountPanel.css';
 
-// Account, manual save and load. Lives at the bottom of the side bar and inside the ⋮ menu. Loading replaces what you see, so it asks first.
+// Account, manual upload and download (notes and canvas; the plan syncs by itself). Lives at the bottom of the side bar and inside the
+// ⋮ menu. Both replace one side with the other, so both ask first, and the names say which way things travel.
 export function AccountPanel({ onSave, onLoad, collapsible = false }) {
   const { user, loading, signOut } = useAuth();
   const [login, setLogin] = useState(false);
   const [open, setOpen] = useState(!collapsible);
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState(null); // null | 'save' | 'load'
   const [state, setState] = useState({ save: 'idle', load: 'idle' });
   if (loading) return null;
   const run = async (kind, fn) => {
@@ -32,16 +33,17 @@ export function AccountPanel({ onSave, onLoad, collapsible = false }) {
           </button>
           {open && (
             <div className="acc-list">
-              {onSave && <button type="button" className="acc-btn" disabled={state.save === 'busy'} onClick={() => run('save', onSave)}>{icon(state.save, CloudUpload)} {text(state.save, 'Guardar en la nube', 'Guardando…', 'Guardado')}</button>}
-              {onLoad && !ask && <button type="button" className="acc-btn" disabled={state.load === 'busy'} onClick={() => setAsk(true)}>{icon(state.load, CloudDownload)} {text(state.load, 'Cargar de la nube', 'Cargando…', 'Cargado')}</button>}
-              {onLoad && ask && (
-                <div className="acc-ask">
-                  <span>Esto reemplaza lo que ves por lo guardado en la nube. ¿Seguro?</span>
-                  <div><button type="button" className="acc-btn" onClick={() => setAsk(false)}>Cancelar</button><button type="button" className="acc-btn go" onClick={() => { setAsk(false); run('load', onLoad); }}>Cargar</button></div>
+              {!ask && onSave && <button type="button" className="acc-btn" disabled={state.save === 'busy'} onClick={() => setAsk('save')}>{icon(state.save, CloudUpload)} {text(state.save, 'Subir a la nube', 'Subiendo…', 'Subido')}</button>}
+              {!ask && onLoad && <button type="button" className="acc-btn" disabled={state.load === 'busy'} onClick={() => setAsk('load')}>{icon(state.load, CloudDownload)} {text(state.load, 'Descargar de la nube', 'Descargando…', 'Descargado')}</button>}
+              {ask && (
+                <div className="acc-ask warn" role="alertdialog" aria-label="Confirmar">
+                  <strong>{ask === 'save' ? '¿Subir a la nube?' : '¿Descargar de la nube?'}</strong>
+                  <span>{ask === 'save' ? 'Este dispositivo → nube. Las notas y el lienzo de la nube quedan como los de aquí: lo que no esté aquí se borra.' : 'Nube → este dispositivo. Reemplaza las notas y el lienzo que ves aquí.'}</span>
+                  <div><button type="button" className="acc-btn" onClick={() => setAsk(null)}>Cancelar</button><button type="button" className="acc-btn danger" onClick={() => { const k = ask; setAsk(null); run(k, k === 'save' ? onSave : onLoad); }}>{ask === 'save' ? 'Sí, subir' : 'Sí, descargar'}</button></div>
                 </div>
               )}
               <button type="button" className="acc-btn" onClick={() => signOut()}><LogOut size={15} /> Cerrar sesión</button>
-              <small className="acc-note">Tus datos se sincronizan solos.</small>
+              <small className="acc-note">Se sincroniza solo. Estos botones son solo para forzarlo.</small>
             </div>
           )}
         </>

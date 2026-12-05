@@ -13,6 +13,7 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
   const [save, setSave] = useState('idle'); // idle | busy | ok | error
   const [load, setLoad] = useState('idle');
   const [askLoad, setAskLoad] = useState(false);
+  const [askSave, setAskSave] = useState(false);
   const run = async (fn, set) => {
     set('busy');
     try { await fn(); set('ok'); } catch (e) { console.error(e); set('error'); }
@@ -74,13 +75,22 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
           ) : (
             <>
               <div className="mm-who">{user.email}<small>Tus datos se sincronizan automáticamente.</small></div>
-              <button type="button" className="mm-row" disabled={save === 'busy'} onClick={() => run(onSave, setSave)}><CloudUpload size={20} /><span>{label(save, 'Guardar en la nube', 'Guardando…', 'Guardado')}</span><span className="mm-end">{mark(save)}</span></button>
-              {!askLoad ? (
-                <button type="button" className="mm-row" disabled={load === 'busy'} onClick={() => setAskLoad(true)}><CloudDownload size={20} /><span>{label(load, 'Cargar desde la nube', 'Cargando…', 'Cargado')}<small>Reemplaza lo que ves ahora</small></span><span className="mm-end">{mark(load)}</span></button>
+              {askSave ? (
+                <div className="mm-confirm warn" role="alertdialog" aria-label="Confirmar">
+                  <strong>¿Subir a la nube?</strong>
+                  <span>Este dispositivo → nube. Las notas y el lienzo de la nube quedan como los de aquí: lo que no esté aquí se borra.</span>
+                  <div><button type="button" onClick={() => setAskSave(false)}>Cancelar</button><button type="button" className="danger" onClick={() => { setAskSave(false); run(onSave, setSave); }}>Sí, subir</button></div>
+                </div>
               ) : (
-                <div className="mm-confirm">
-                  <span>Esto reemplaza lo que ves ahora por lo que tienes guardado en la nube. ¿Seguro?</span>
-                  <div><button type="button" onClick={() => setAskLoad(false)}>Cancelar</button><button type="button" className="go" onClick={() => { setAskLoad(false); run(onLoad, setLoad); }}>Cargar</button></div>
+                <button type="button" className="mm-row" disabled={save === 'busy'} onClick={() => { setAskLoad(false); setAskSave(true); }}><CloudUpload size={20} /><span>{label(save, 'Subir a la nube', 'Subiendo…', 'Subido')}<small>Este dispositivo → nube</small></span><span className="mm-end">{mark(save)}</span></button>
+              )}
+              {!askLoad ? (
+                <button type="button" className="mm-row" disabled={load === 'busy'} onClick={() => { setAskSave(false); setAskLoad(true); }}><CloudDownload size={20} /><span>{label(load, 'Descargar de la nube', 'Descargando…', 'Descargado')}<small>Nube → este dispositivo</small></span><span className="mm-end">{mark(load)}</span></button>
+              ) : (
+                <div className="mm-confirm warn" role="alertdialog" aria-label="Confirmar">
+                  <strong>¿Descargar de la nube?</strong>
+                  <span>Nube → este dispositivo. Reemplaza las notas y el lienzo que ves aquí.</span>
+                  <div><button type="button" onClick={() => setAskLoad(false)}>Cancelar</button><button type="button" className="danger" onClick={() => { setAskLoad(false); run(onLoad, setLoad); }}>Sí, descargar</button></div>
                 </div>
               )}
               <button type="button" className="mm-row danger" onClick={() => { signOut(); onClose(); }}><LogOut size={20} /><span>Cerrar sesión</span><span /></button>

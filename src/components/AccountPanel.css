@@ -14,3 +14,9 @@
 .dk-nav .acc-who:hover, .dk-nav .acc-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
 .dk-nav .acc-btn.go { background: linear-gradient(160deg, #6fb1ff, #2f6bf0); color: #05080f; }
 .dk-nav .acc-note, .dk-nav .acc-ask { color: #8391ad; }
+/* uploading and downloading replace one side with the other: the question is red so it is not clicked by reflex */
+.acc-ask.warn { border: 1px solid #e5484d; background: rgba(229, 72, 77, .12); border-radius: 10px; padding: 9px; line-height: 1.4; }
+.acc-ask.warn strong { color: #ff6b6b; font-size: .8rem; }
+.acc-ask.warn .acc-btn { justify-content: center; text-align: center; }
+.acc-ask.warn .acc-btn.danger, .dk-nav .acc-ask.warn .acc-btn.danger { background: #d9363e; border-color: transparent; color: #fff; font-weight: 600; }
+.dk-nav .acc-ask.warn { color: #d5dbe8; }
