@@ -24,6 +24,7 @@ import { sessionFile } from './irisResume.mjs';
 import { addNotes, notesOf, markRead } from '../../src/lib/iris';
 import { promptFor } from '../../src/lib/irisPrompt';
 import { parseUsage, withUsage } from '../../src/lib/macStatus';
+import { backupPlan } from './planBackup.mjs';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString('es-ES')}]`, ...a);
@@ -98,6 +99,18 @@ export async function tick({ now = new Date(), dry = false } = {}) {
   const cfg = loadConfig();
   const conf = loadAreas();
   const { plan } = await readPlan(cfg);
+  // One copy of the plan a day on this Mac (IRIS_AREAS = a test run: it never touches the real folder)
+  if (!dry && !process.env.IRIS_AREAS) {
+    try {
+      const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const b = backupPlan(plan, { today: d });
+      if (b.saved) log(`copia del plan guardada: ${path.basename(b.saved)}`);
+      if (b.warn) {
+        log('AVISO: el plan en la nube perdió gran parte de su contenido; las copias anteriores se conservan');
+        if (process.platform === 'darwin') await exec('osascript', notifyArgs('FLDSMDFR · revisa tu plan', 'Perdió gran parte de su contenido. Tus copias anteriores están a salvo.', conf.notifySound)).catch(() => {});
+      }
+    } catch (e) { log(`copia del plan: ${e.message}`); }
+  }
   // First: orders it opened that are now done but nobody reported (the conversation had no report_progress): report for them.
   const finished = findFinished(plan);
   if (finished.length && !dry) {

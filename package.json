@@ -16,6 +16,7 @@
     "iris:launcher:install": "node mcp/scripts/iris-launcher-install.mjs",
     "iris:launcher:uninstall": "node mcp/scripts/iris-launcher-install.mjs --uninstall",
     "iris:launcher": "node mcp/dist/iris-launcher.mjs --watch",
+    "plan:restore": "node mcp/scripts/plan-restore.mjs",
     "iris:pin": "node mcp/scripts/iris-pin.mjs"
   },
   "dependencies": {
