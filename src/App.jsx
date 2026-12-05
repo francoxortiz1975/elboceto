@@ -832,41 +832,6 @@ function parseTextToBlocks(rawText) {
     applyCloudState(await pullCloudToLocal(user.id));
   }, [user]);
 
-  // Handle Wheel Scroll transitions between View 1 (Notes), View 2 (Board), View 3 (Planner)
-  const lastTransitionTime = useRef(0);
-
-  useEffect(() => {
-    const handleWheel = (e) => {
-      // Scrolling the plan's own grids must not flip back to the canvas.
-      if (e.target.closest('.note-card') || e.target.closest('.freeform-node') || e.target.closest('.ap-wrap') || e.target.closest('.mc-wrap') || e.target.closest('.sm-wrap') || e.target.closest('.sc-wrap') || e.target.closest('.md-root') || e.target.closest('.vertical-more-panel')) {
-        return;
-      }
-
-      const now = Date.now();
-      if (now - lastTransitionTime.current < 500) {
-        return; // Lock transition during continuous scroll gestures to prevent skipping views
-      }
-
-      if (activeView === 'board') {
-        if (e.deltaY < -60) {
-          lastTransitionTime.current = now;
-          setActiveView('notes');
-        } else if (e.deltaY > 60) {
-          lastTransitionTime.current = now;
-          setActiveView('planner');
-        }
-      } else if (activeView === 'notes' && e.deltaY > 60) {
-        lastTransitionTime.current = now;
-        setActiveView('board');
-      } else if (activeView === 'planner' && e.deltaY < -60) {
-        lastTransitionTime.current = now;
-        setActiveView('board');
-      }
-    };
-    window.addEventListener('wheel', handleWheel, { passive: true });
-    return () => window.removeEventListener('wheel', handleWheel);
-  }, [activeView]);
-
   // Disable Safari / macOS trackpad horizontal swipe history back/forward navigation
   useEffect(() => {
     const preventSafariHorizontalSwipe = (e) => {
