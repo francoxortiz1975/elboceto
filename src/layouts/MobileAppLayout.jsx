@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   Sun,
@@ -17,6 +17,7 @@ import { PhoneIris } from '../components/PhoneIris';
 import { hidesDone, toggleHideDone } from '../lib/areaPlan';
 import { MobileMenu } from '../components/MobileMenu';
 import '../components/MobileMenu.css';
+import './MobileAppLayout.css';
 
 export function MobileAppLayout({
   activeView,
@@ -64,12 +65,20 @@ export function MobileAppLayout({
   const [menuOpen, setMenuOpen] = useState(false);
   const [capture, setCapture] = useState(false);
   const dark = activeView === 'home' || activeView === 'areas' || activeView === 'iris';
+  // Only the screens that were not made for the phone keep a top bar; the others start at the very top with a small menu button.
+  const bar = activeView === 'notes' || activeView === 'board' || (activeView === 'planner' && !['day', 'board', 'week', 'month'].includes(planTab));
+  // the strip around the status bar takes the colour of the screen below it
+  useEffect(() => {
+    document.documentElement.style.backgroundColor = dark ? '#04060b' : '';
+    return () => { document.documentElement.style.backgroundColor = ''; };
+  }, [dark]);
   const goFromHome = (to) => { if (to === 'day' || to === 'week' || to === 'board') { setPlanTab(to); setActiveView('planner'); } else setActiveView(to); };
   const titles = { home: '', notes: 'Notas', planner: 'Hoy', inbox: 'Inbox', areas: 'Áreas', iris: 'IRIS', board: 'Lienzo' };
 
   return (
     <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: dark ? '#04060b' : 'var(--bg-book)' }}>
-      {/* Mobile Top Header */}
+      {/* Mobile Top Header: only where the screen has no title line of its own */}
+      {bar ? (
       <header className={`mobile-header${dark ? ' nx-dark' : ''}`} style={{
         position: 'fixed',
         top: 0,
@@ -103,6 +112,11 @@ export function MobileAppLayout({
           </button>
         </div>
       </header>
+      ) : (
+        <button type="button" className={`ml-menu${dark ? ' nx-dark' : ''}`} onClick={() => setMenuOpen(true)} aria-label="Menú" title="Menú" aria-haspopup="dialog">
+          <Menu size={19} />
+        </button>
+      )}
 
       {menuOpen && (
         <MobileMenu
@@ -123,7 +137,7 @@ export function MobileAppLayout({
       )}
 
       {/* Main Viewport Container */}
-      <div style={{ position: 'absolute', top: '48px', bottom: '80px', left: 0, right: 0, overflow: 'hidden' }}>
+      <div className={bar ? '' : 'ml-bare'} style={{ position: 'absolute', top: bar ? '48px' : 0, bottom: '80px', left: 0, right: 0, overflow: 'hidden' }}>
         {activeView === 'notes' && (
           <DocumentBoardView
             documents={documents}

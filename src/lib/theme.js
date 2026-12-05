@@ -40,6 +40,10 @@ export function useTheme() {
 // can be fixed even when the menu itself is hidden behind the toolbar.
 const TOP_KEY = 'el_boceto_top_extra_v1';
 const AUTO_TOP = 48;
+// The extra margin exists for windows on a computer. A phone or tablet reports its own safe area: adding more there left a blank band.
+const isTouchDevice = () => {
+  try { return /iphone|ipad|ipod|android/i.test(navigator.userAgent) || window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
+};
 const savedTop = () => { try { const v = localStorage.getItem(TOP_KEY); return v === null ? null : Math.max(0, parseInt(v, 10) || 0); } catch { return null; } };
 const isInstalled = () => {
   try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true; } catch { return false; }
@@ -82,7 +86,7 @@ export function useTopExtra() {
   // already reports the inset. Re-checked on resize (entering / leaving full screen changes the toolbar).
   useEffect(() => {
     if (manual) return undefined;
-    const check = () => setPx(reportedInset() === 0 && (isInstalled() || looksOverlapped()) ? AUTO_TOP : 0);
+    const check = () => setPx(!isTouchDevice() && reportedInset() === 0 && (isInstalled() || looksOverlapped()) ? AUTO_TOP : 0);
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
