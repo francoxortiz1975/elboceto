@@ -13,7 +13,7 @@ import { PlanView } from '../components/PlanView';
 import { InboxView } from '../components/InboxView';
 import { PhoneHome, Capture } from '../components/PhoneHome';
 import { AreasView } from '../components/AreasView';
-import { IrisView } from '../components/IrisView';
+import { PhoneIris } from '../components/PhoneIris';
 import { hidesDone, toggleHideDone } from '../lib/areaPlan';
 import { MobileMenu } from '../components/MobileMenu';
 import '../components/MobileMenu.css';
@@ -157,7 +157,7 @@ export function MobileAppLayout({
           <AreasView plan={areaPlan} onChange={setAreaPlan} onOpenArea={() => { setPlanTab('board'); setActiveView('planner'); }} />
         )}
 
-        {activeView === 'iris' && <IrisView plan={areaPlan} onChange={setAreaPlan} />}
+        {activeView === 'iris' && <PhoneIris plan={areaPlan} onChange={setAreaPlan} />}
 
         {activeView === 'planner' && (
           <PlanView

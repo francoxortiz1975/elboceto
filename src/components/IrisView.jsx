@@ -5,25 +5,13 @@ import '../ui/noche.css';
 import './AreasView.css';
 import './Mando.css';
 import { Widget, WidgetProvider } from '../ui/Widget';
-import { useNow, hhmm, ago } from './MandoWidgets';
+import { useNow, hhmm, ago, Countdown } from './MandoWidgets';
+import { STATE, WHO, KIND_ES, stamp, when } from '../lib/irisLabels';
 import { AREA_COLORS, dayLabel, fmtMin, isoOf } from '../lib/areaPlan';
 import { notesOf, markRead, unreadFor } from '../lib/iris';
 import { macOf } from '../lib/macStatus';
-import { KINDS, runs, nextRun, runMinutes, timeline, perDay, runNow, pause, resume, reschedule, markDone, lastNight, undoMove, replanNow, stillLeft, leftTomorrow, leftDone, nextMidnight } from '../lib/irisControl';
+import { KINDS, runs, nextRun, runMinutes, timeline, perDay, runNow, pause, resume, reschedule, markDone, lastNight, undoMove, replanNow, stillLeft, leftTomorrow, leftDone } from '../lib/irisControl';
 import { undoRollover } from '../lib/scheduler/rollover';
-
-const KIND_ES = { note: 'nota', order: 'encargo', change: 'cambio', report: 'avance' };
-const STATE = { queued: ['Programadas', 'Programada', '#6fb1ff'], paused: ['En pausa', 'En pausa', '#5b6781'], open: ['Corrió, sin cerrar', 'Sin cerrar', '#f2762e'], ok: ['Corrió y cerrada', 'Cerrada', '#4fd1a1'], manual: ['Cerradas sin correr', 'Sin correr', '#5b6781'], missed: ['Perdidas', 'Perdida', '#ff5a52'] };
-const WHO = { rollover: 'replanificado', area: 'conversación', user: 'tú', boceto: 'panel', hub: 'centro', launcher: 'lanzador', iris: 'IRIS' };
-const stamp = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const when = (day, at) => (day === 'later' ? 'más adelante' : `${dayLabel(day)}${typeof at === 'number' ? ` ${fmtMin(at)}` : ''}`);
-const two = (n) => String(Math.floor(n)).padStart(2, '0');
-
-function Countdown() {
-  const now = useNow(1000);
-  const s = Math.max(0, (nextMidnight(now) - now) / 1000);
-  return <div className="mo-count">{two(s / 3600)}:{two((s / 60) % 60)}:{two(s % 60)}</div>;
-}
 
 // IRIS control: when the plan is next rearranged, every conversation that opens on its own (and what can be done with it),
 // what moved last night, and the mailbox between the command center and each area.

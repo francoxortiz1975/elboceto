@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { macOf, resetDate } from '../lib/macStatus';
 import { fetchTempo, possibleColors, TEMPO_TOTAL } from '../lib/tempo';
+import { nextMidnight } from '../lib/irisControl';
 
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const two = (n) => String(n).padStart(2, '0');
@@ -11,6 +12,12 @@ export function useNow(ms) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), ms); return () => clearInterval(t); }, [ms]);
   return now;
+}
+
+export function Countdown() {
+  const now = useNow(1000);
+  const s = Math.max(0, (nextMidnight(now) - now) / 1000);
+  return <div className="mo-count">{two(Math.floor(s / 3600))}:{two(Math.floor((s / 60) % 60))}:{two(Math.floor(s % 60))}</div>;
 }
 
 function Gauge({ label, data, now }) {

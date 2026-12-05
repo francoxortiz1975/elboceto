@@ -44,3 +44,21 @@
 /* the dock: the middle button writes something down from anywhere */
 .mobile-nav-bar .btn-icon.ph-add { width: 48px; height: 48px; min-width: 48px; flex: none; border-radius: 50%; background: #6fb1ff; color: #05080f; border: 0; align-self: center; justify-content: center; }
 .mobile-nav-bar.nx-dark .btn-icon.ph-add { background: #6fb1ff; color: #05080f; }
+
+/* IRIS on the phone */
+.nx-root .ph-next { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ph-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+.nx-root .ph-tabs button { background: rgba(10,16,30,.74); border: 1px solid var(--mo-line); border-radius: 14px; padding: 8px; display: grid; gap: 2px; font-size: .72rem; color: var(--mo-mu); cursor: pointer; min-height: 58px; }
+.nx-root .ph-tabs button[aria-selected="true"] { border-color: var(--mo-cy); box-shadow: inset 0 0 0 1px var(--mo-cy); color: #fff; }
+.ph-tabs b { font: 600 1.4rem var(--mo-m); color: #fff; }
+.nx-root .mo-w.ph-run { display: grid; gap: 10px; }
+.nx-root .ph-runtop { display: grid; gap: 4px; text-align: left; background: none; border: 0; padding: 0; font-size: .92rem; cursor: pointer; overflow-wrap: anywhere; }
+.ph-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ph-acts { display: flex; gap: 8px; }
+.nx-root .ph .ph-acts .mo-btn { flex: 1; min-height: 44px; }
+.ph-events { display: grid; gap: 8px; border-top: 1px solid rgba(130,180,255,.12); padding-top: 10px; }
+.nx-root .ph .mo-move .mo-in { flex: 1; min-height: 44px; font-size: 16px; color-scheme: dark; }
+.ph-ev { display: grid; gap: 3px; border-top: 1px solid rgba(130,180,255,.1); padding-top: 8px; overflow-wrap: anywhere; font-size: .84rem; }
+.nx-root .ph-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; background: none; border: 0; padding: 0; cursor: pointer; }
+.ph-fold .mo-h { margin: 0; flex: 1; text-align: left; } .ph-fold svg.up { transform: rotate(180deg); }
+.ph-folded { display: grid; gap: 8px; margin-top: 10px; }
