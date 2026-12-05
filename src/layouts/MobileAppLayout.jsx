@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Plus,
   Sun,
-  Inbox,
+  Gauge,
   LayoutGrid,
   Sparkles,
   Menu
@@ -11,9 +11,9 @@ import { DocumentBoardView } from '../components/DocumentBoardView';
 import { MobileBoardView } from '../components/MobileBoardView';
 import { PlanView } from '../components/PlanView';
 import { InboxView } from '../components/InboxView';
+import { PhoneHome, Capture } from '../components/PhoneHome';
 import { AreasView } from '../components/AreasView';
 import { IrisView } from '../components/IrisView';
-import { inboxOf } from '../lib/inbox';
 import { hidesDone, toggleHideDone } from '../lib/areaPlan';
 import { MobileMenu } from '../components/MobileMenu';
 import '../components/MobileMenu.css';
@@ -62,11 +62,13 @@ export function MobileAppLayout({
 }) {
   const currentDoc = documents.find(d => d.id === activeDocId) || documents[0];
   const [menuOpen, setMenuOpen] = useState(false);
-  const dark = activeView === 'areas' || activeView === 'iris';
-  const titles = { notes: 'Notas', planner: 'Hoy', inbox: 'Inbox', areas: 'Áreas', iris: 'IRIS', board: 'Lienzo' };
+  const [capture, setCapture] = useState(false);
+  const dark = activeView === 'home' || activeView === 'areas' || activeView === 'iris';
+  const goFromHome = (to) => { if (to === 'day' || to === 'week' || to === 'board') { setPlanTab(to); setActiveView('planner'); } else setActiveView(to); };
+  const titles = { home: '', notes: 'Notas', planner: 'Hoy', inbox: 'Inbox', areas: 'Áreas', iris: 'IRIS', board: 'Lienzo' };
 
   return (
-    <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: 'var(--bg-book)' }}>
+    <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: dark ? '#04060b' : 'var(--bg-book)' }}>
       {/* Mobile Top Header */}
       <header className={`mobile-header${dark ? ' nx-dark' : ''}`} style={{
         position: 'fixed',
@@ -91,9 +93,11 @@ export function MobileAppLayout({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button type="button" className="mm-ib on" onClick={() => handleAddNote(180, 180, false)} aria-label="Nueva nota" title="Nueva nota">
-            <Plus size={20} />
-          </button>
+          {(activeView === 'notes' || activeView === 'board') && (
+            <button type="button" className="mm-ib on" onClick={() => handleAddNote(180, 180, false)} aria-label="Nueva nota" title="Nueva nota">
+              <Plus size={20} />
+            </button>
+          )}
           <button type="button" className="mm-ib" onClick={() => setMenuOpen(true)} aria-label="Menú" title="Menú" aria-haspopup="dialog">
             <Menu size={20} />
           </button>
@@ -145,6 +149,8 @@ export function MobileAppLayout({
           />
         )}
 
+        {activeView === 'home' && <PhoneHome plan={areaPlan} onChange={setAreaPlan} onGo={goFromHome} />}
+
         {activeView === 'inbox' && <InboxView plan={areaPlan} onChange={setAreaPlan} />}
 
         {activeView === 'areas' && (
@@ -172,25 +178,25 @@ export function MobileAppLayout({
         )}
       </div>
 
-      {/* Mobile dock: the four places you live in. Notas and Lienzo are in the menu. */}
+      {/* Mobile dock: the four places you live in, and writing something down in the middle. Inbox, Notas and Lienzo are in the menu. */}
       <nav className={`mobile-nav-bar${dark ? ' nx-dark' : ''}`} aria-label="Navegación">
-        <button className={`btn-icon ${activeView === 'planner' ? 'active' : ''}`} onClick={() => { setPlanTab('day'); setActiveView('planner'); }} aria-current={activeView === 'planner' ? 'page' : undefined}>
-          <Sun size={18} strokeWidth={1.7} />
-          <span className="font-mono">Hoy</span>
-        </button>
-        <button className={`btn-icon ${activeView === 'inbox' ? 'active' : ''}`} onClick={() => setActiveView('inbox')} aria-current={activeView === 'inbox' ? 'page' : undefined}>
-          <Inbox size={18} strokeWidth={1.7} />
-          <span className="font-mono">Inbox{inboxOf(areaPlan).length ? ` ${inboxOf(areaPlan).length}` : ''}</span>
-        </button>
-        <button className={`btn-icon ${activeView === 'areas' ? 'active' : ''}`} onClick={() => setActiveView('areas')} aria-current={activeView === 'areas' ? 'page' : undefined}>
-          <LayoutGrid size={18} strokeWidth={1.7} />
-          <span className="font-mono">Áreas</span>
-        </button>
-        <button className={`btn-icon ${activeView === 'iris' ? 'active' : ''}`} onClick={() => setActiveView('iris')} aria-current={activeView === 'iris' ? 'page' : undefined}>
-          <Sparkles size={18} strokeWidth={1.7} />
-          <span className="font-mono">IRIS</span>
-        </button>
+        {[
+          ['home', 'Inicio', Gauge, activeView === 'home', () => setActiveView('home')],
+          ['day', 'Hoy', Sun, activeView === 'planner', () => { setPlanTab('day'); setActiveView('planner'); }],
+          null,
+          ['areas', 'Áreas', LayoutGrid, activeView === 'areas', () => setActiveView('areas')],
+          ['iris', 'IRIS', Sparkles, activeView === 'iris', () => setActiveView('iris')]
+        ].map((t) => (t ? (
+          <button key={t[0]} type="button" className={`btn-icon ${t[3] ? 'active' : ''}`} onClick={t[4]} aria-current={t[3] ? 'page' : undefined}>
+            {React.createElement(t[2], { size: 18, strokeWidth: 1.7 })}
+            <span className="font-mono">{t[1]}</span>
+          </button>
+        ) : (
+          <button key="add" type="button" className="btn-icon ph-add" onClick={() => setCapture(true)} aria-label="Anotar en el Inbox" aria-haspopup="dialog"><Plus size={24} /></button>
+        )))}
       </nav>
+
+      {capture && <Capture plan={areaPlan} onChange={setAreaPlan} onClose={() => setCapture(false)} onOpenInbox={() => { setCapture(false); setActiveView('inbox'); }} />}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { AreaGoals } from './AreaGoals';
 import { WeekGlance } from './WeekGlance';
+import { GoalRing } from './GoalRing';
 import { GoalTimeline } from './GoalTimeline';
 import { goalProgress } from '../lib/goals';
 
@@ -84,18 +85,7 @@ export function DeskHome({ plan, onChange }) {
             {nodes.map((n, i) => <line key={n.id} className={sel && n.id === sel.id ? 'on' : ''} stroke={color(n.area)} vectorEffect="non-scaling-stroke" x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} />)}
           </svg>
           <div className="mo-core" role="img" aria-label={`Objetivos: ${progress.pct}% cumplido`}>
-            <svg viewBox="0 0 164 164" aria-hidden="true">
-              {progress.parts.map(({ area, share }, i) => {
-                const len = 2 * Math.PI * 74; const seg = len / progress.parts.length; const arc = Math.max(1, seg - 5);
-                const turn = `rotate(${-90 - 180 / progress.parts.length + (i * 360) / progress.parts.length} 82 82)`;
-                return (
-                  <g key={area.id} transform={turn} fill="none" strokeWidth="9" stroke={color(area)}>
-                    <circle cx="82" cy="82" r="74" opacity=".34" strokeDasharray={`${arc} ${len}`} />
-                    {share > 0 && <circle cx="82" cy="82" r="74" strokeDasharray={`${arc * share} ${len}`} />}
-                  </g>
-                );
-              })}
-            </svg>
+            <GoalRing progress={progress} />
             <strong>{progress.pct}%</strong>
           </div>
           {nodes.map((n, i) => (

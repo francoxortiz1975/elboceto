@@ -46,7 +46,8 @@ export function ClaudeUsage({ plan, now }) {
 }
 
 const CACHE = 'fldsmdfr_tempo_v1';
-export function Tempo({ now }) {
+// undefined while asking, null when it could not be read, otherwise { today, tomorrow, left }.
+export function useTempo(now) {
   const day = now.toDateString();
   const [data, setData] = useState(() => { try { const c = JSON.parse(localStorage.getItem(CACHE)); return c && c.day === day ? c.data : undefined; } catch { return undefined; } });
   useEffect(() => {
@@ -60,6 +61,11 @@ export function Tempo({ now }) {
     const t = setInterval(load, 20 * 60000);
     return () => { alive = false; clearInterval(t); };
   }, [day]);
+  return data;
+}
+
+export function Tempo({ now }) {
+  const data = useTempo(now);
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const maybe = possibleColors(next);
   const dayBox = (when, date, color, empty) => (

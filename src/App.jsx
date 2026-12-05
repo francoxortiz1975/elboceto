@@ -125,7 +125,7 @@ export default function App() {
     if (typeof window === 'undefined') return 'board';
     const asked = new URLSearchParams(window.location.search).get('view'); // a link from the computer side bar
     if (asked === 'planner' || asked === 'board' || asked === 'notes') return asked;
-    return window.innerWidth <= 768 ? 'planner' : 'board';
+    return window.innerWidth <= 768 ? 'home' : 'board';
   });
 
   // Notes state
@@ -328,6 +328,11 @@ export default function App() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // The phone home and inbox tabs do not exist in the computer layout: a widened window goes to the canvas.
+  useEffect(() => {
+    if (!isMobile && (activeView === 'home' || activeView === 'inbox' || activeView === 'areas' || activeView === 'iris')) setActiveView('board');
+  }, [isMobile, activeView]);
 
   const currentWeekLabel = React.useMemo(() => {
     // Rolling 7-day window that starts today (shifted by whole weeks).
@@ -1000,7 +1005,8 @@ function parseTextToBlocks(rawText) {
   // The dark screens share the computer side bar (DeskShell); on a phone it is not shown.
   const path = window.location.pathname;
   const shell = (node) => <DeskShell path={path} tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: handleSaveToCloud, onLoad: handleLoadFromCloud }}>{node}</DeskShell>;
-  if (path === '/inicio') return shell(<DeskHome plan={areaPlan} onChange={editPlan} />);
+  // on the phone /inicio is the home tab of the app itself, with its dock
+  if (path === '/inicio' && !isMobile) return shell(<DeskHome plan={areaPlan} onChange={editPlan} />);
   if (path === '/areas') return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
   if (path === '/iris') return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
   // /medilyft and /sumay: the two work areas at a glance (tickets; social media pieces)

@@ -1,0 +1,171 @@
+import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronRight, X } from 'lucide-react';
+import '@fontsource-variable/geist';
+import '../ui/noche.css';
+import './Mando.css';
+import './PhoneHome.css';
+import { useNow, useTempo, hhmm } from './MandoWidgets';
+import { GoalRing } from './GoalRing';
+import { WeekGlance } from './WeekGlance';
+import { GoalTimeline } from './GoalTimeline';
+import { AreaGoals } from './AreaGoals';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone } from '../lib/areaPlan';
+import { addInbox, inboxOf } from '../lib/inbox';
+import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
+import { goalProgress } from '../lib/goals';
+import { macOf, resetDate } from '../lib/macStatus';
+import { possibleColors } from '../lib/tempo';
+import { nextRun, runs } from '../lib/irisControl';
+import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
+
+const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
+const when = (i, today) => `${i.day === today ? 'hoy' : dayLabel(i.day)}${typeof i.at === 'number' ? ` ${fmtMin(i.at)}` : ''}`;
+
+// A panel that comes up from the bottom. On <body>, so it sits over the header and the dock.
+export function Sheet({ title, color, note, onClose, children }) {
+  return createPortal(
+    <div className="nx-root mo-root ph-back" onClick={onClose}>
+      <div className="ph-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+        <div className="ph-sheethead"><h2 style={color ? { color } : undefined}>{title}</h2>{note && <span className="mo-mu">{note}</span>}<button type="button" className="ph-x" aria-label="Cerrar" onClick={onClose}><X size={18} /></button></div>
+        {children}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// Writing something down from anywhere: one line into the Inbox.
+export function Capture({ plan, onChange, onClose, onOpenInbox }) {
+  const [text, setText] = useState('');
+  const [saved, setSaved] = useState(0);
+  const add = (e) => { e.preventDefault(); if (!text.trim()) return; onChange((p) => addInbox(p, text)); setText(''); setSaved((n) => n + 1); };
+  return (
+    <Sheet title="Anotar" note={saved ? `${saved} guardada${saved === 1 ? '' : 's'} ✓` : 'va al Inbox'} onClose={onClose}>
+      <form className="ph-capture" onSubmit={add}>
+        <input className="mo-in" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Anota lo que sea…" aria-label="Anotar en el Inbox" maxLength={300} enterKeyHint="send" />
+        <button type="submit" className="mo-btn go" disabled={!text.trim()}>Guardar</button>
+      </form>
+      <button type="button" className="mo-btn ph-wide" onClick={onOpenInbox}>Abrir el Inbox ({inboxOf(plan).length})</button>
+    </Sheet>
+  );
+}
+
+function Strip({ plan, now }) {
+  const mac = macOf(plan);
+  const tempo = useTempo(now);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const maybe = possibleColors(next);
+  const tomorrow = (tempo && tempo.tomorrow) || (maybe.length === 1 ? maybe[0] : null);
+  const use = (label, d) => {
+    const reset = d ? resetDate(d.reset, now) : null;
+    const pct = d && reset && reset > now ? d.pct : null;
+    return <div className="ph-c"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong><i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></div>;
+  };
+  const day = (label, color, empty) => <div className="ph-c"><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></div>;
+  const usage = mac && mac.usage;
+  return (
+    <div className="ph-strip">
+      {use('Claude 5 h', usage && usage.session)}
+      {use('Semana', usage && usage.week)}
+      {day('Tempo', tempo && tempo.today, tempo === undefined ? '…' : 'sin dato')}
+      {day('Mañana', tomorrow, tempo === undefined ? '…' : 'pronto')}
+    </div>
+  );
+}
+
+// Home on the phone: the state of things on top, the map of areas, today, the week, the objectives over time.
+export function PhoneHome({ plan, onChange, onGo }) {
+  const now = useNow(30000);
+  const today = isoOf(now);
+  const [picked, setPicked] = useState(null);
+  const [all, setAll] = useState(false);
+  const nodes = useMemo(() => mapNodes(plan, now), [plan, now]);
+  const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
+  const sel = nodes.find((n) => n.id === picked) || null;
+  const progress = goalProgress(plan);
+  const sleep = sleepLeft(now);
+  const pos = ringPositions(nodes.length);
+  const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
+  const hide = hidesDone(plan);
+  const pending = day.list.filter((i) => !(hide && i.done));
+  const shown = all ? pending : pending.slice(0, 5);
+  const next = nextRun(plan);
+  const unclosed = runs(plan).filter((r) => r.kind === 'open').length;
+  const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
+  const toggle = (it) => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, done: !it.done } : i)) }));
+  const openArea = (n) => { if (n.href.startsWith('/?')) { setPicked(null); onGo('board'); } else window.location.href = n.href; };
+
+  return (
+    <div className="nx-root mo-root embed">
+      <div className="mo-hud ph">
+        <header className="ph-head">
+          <div><div className="mo-mu">{DOW[now.getDay()]} {now.getDate()} de {MON[now.getMonth()]}</div><h1>Inicio</h1></div>
+          <div className="ph-time"><span className="mo-clock">{hhmm(now)}</span>{sleep && <span className={`mo-sleep${sleep.total < 240 ? ' low' : sleep.total < 360 ? ' mid' : ''}`}>si duermes ya: <b>{sleep.text}</b></span>}</div>
+        </header>
+
+        <Strip plan={plan} now={now} />
+
+        <div className="ph-map">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{nodes.map((n, i) => <line key={n.id} x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} stroke={color(n.area)} vectorEffect="non-scaling-stroke" />)}</svg>
+          <div className="ph-core" role="img" aria-label={`Objetivos: ${progress.pct}% cumplido`}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></div>
+          {nodes.map((n, i) => (
+            <button type="button" key={n.id} className="ph-node" style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(n.id)} aria-label={`${n.name}: ${n.open} abiertas`}>
+              <b>{n.open}</b><span>{n.name}</span>
+            </button>
+          ))}
+        </div>
+
+        <section className="mo-w">
+          <h2 className="mo-h">Hoy · {day.done} de {day.list.length}</h2>
+          {day.classes > 0 && <div className="mo-classes mo-mu mo-mono">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</div>}
+          {pending.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
+          <ul className="mo-list mo-today ph-today">
+            {shown.map((i) => (
+              <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
+                <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="mo-check" onClick={() => toggle(i)}><Check size={14} /></button>
+                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="ph-row">
+            {pending.length > 5 && <button type="button" className="mo-btn" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver las ${pending.length}`}</button>}
+            <button type="button" className="mo-btn" onClick={() => onChange(toggleHideDone)}>{hide ? 'Mostrar hechas' : 'Ocultar hechas'}</button>
+            <button type="button" className="mo-btn" onClick={() => onGo('day')}>Abrir el día</button>
+          </div>
+        </section>
+
+        <WeekGlance plan={plan} now={now} onOpen={() => onGo('week')} />
+        <GoalTimeline plan={plan} now={now} onChange={onChange} />
+
+        <button type="button" className="mo-w ph-link" onClick={() => onGo('iris')}>
+          <span><span className="mo-h">IRIS</span><span>{next ? `Siguiente: ${(next.item.dev && next.item.dev.code) || next.item.text}` : 'Nada en cola'}</span><small className="mo-mu">{next ? when(next.item, today) : ''}{unclosed ? `${next ? ' · ' : ''}${unclosed} sin cerrar` : ''}</small></span>
+          <ChevronRight size={18} />
+        </button>
+        {fin && (
+          <a className="mo-w ph-link" href="/finanzas">
+            <span><span className="mo-h">{monthLabel(monthKey())}</span><span>{fin.left < 0 ? 'Te faltan' : 'Te quedan'} {eur(Math.abs(fin.left))}</span></span>
+            <ChevronRight size={18} />
+          </a>
+        )}
+        <button type="button" className="mo-w ph-link" onClick={() => onGo('inbox')}>
+          <span><span className="mo-h">Inbox</span><span>{inboxOf(plan).length ? `${inboxOf(plan).length} sin clasificar` : 'Nada sin clasificar'}</span></span>
+          <ChevronRight size={18} />
+        </button>
+      </div>
+
+      {sel && (
+        <Sheet title={sel.name} color={color(sel.area)} note={`${sel.open} abiertas`} onClose={() => setPicked(null)}>
+          <h3 className="ph-sub">Objetivos</h3>
+          <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} />
+          <h3 className="ph-sub">Lo que viene</h3>
+          {sel.upcoming.length === 0 && <div className="mo-mu">Nada con fecha por delante.</div>}
+          <ul className="mo-list" style={{ '--k': '108px' }}>{sel.upcoming.map((i) => <li key={i.id}><span className="mo-mu mo-mono">{when(i, today)}</span><span>{i.text}</span></li>)}</ul>
+          <button type="button" className="mo-btn go ph-wide" onClick={() => openArea(sel)}>Abrir {sel.name}</button>
+        </Sheet>
+      )}
+    </div>
+  );
+}
