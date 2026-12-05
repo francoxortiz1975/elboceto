@@ -125,6 +125,7 @@ export default function App() {
     if (typeof window === 'undefined') return 'board';
     const asked = new URLSearchParams(window.location.search).get('view'); // a link from the computer side bar
     if (asked === 'planner' || asked === 'board' || asked === 'notes') return asked;
+    if (['home', 'areas', 'iris', 'inbox'].includes(asked) && window.innerWidth <= 768) return asked;
     return window.innerWidth <= 768 ? 'home' : 'board';
   });
 
@@ -884,19 +885,12 @@ function parseTextToBlocks(rawText) {
     setPlannerTasks(actionOrValue);
   };
 
-  // Events from before every block had an area: ask for one instead of converting silently.
+  // Events from before every block had an area. They are never asked about on their own: the ⋮ menu of the computer opens the list.
   const [legacyOpen, setLegacyOpen] = useState(false);
-  const legacyAsked = useRef(false);
   const legacyEvents = React.useMemo(
     () => collectLegacyEvents({ plannerTasks, notes }),
     [plannerTasks, notes]
   );
-  useEffect(() => {
-    if (legacyAsked.current || legacyEvents.length === 0) return undefined;
-    const t = setTimeout(() => { legacyAsked.current = true; setLegacyOpen(true); }, 1500);
-    return () => clearTimeout(t);
-  }, [legacyEvents.length]);
-
   const removeLegacy = (events) => {
     const { taskIds, noteIds } = legacyRemovals(events);
     if (taskIds.size) setPlannerTasks(prev => prev.filter(t => !taskIds.has(t.id)));
@@ -1007,8 +1001,9 @@ function parseTextToBlocks(rawText) {
   const shell = (node) => <DeskShell path={path} tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: handleSaveToCloud, onLoad: handleLoadFromCloud }}>{node}</DeskShell>;
   // on the phone /inicio is the home tab of the app itself, with its dock
   if (path === '/inicio' && !isMobile) return shell(<DeskHome plan={areaPlan} onChange={editPlan} />);
-  if (path === '/areas') return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
-  if (path === '/iris') return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
+  // on the phone /areas and /iris are tabs of the app itself
+  if (path === '/areas' && !isMobile) return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
+  if (path === '/iris' && !isMobile) return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
   // /medilyft and /sumay: the two work areas at a glance (tickets; social media pieces)
   if (path === '/medilyft') return shell(<MedilyftPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/sumay') return shell(<SumayPage plan={areaPlan} onChange={editPlan} />);

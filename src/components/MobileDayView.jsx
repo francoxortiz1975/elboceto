@@ -76,10 +76,11 @@ const LockIcon = () => (
   </svg>
 );
 
-export function MobileDayView({ plan, onChange, tab, onTabChange }) {
+export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, onSeen }) {
   const [clock, setClock] = useState(() => new Date());
   const today = isoOf(clock);
-  const [viewDay, setViewDay] = useState(today);
+  const [viewDay, setViewDay] = useState(initialDay || today);
+  useEffect(() => { if (initialDay && onSeen) onSeen(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [filter, setFilter] = useState(() => {
     try { return localStorage.getItem(STORAGE_KEY_FILTER) || ''; } catch { return ''; }
   });

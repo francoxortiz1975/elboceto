@@ -4,6 +4,7 @@ import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
 import { AccountPanel } from './AccountPanel';
+import { PhonePageDock } from './PhonePageDock';
 
 // The computer version of FLDSMDFR: one side bar shared by the dark screens. The planner, the notes and the canvas stay as they are
 // and are one click away. Under 900 px the bar is not shown (the phone has its own dock).
@@ -59,5 +60,5 @@ export function DeskShell({ path, tools, children }) {
     document.body.classList.add('has-desknav');
     return () => document.body.classList.remove('has-desknav');
   }, []);
-  return (<><DeskNav path={path} tools={tools} />{children}</>);
+  return (<><DeskNav path={path} tools={tools} />{children}<PhonePageDock /></>);
 }

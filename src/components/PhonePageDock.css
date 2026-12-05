@@ -1,0 +1,7 @@
+.mobile-nav-bar.ph-pagedock { display: none; }
+@media (max-width: 768px) {
+  .mobile-nav-bar.ph-pagedock { display: flex; z-index: 1100; }
+  .mobile-nav-bar.ph-pagedock .btn-icon { text-decoration: none; }
+  body.has-desknav .nx-root:not(.embed):not(.ph-back) { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  body.has-desknav .tk-root { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+}

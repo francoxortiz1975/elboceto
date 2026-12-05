@@ -1,0 +1,64 @@
+/* Board, week and month on the phone. Colours come from the app theme, so light and dark both work. */
+.pp { height: 100%; display: flex; flex-direction: column; min-height: 0; color: var(--text-ink); font-family: var(--font-body); }
+.pp button, .pp input { font-family: inherit; color: inherit; }
+.pp-head { display: grid; gap: 6px; padding: 8px 10px 4px; }
+.pp-head .ap-seg { justify-self: stretch; display: flex; overflow-x: auto; }
+.pp-head .ap-seg button { flex: 1; white-space: nowrap; }
+.pp-grid { justify-self: end; display: flex; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 2px; font-size: .74rem; color: var(--text-muted) !important; cursor: pointer; }
+.pp-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px 8px; scrollbar-width: none; flex: none; }
+.pp-chips button { flex: none; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: var(--border-hairline); background: transparent; font-size: .82rem; cursor: pointer; }
+.pp-chips button[aria-selected="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.pp-chips i, .pp-page h2 i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.pp-pager { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pp-page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; padding: 4px 14px 24px; box-sizing: border-box; }
+.pp-page h2 { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 1.2rem; font-weight: 600; }
+.pp-page h2 small { margin-left: auto; font-size: .76rem; font-weight: 400; color: var(--text-muted); }
+.pp h3 { margin: 14px 0 2px; font-size: .7rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.pp-add { display: flex; gap: 6px; }
+.pp-add input { min-height: 44px; min-width: 0; font-size: 16px; padding: 0 10px; border-radius: 12px; border: var(--border-strong); background: var(--bg-note); }
+.pp-add input:first-child { flex: 1; }
+.pp-add input[type="time"] { width: 96px; }
+.pp-add button { width: 44px; min-height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 0; background: #6fb1ff; color: #05080f !important; cursor: pointer; }
+.pp-add button:disabled { opacity: .4; }
+.pp ul { list-style: none; margin: 0; padding: 0; }
+.pp li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: var(--border-hairline); }
+.pp-check { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; padding: 0; background: transparent; border: 2px solid var(--c); color: transparent !important; cursor: pointer; }
+.pp li.done .pp-check { background: var(--c); color: #fff !important; }
+.pp-text { flex: 1; min-width: 0; display: grid; text-align: left; background: none; border: 0; padding: 8px 0; cursor: pointer; font-size: .94rem; overflow-wrap: anywhere; }
+.pp-text small { font-size: .72rem; color: var(--text-muted); }
+.pp li.done .pp-text span { opacity: .55; text-decoration: line-through; }
+.pp-empty { color: var(--text-muted); font-size: .86rem; }
+.pp-daylist section { scroll-margin-top: 8px; padding-bottom: 4px; }
+.pp-daylist section.sel h3 { color: #6fb1ff; }
+
+.pp-cal { overflow-y: auto; display: block; }
+.pp-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 6px; }
+.pp-nav button { min-width: 40px; min-height: 40px; display: grid; place-items: center; border-radius: 12px; border: var(--border-hairline); background: transparent; cursor: pointer; }
+.pp-nav .pp-title { flex: 1; margin: 0 8px; border: 0; font-size: .98rem; font-weight: 600; text-transform: capitalize; }
+.pp-week { padding: 0 8px; }
+.pp-wrow { display: grid; grid-template-columns: 64px repeat(7, minmax(0,1fr)); gap: 2px; align-items: stretch; border-bottom: var(--border-hairline); }
+.pp-wrow > span { align-self: center; font-size: .68rem; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-wrow button { background: transparent; border: 0; border-radius: 7px; padding: 5px 2px; min-height: 34px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
+.pp-wrow.head button { align-items: center; font-size: .66rem; color: var(--text-muted) !important; min-height: 44px; }
+.pp-wrow.head button b { font-size: .92rem; color: var(--text-ink); }
+.pp-wrow.head button.today b { color: #6fb1ff; }
+.pp-wrow.head button[aria-pressed="true"] { background: color-mix(in srgb, #6fb1ff 24%, transparent); }
+.pp-wrow button.sel { background: color-mix(in srgb, #6fb1ff 12%, transparent); }
+.pp-wrow i { display: block; height: 6px; border-radius: 2px; background: var(--c); }
+.pp-wrow i.cls { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.pp-wrow i.done { opacity: .28; }
+.pp-month { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; padding: 0 8px; }
+.pp-month em { text-align: center; font-style: normal; font-size: .66rem; color: var(--text-muted); padding-bottom: 2px; }
+.pp-month button { min-height: 46px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 1px solid transparent; border-radius: 12px; background: transparent; font-size: .9rem; cursor: pointer; padding: 0; }
+.pp-month button.out { opacity: .32; }
+.pp-month button.today { color: #6fb1ff !important; font-weight: 700; }
+.pp-month button[aria-pressed="true"] { border-color: #6fb1ff; background: color-mix(in srgb, #6fb1ff 16%, transparent); }
+.pp-month span { display: flex; gap: 3px; height: 6px; }
+.pp-month i { width: 6px; height: 6px; border-radius: 50%; }
+.pp-daylist { padding: 0 14px 28px; }
+.pp-dayhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pp-dayhead button, .pp-showdone { background: none; border: 0; color: #6fb1ff !important; font-size: .82rem; padding: 8px 0; cursor: pointer; }
+
+.pp-wrap { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.pp-wrap > .pp-back { flex: none; min-height: 40px; border: 0; border-bottom: var(--border-hairline); background: var(--bg-note); color: var(--text-ink); font: 500 .84rem var(--font-body); cursor: pointer; }
+.pp-wrap > .pp-fill { flex: 1; min-height: 0; position: relative; overflow: auto; }
