@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import './AuthModal.css';
 
 const RESEND_SECONDS = 60; // Supabase allows one email per minute
 
@@ -55,17 +57,14 @@ export function AuthModal({ onClose }) {
     onClose();
   };
 
-  return (
-    <div
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.45)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000
-      }}
-      onClick={onClose}
-    >
+  // On <body>: inside a blurred bar a "fixed" dialog would be trapped in the bar.
+  return createPortal(
+    <div className="au-back" onClick={onClose}>
       <div
-        className="home-pin-popover"
-        style={{ position: 'relative', width: '320px', maxWidth: '90vw' }}
+        className="home-pin-popover au-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Iniciar sesión"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -149,6 +148,7 @@ export function AuthModal({ onClose }) {
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

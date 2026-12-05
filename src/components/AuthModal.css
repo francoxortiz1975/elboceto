@@ -1,0 +1,10 @@
+/* The sign-in dialog: centred over any screen. The base popover class hangs below its button (top: 100%), which sent
+   this dialog out of the screen, so its position is reset here. */
+.au-back { position: fixed; inset: 0; z-index: 12000; display: flex; align-items: center; justify-content: center; overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(0, 0, 0, .66); }
+.au-back .home-pin-popover.au-card { position: relative; top: auto; right: auto; margin: auto; width: 100%; max-width: 360px; padding: 20px 18px; border-radius: 16px; }
+.au-card .home-pin-title { font-size: 1rem; }
+.au-card .home-pin-desc { font-size: .88rem; line-height: 1.45; }
+.au-card input { min-height: 44px; font-size: 16px; padding: 0 12px; border: var(--border-strong); border-radius: 10px; background: var(--bg-note); color: var(--text-ink); }
+.au-card .home-pin-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.au-card .btn-pin-cancel, .au-card .btn-pin-confirm { min-height: 40px; font-size: .86rem; padding: 0 14px; border-radius: 10px; }
