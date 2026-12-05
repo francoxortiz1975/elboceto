@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="glow" cx="50%" cy="46%" r="58%">
-      <stop offset="0" stop-color="#2a5ae1" stop-opacity=".55"/>
-      <stop offset="1" stop-color="#2a5ae1" stop-opacity="0"/>
+    <radialGradient id="g" cx="50%" cy="50%" r="55%">
+      <stop offset="0" stop-color="#2f6bf0" stop-opacity=".85"/>
+      <stop offset=".45" stop-color="#2f6bf0" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#2f6bf0" stop-opacity="0"/>
     </radialGradient>
+    <filter id="b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
   </defs>
   <rect width="512" height="512" fill="#04060b"/>
-  <rect width="512" height="512" fill="url(#glow)"/>
-  <path fill="#eef2fa" d="M160 118H372L342 180H228V228H326L296 290H228V394H160Z"/>
-  <path fill="#6fb1ff" d="M96 96h58v14h-44v44H96z"/>
-  <path fill="#6fb1ff" d="M416 416h-58v-14h44v-44h14z"/>
-  <circle cx="338" cy="360" r="30" fill="#f2762e"/>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <path fill="#6fb1ff" filter="url(#b)" d="M168 120H356V172H226V232H332V284H226V392H168Z"/>
+  <path fill="#ffffff" d="M168 120H356V172H226V232H332V284H226V392H168Z"/>
 </svg>
