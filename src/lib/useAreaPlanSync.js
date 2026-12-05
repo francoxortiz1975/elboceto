@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { pullAreaPlan, pushAreaPlan } from './areaPlanCloud';
-import { isUntouchedPlan } from './areaPlan';
-import { savePlan } from './areaPlanSyncCore';
-import { mergePlans } from './areaPlanMerge';
+import { savePlan, wipedBy, restoreOver } from './areaPlanSyncCore';
 
 // Keeps the area plan the same on every device, without Realtime:
 //  - edits are saved to the cloud a couple of seconds after the last change
@@ -13,10 +11,12 @@ import { mergePlans } from './areaPlanMerge';
 // Saving never overwrites a newer cloud copy (the MCP, the nightly job or another device may have written IRIS notes, ticked
 // blocks or moved things): when the cloud changed in between, both copies are merged (see areaPlanMerge.js) and the merge is saved.
 // If the cloud has no plan yet, this device's plan becomes the first copy.
-// A device that never synced keeps its own plan only when it has real edits;
-// an untouched starter example always gives way to the cloud copy.
+// A device that never synced always takes the cloud copy when there is one (what it had is kept aside in this browser).
+// If the cloud ever comes back without the school data and most blocks, it is treated as damaged and this device puts its own back.
 
 const META_KEY = 'el_boceto_area_plan_sync_v1';
+const ASIDE_KEY = 'el_boceto_area_plan_aside_v1'; // what a device had before it was replaced or had to rescue the cloud
+const keepAside = (why, plan) => { try { localStorage.setItem(ASIDE_KEY, JSON.stringify({ why, t: new Date().toISOString(), plan })); } catch (e) { console.error('Error keeping a copy of the plan:', e); } };
 const BASE_KEY = 'el_boceto_area_plan_base_v1'; // the plan as this device last agreed it with the cloud (common ancestor for merging)
 const PUSH_DELAY_MS = 2000;
 
@@ -66,7 +66,15 @@ export function useAreaPlanSync(user, plan, setPlan) {
         plan: snapshot, expected: meta.current.lastSeenCloud, base: baseRef.current,
         api: { push: (p, expected) => pushAreaPlan(userId, p, expected), pull: () => pullAreaPlan(userId) }
       });
-      if (r.status === 'pushed') {
+      if (r.status === 'adopt') {
+        keepAside('first-sync', snapshot);
+        meta.current.lastSeenCloud = r.cloudUpdatedAt;
+        meta.current.dirty = false;
+        setBase(r.plan);
+        saveMeta(meta.current);
+        skipNext.current = true;
+        setPlan(r.plan);
+      } else if (r.status === 'pushed') {
         meta.current.lastSeenCloud = r.updatedAt;
         setBase(snapshot);
         // Edits made while the request was in flight keep the plan dirty.
@@ -117,13 +125,23 @@ export function useAreaPlanSync(user, plan, setPlan) {
           // Nothing in the cloud yet: this device's plan is the first copy.
           meta.current.dirty = true;
           saveMeta(meta.current);
-        } else if (meta.current.lastSeenCloud === null && !meta.current.dirty && !isUntouchedPlan(planRef.current)) {
-          // First sync of a device that already holds real edits: merge them with the cloud copy, then they go up.
+        } else if (wipedBy(planRef.current, cloud.plan)) {
+          // The cloud was damaged and this device still has everything: put it back.
+          keepAside('rescue', planRef.current);
           meta.current.lastSeenCloud = cloud.updatedAt;
           meta.current.dirty = true;
           setBase(cloud.plan);
           saveMeta(meta.current);
-          setPlan(mergePlans(null, planRef.current, cloud.plan));
+          setPlan(restoreOver(planRef.current, cloud.plan));
+        } else if (meta.current.lastSeenCloud === null) {
+          // First sync of this device: the cloud copy is the real one.
+          keepAside('first-sync', planRef.current);
+          meta.current.lastSeenCloud = cloud.updatedAt;
+          meta.current.dirty = false;
+          setBase(cloud.plan);
+          saveMeta(meta.current);
+          skipNext.current = true;
+          setPlan(cloud.plan);
         } else if (cloud.updatedAt !== meta.current.lastSeenCloud && !meta.current.dirty) {
           skipNext.current = true;
           setPlan(cloud.plan);

@@ -6,7 +6,23 @@
 
 import { mergePlans } from './areaPlanMerge';
 
+// A cloud copy that lost whole parts of this device's plan (the school data and most of the blocks) was overwritten by
+// mistake: nothing in the app removes them. The device that still has them must keep them and put them back.
+export function wipedBy(mine, cloud) {
+  const courses = (p) => ((p && p.school && p.school.courses) || []).length;
+  return courses(mine) > 0 && courses(cloud) === 0 && ((cloud && cloud.items) || []).length < ((mine && mine.items) || []).length / 2;
+}
+export const restoreOver = (mine, cloud) => ({ ...mine, ...(cloud && cloud.mac ? { mac: cloud.mac } : {}) });
+
 export async function savePlan({ plan, expected, base, api }) {
+  // A device that never synced must never write over a plan that already exists: it takes the cloud one.
+  if (!expected) {
+    const existing = await api.pull();
+    if (existing) {
+      if (wipedBy(plan, existing.plan)) return { status: 'merged', plan: restoreOver(plan, existing.plan), cloudPlan: existing.plan, cloudUpdatedAt: existing.updatedAt };
+      return { status: 'adopt', plan: existing.plan, cloudUpdatedAt: existing.updatedAt };
+    }
+  }
   const r = await api.push(plan, expected);
   if (r.ok) return { status: 'pushed', updatedAt: r.updatedAt };
   const cloud = await api.pull();
@@ -15,5 +31,6 @@ export async function savePlan({ plan, expected, base, api }) {
     const again = await api.push(plan, null);
     return again.ok ? { status: 'pushed', updatedAt: again.updatedAt } : { status: 'failed' };
   }
-  return { status: 'merged', plan: mergePlans(base, plan, cloud.plan), cloudPlan: cloud.plan, cloudUpdatedAt: cloud.updatedAt };
+  const merged = wipedBy(plan, cloud.plan) ? restoreOver(plan, cloud.plan) : mergePlans(base, plan, cloud.plan);
+  return { status: 'merged', plan: merged, cloudPlan: cloud.plan, cloudUpdatedAt: cloud.updatedAt };
 }

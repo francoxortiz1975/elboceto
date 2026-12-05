@@ -1,5 +1,5 @@
 import { mergePlans } from '../../src/lib/areaPlanMerge.js';
-import { savePlan } from '../../src/lib/areaPlanSyncCore.js';
+import { savePlan, wipedBy } from '../../src/lib/areaPlanSyncCore.js';
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const it = (id, extra = {}) => ({ id, area: 'l', text: id, done: false, day: '2026-11-18', at: 'any', ...extra });
 const note = (id, extra = {}) => ({ id, t: `2026-11-17T23:${id.slice(1).padStart(2, '0')}:00Z`, area: 'l', dir: 'to_area', kind: 'note', text: id, from: 'hub', read: false, ...extra });
@@ -66,6 +66,23 @@ const mkCloud = (plan) => { const c = { plan, v: 1 }; return {
   r = await savePlan({ plan: P0, expected: 'v1', base: P0, api: gone.api });
   ok(r.status === 'pushed', 'the cloud row is gone: it is created again, nothing is lost');
 }
+
+// a new device (never synced) with a starter plan must not overwrite the real one
+const FULL = { ...P0, items: Array.from({ length: 40 }, (_, i) => it(`r${i}`)), school: { courses: [{ id: 'c1', name: 'POO', grades: [], deadlines: [], parts: [] }] } };
+const STARTER = { ...P0, items: [it('s1'), it('s2')] };
+{
+  const f = mkCloud(FULL);
+  const r = await savePlan({ plan: STARTER, expected: null, base: null, api: f.api });
+  ok(r.status === 'adopt' && f.c.v === 1 && f.c.plan.items.length === 40 && r.plan.items.length === 40, 'a new device takes the cloud plan and writes nothing');
+}
+{
+  const f = mkCloud({ ...STARTER, mac: { t: 'now' } });
+  let r = await savePlan({ plan: FULL, expected: 'v0', base: FULL, api: f.api });
+  ok(r.status === 'merged' && r.plan.items.length === 40 && r.plan.school && r.plan.mac.t === 'now', 'a damaged cloud copy does not delete what this device has');
+  r = await savePlan({ plan: r.plan, expected: r.cloudUpdatedAt, base: r.cloudPlan, api: f.api });
+  ok(r.status === 'pushed' && f.c.plan.items.length === 40 && !!f.c.plan.school, 'and it puts everything back');
+}
+ok(!wipedBy(FULL, { ...FULL, items: FULL.items.slice(0, 5) }) && !wipedBy(STARTER, FULL) && wipedBy(FULL, STARTER), 'only a copy without school and most blocks counts as damaged');
 
 // ── finance, inbox and widget colors merge line by line (the phone and IRIS both write them) ──
 const fl = (id, extra = {}) => ({ id, cat: 'c1', label: id, amount: 10, ...extra });
