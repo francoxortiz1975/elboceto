@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Undo2, Redo2, LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Ticket, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Undo2, Redo2, LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
@@ -10,7 +10,7 @@ import { PhonePageDock } from './PhonePageDock';
 // and are one click away. Under 900 px the bar is not shown (the phone has its own dock).
 const GROUPS = [
   [['/inicio', 'Inicio', LayoutDashboard], ['/areas', 'Áreas', LayoutGrid], ['/iris', 'IRIS', Sparkles]],
-  [['/school', 'School', GraduationCap], ['/finanzas', 'Finanzas', Wallet], ['/medilyft', 'MediLyft', Stethoscope], ['/sumay', 'Sumay', Clapperboard], ['/tickets', 'Tickets', Ticket]],
+  [['/school', 'School', GraduationCap], ['/finanzas', 'Finanzas', Wallet], ['/medilyft', 'MediLyft', Stethoscope], ['/sumay', 'Sumay', Clapperboard]],
   [['/?view=planner&tab=day', 'Hoy', Sun], ['/?view=planner&tab=board', 'Planificador', CalendarRange], ['/?view=board', 'Lienzo', PenLine], ['/?view=notes', 'Notas', FileText]]
 ];
 
@@ -35,7 +35,7 @@ export function DeskNav({ path, className = '', tools }) {
         <div key={g[0][0]} className="dk-group">
           {i === 2 && <span className="dk-label">Planificador</span>}
           {g.map(([href, label, Icon]) => (
-            <a key={href} href={href} className="dk-item" aria-current={path === href || path.startsWith(`${href}/`) ? 'page' : undefined}>
+            <a key={href} href={href} className="dk-item" aria-current={path === href || path.startsWith(`${href}/`) || (href === '/medilyft' && path.startsWith('/tickets')) ? 'page' : undefined}>
               <Icon size={18} strokeWidth={1.7} /> {label}
             </a>
           ))}

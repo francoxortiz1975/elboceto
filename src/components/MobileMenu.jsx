@@ -52,7 +52,7 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
           <button type="button" className="mm-row" onClick={() => onGo('notes')}><FileText size={20} /><span>Notas<small>Tus cuadernos</small></span><span /></button>
           <button type="button" className="mm-row" onClick={() => onGo('board')}><PenLine size={20} /><span>Lienzo<small>La pizarra libre</small></span><span /></button>
           <button type="button" className="mm-row" onClick={() => { window.location.href = '/finanzas'; }}><Wallet size={20} /><span>Finanzas</span><span className="mm-end">↗</span></button>
-          <button type="button" className="mm-row" onClick={() => { window.location.href = '/tickets'; }}><Ticket size={20} /><span>Tickets<small>La consola de desarrollo de MediLyft</small></span><span className="mm-end">↗</span></button>
+          <button type="button" className="mm-row" onClick={() => { window.location.href = '/medilyft'; }}><Ticket size={20} /><span>MediLyft<small>Sus tickets de desarrollo</small></span><span className="mm-end">↗</span></button>
 
           {canPin && (
             <>

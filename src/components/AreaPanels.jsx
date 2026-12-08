@@ -6,9 +6,8 @@ import './AreasView.css';
 import './AreaPanels.css';
 import { Widget, WidgetProvider } from '../ui/Widget';
 import { isoOf, dayLabel, fmtMin } from '../lib/areaPlan';
-import { medilyftArea, sumayArea, ticketsOverview, contentOverview } from '../lib/panels';
+import { sumayArea, contentOverview } from '../lib/panels';
 
-const TONE = { orange: 'warn', red: 'bad', green: 'ok', gray: '', black: '' };
 const whenTxt = (day, at) => (!/^\d{4}/.test(day || '') ? 'sin fecha' : `${dayLabel(day)}${typeof at === 'number' ? ` · ${fmtMin(at)}` : ''}`);
 
 function Shell({ title, plan, onChange, children }) {
@@ -30,41 +29,6 @@ function Shell({ title, plan, onChange, children }) {
 }
 
 const Stat = ({ n, label, warn }) => <div className="nx-stat"><b className={warn && n ? 'nx-warn' : ''}>{n}</b><span>{label}</span></div>;
-
-// MediLyft = the tickets system, seen at a glance. The full console (/tickets) stays the place to act.
-export function MedilyftPage({ plan, onChange }) {
-  const area = medilyftArea(plan);
-  const o = useMemo(() => ticketsOverview(plan, area && area.id), [plan, area]);
-  if (!area) return <Shell title="MediLyft" plan={plan} onChange={onChange}><Widget id="ml.empty" def="azul" name="Sin área"><p className="nx-note">No hay un área llamada MediLyft en tu plan. Crea una desde el tablero y aquí aparecen sus tickets.</p></Widget></Shell>;
-  const List = ({ rows, empty }) => (rows.length === 0 ? <div className="ir-empty">{empty}</div> : rows.map((r) => (
-    <div className="ir-row" key={r.id}>
-      <i className="ir-dot" style={{ background: r.status.tone === 'orange' ? 'var(--amber)' : r.status.tone === 'red' ? 'var(--red)' : r.status.tone === 'green' ? 'var(--green)' : 'var(--silver)' }} />
-      <div><div className="ir-tt">{r.text}</div><div className="ir-meta">{whenTxt(r.day, r.st.main.at)}</div></div>
-      <span className={`ir-pill ${TONE[r.status.tone] || ''}`}>{r.status.label}</span>
-    </div>
-  )));
-  return (
-    <Shell title="MediLyft" plan={plan} onChange={onChange}>
-      <Widget id="ml.hero" def="azul" tint name="Tickets">
-        <div className="nx-eyebrow">Sistema de tickets</div>
-        <div className="nx-h1">{o.counts.attention ? `${o.counts.attention} ${o.counts.attention === 1 ? 'espera' : 'esperan'} por ti` : 'Nada espera por ti'}</div>
-        <div className="ap-stats">
-          <Stat n={o.counts.attention} label="por ti" warn />
-          <Stat n={o.counts.active} label="en curso" />
-          <Stat n={o.counts.pending} label="pendientes" />
-          <Stat n={o.counts.closed} label="en main" />
-        </div>
-        <a className="nx-btn solid block" href="/tickets"><ExternalLink /> Abrir la consola de tickets</a>
-      </Widget>
-      <div className="ir-sec">Esperan por ti</div>
-      <Widget id="ml.attention" def="naranja" name="Esperan por ti" tint><List rows={o.attention} empty="Nada por revisar, subir o reagendar." /></Widget>
-      <div className="ir-sec">En curso (agendados y en marcha)</div>
-      <Widget id="ml.active" def="azul" name="En curso"><List rows={o.active} empty="Ningún ticket está agendado ni en marcha ahora." /></Widget>
-      <div className="ir-sec">Pendientes</div>
-      <Widget id="ml.pending" def="plata" name="Pendientes"><List rows={o.pending.slice(0, 8)} empty="No hay tickets sin empezar." />{o.pending.length > 8 && <div className="nx-note">y {o.pending.length - 8} más en la consola</div>}</Widget>
-    </Shell>
-  );
-}
 
 const KIND_ES = { reel: 'Reel', story: 'Story', post: 'Post' };
 // Sumay = the social media pieces (reels, stories, posts). The full manager (Redes, in the planner) stays the place to edit them.

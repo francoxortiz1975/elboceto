@@ -20,7 +20,7 @@ import { createHistory, record, takeUndo, takeRedo, revert, reapply } from './li
 import { DeskHome } from './components/DeskHome';
 import { AreasView } from './components/AreasView';
 import { IrisView } from './components/IrisView';
-import { MedilyftPage, SumayPage } from './components/AreaPanels';
+import { SumayPage } from './components/AreaPanels';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
@@ -1004,16 +1004,15 @@ function parseTextToBlocks(rawText) {
   // on the phone /areas and /iris are tabs of the app itself
   if (path === '/areas' && !isMobile) return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
   if (path === '/iris' && !isMobile) return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
-  // /medilyft and /sumay: the two work areas at a glance (tickets; social media pieces)
-  if (path === '/medilyft') return shell(<MedilyftPage plan={areaPlan} onChange={editPlan} />);
+  // /sumay: its social media pieces at a glance
   if (path === '/sumay') return shell(<SumayPage plan={areaPlan} onChange={editPlan} />);
   // /school: courses, grades and what each one still needs
   if (path === '/school' || path.startsWith('/school/')) return shell(<SchoolPage plan={areaPlan} onChange={editPlan} />);
   // /finanzas: personal finances (same plan, same account)
   if (path === '/finanzas' || path.startsWith('/finanzas/')) return shell(<FinanzasPage plan={areaPlan} onChange={editPlan} />);
 
-  // /tickets: the tickets work window, inside the same shell as the other screens
-  if (path === '/tickets' || path.startsWith('/tickets/')) return shell(<TicketsPage plan={areaPlan} onChange={editPlan} user={user} />);
+  // MediLyft is its tickets console: one screen. /tickets is kept for old links.
+  if (/^\/(medilyft|tickets)(\/|$)/.test(path)) return shell(<TicketsPage plan={areaPlan} onChange={editPlan} user={user} />);
 
 
   return (

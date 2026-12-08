@@ -16,8 +16,8 @@ const FILTERS = [['all', 'Activos', 'd-black'], ['pend', 'Pendiente', 'd-gray'],
 const bucketOf = (tone) => ({ gray: 'pend', black: 'black', orange: 'wait', red: 'bad', green: 'ok' })[tone] || 'pend';
 const STATUS_ORDER = ['missed', 'deployfail', 'done', 'running', 'deploying', 'scheduled', 'pending', 'validated', 'deployed'];
 
-// The tickets console (/tickets): the same plan as the planner, shown as a frosted-glass dashboard for supervising IRIS work.
-// Opens a ticket with /tickets/<CODE>.
+// The tickets console, which is the MediLyft screen (/medilyft; /tickets still works): the same plan as the planner, shown as a frosted-glass dashboard for supervising IRIS work.
+// Opens a ticket with /medilyft/<CODE>.
 export function TicketsPage({ plan, onChange, user }) {
   const [areaId, setAreaId] = useState(() => {
     let saved = '';
@@ -85,7 +85,7 @@ export function TicketsPage({ plan, onChange, user }) {
   };
   useEffect(() => { if (sel && isUnread(plan, sel)) onChange((p) => markSeen(p, sel.id)); }, [sel && sel.id, plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const say = (t) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 2400); };
-  const open = (st) => { const r = st ? (codeOf(st.main) || st.id) : ''; window.history.pushState(null, '', r ? `/tickets/${r}` : '/tickets'); setRef(r.toLowerCase()); };
+  const open = (st) => { const r = st ? (codeOf(st.main) || st.id) : ''; window.history.pushState(null, '', r ? `/medilyft/${r}` : '/medilyft'); setRef(r.toLowerCase()); };
   const pickArea = (v) => { setAreaId(v); open(null); try { localStorage.setItem(AREA_KEY, v); } catch { /* storage unavailable */ } };
 
   const info = (st) => ({ ts: ticketStatus(plan, st), sch: scheduledISO(st.main), arr: arrivedAt(plan, st) });
@@ -386,7 +386,7 @@ export function TicketsPage({ plan, onChange, user }) {
         <div className="tk-main">
           <header className="tk-top">
             <div>
-              <h1>Tickets de {areaName}</h1>
+              <h1>{/medilyft/i.test(areaName) ? 'MediLyft' : `Tickets de ${areaName}`}</h1>
               <p>{waiting ? `${waiting} ${waiting === 1 ? 'ticket espera' : 'tickets esperan'} tu revisión` : 'Nada espera tu revisión'} · {counts.black} {counts.black === 1 ? 'agendado' : 'agendados'}</p>
             </div>
             <div className="tk-tools">

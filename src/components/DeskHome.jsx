@@ -71,7 +71,7 @@ export function DeskHome({ plan, onChange }) {
           {unclosed > 0 && <div style={{ color: 'var(--mo-or)', marginTop: 6 }}>{unclosed} {unclosed === 1 ? 'conversación sin cerrar' : 'conversaciones sin cerrar'}</div>}
         </Card>
         {tk && (
-          <Card href="/tickets" title="Tickets">
+          <Card href="/medilyft" title="MediLyft">
             <div>{tk.counts.attention ? `${tk.counts.attention} ${tk.counts.attention === 1 ? 'espera' : 'esperan'} por ti` : 'Nada espera por ti'}</div>
             <div className="mo-mu">{tk.counts.active} en curso · {tk.counts.pending} pendientes</div>
           </Card>
