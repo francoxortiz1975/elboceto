@@ -109,7 +109,7 @@ export function TicketsPage({ plan, onChange, user }) {
   // News not opened yet: bold in the list. Of those, the ones that need an answer also raise the tab count and a browser notification.
   const unread = useMemo(() => new Set(all.filter((st) => isUnread(plan, st)).map((st) => st.id)), [all, plan]);
   const needing = useMemo(() => all.filter((st) => unread.has(st.id) && needsMe(plan, st)), [all, plan, unread]);
-  useEffect(() => { document.title = needing.length ? `(${needing.length}) Tickets` : 'Tickets'; }, [needing.length]);
+  useEffect(() => { document.title = needing.length ? `(${needing.length}) MediLyft` : 'MediLyft'; }, [needing.length]);
   const prevNeeding = useRef(null);
   useEffect(() => {
     const ids = new Set(needing.map((st) => st.id));
