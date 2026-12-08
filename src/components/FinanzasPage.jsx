@@ -4,10 +4,11 @@ import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import { Widget, WidgetProvider } from '../ui/Widget';
 import { Sheet } from '../ui/Sheet';
-import { GlowLine, Ring, MiniBars } from '../ui/charts';
+import { Ring, MiniBars } from '../ui/charts';
 import { Icon, ICON_NAMES } from '../ui/icons';
 import * as Fin from '../lib/finance';
 import { SavingsPanel } from './SavingsPanel';
+import { CashFlow } from './CashFlow';
 import { savingsTotal } from '../lib/savings';
 import { isoOf, dayLabel } from '../lib/areaPlan';
 
@@ -30,18 +31,21 @@ function ItemForm({ init, cats, onSave, onDelete }) {
   const [amount, setAmount] = useState(init.amount !== undefined ? String(init.amount).replace('.', ',') : '');
   const [cat, setCat] = useState(init.cat || (cats[0] && cats[0].id) || '');
   const [note, setNote] = useState(init.note || '');
+  const [day, setDay] = useState(init.day ? String(init.day) : '');
   const [err, setErr] = useState('');
   const submit = (e) => {
     e.preventDefault();
     if (!label.trim()) return setErr('Ponle un nombre.');
     if (Number.isNaN(Fin.parseAmount(amount))) return setErr('El importe tiene que ser un número, por ejemplo 12,5.');
-    onSave({ label, amount, cat, note });
+    if (day.trim() && !Fin.parseDay(day)) return setErr('El día tiene que estar entre 1 y 31.');
+    onSave({ label, amount, cat, note, day });
   };
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
       <label className="nx-field"><span>Nombre</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus maxLength={60} /></label>
       <label className="nx-field"><span>Importe en euros (un descuento va en negativo)</span><input className="nx-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" /></label>
       <label className="nx-field"><span>Categoría</span><select className="nx-input" value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label className="nx-field"><span>Día del mes en que se paga (opcional)</span><input className="nx-input" type="number" inputMode="numeric" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="1–31" /></label>
       <label className="nx-field"><span>Nota (opcional)</span><input className="nx-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="por ejemplo 23 usd" /></label>
       {err && <p className="nx-err" role="alert">{err}</p>}
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Guardar</button>{onDelete && <DeleteButton label="Borrar" onConfirm={onDelete} />}</div>
@@ -71,18 +75,21 @@ function IncomeForm({ init, defaultRate, onSave, onDelete }) {
   const [amount, setAmount] = useState(init.amount !== undefined ? String(init.amount).replace('.', ',') : '');
   const [cur, setCur] = useState(init.cur || 'EUR');
   const [rate, setRate] = useState(init.rate ? String(init.rate).replace('.', ',') : '');
+  const [day, setDay] = useState(init.day ? String(init.day) : '');
   const [err, setErr] = useState('');
   const submit = (e) => {
     e.preventDefault();
     if (!name.trim()) return setErr('Ponle un nombre.');
     if (Number.isNaN(Fin.parseAmount(amount))) return setErr('El importe tiene que ser un número.');
     if (cur !== 'EUR' && rate.trim() && !(Fin.parseAmount(rate) > 0)) return setErr('El cambio tiene que ser un número mayor que cero.');
-    onSave({ name, amount, cur, rate: cur === 'EUR' ? '' : rate });
+    if (day.trim() && !Fin.parseDay(day)) return setErr('El día tiene que estar entre 1 y 31.');
+    onSave({ name, amount, cur, rate: cur === 'EUR' ? '' : rate, day });
   };
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
       <label className="nx-field"><span>Fuente</span><input className="nx-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={40} placeholder="por ejemplo Work" /></label>
       <label className="nx-field"><span>Importe</span><input className="nx-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" /></label>
+      <label className="nx-field"><span>Día del mes en que llega (opcional)</span><input className="nx-input" type="number" inputMode="numeric" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="1–31" /></label>
       <div className="nx-field"><span>Moneda</span><div className="nx-seg">{Fin.CURRENCIES.map((c) => <button key={c} type="button" aria-pressed={cur === c} onClick={() => setCur(c)}>{c}</button>)}</div></div>
       {cur !== 'EUR' && <label className="nx-field"><span>Cambio a euros solo para esta fuente (vacío usa {String(defaultRate).replace('.', ',')})</span><input className="nx-input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder={String(defaultRate).replace('.', ',')} /></label>}
       {err && <p className="nx-err" role="alert">{err}</p>}
@@ -215,8 +222,8 @@ export function FinanzasPage({ plan, onChange }) {
         <Widget id="fin.hero" def="azul" tint name="Saldo del mes">
           <div className="nx-eyebrow">{Fin.monthLabel(key)}</div>
           <div className="nx-h1">Te queda <span className={t.left >= 0 ? 'nx-pos' : 'nx-neg'}>{t.left < 0 ? '−' : ''}{eur(Math.abs(t.left))}</span></div>
-          <div className="nx-sub" style={{ marginTop: 4 }}>Saldo proyectado del mes, con los gastos repartidos parejo.</div>
-          <GlowLine values={Fin.projection(t)} label="Saldo proyectado del mes" />
+          <div className="nx-sub" style={{ marginTop: 4 }}>Cómo llega el dinero y cómo va bajando, día a día.</div>
+          <CashFlow key={key} plan={plan} month={key} />
         </Widget>
 
         <div className="nx-row2">
@@ -265,7 +272,7 @@ export function FinanzasPage({ plan, onChange }) {
                     <div className="nx-items">
                       {items.map((i) => (
                         <button type="button" className="nx-item" key={i.id} onClick={() => setSheet({ type: 'item', id: i.id })}>
-                          <span>{i.label}{i.note && <span className="nx-s">{i.note}</span>}</span><span className="nx-val">{eur(i.amount)}</span>
+                          <span>{i.label}{(i.note || i.day) && <span className="nx-s">{[i.day ? `día ${i.day}` : '', i.note].filter(Boolean).join(' · ')}</span>}</span><span className="nx-val">{eur(i.amount)}</span>
                         </button>
                       ))}
                       <button type="button" className="nx-add" onClick={() => setSheet({ type: 'item', cat: cat.id })}><Plus /> Añadir a {cat.name}</button>
@@ -288,7 +295,7 @@ export function FinanzasPage({ plan, onChange }) {
             {m.incomes.map((inc) => (
               <button type="button" className="nx-rowbtn" key={inc.id} onClick={() => setSheet({ type: 'income', id: inc.id })}>
                 <span className="nx-ib"><Icon name="briefcase" /></span>
-                <span className="nx-n">{inc.name}<span className="nx-s">{inc.cur === 'EUR' ? 'en euros' : `${eur(inc.amount).replace('€', inc.cur)} · cambio ${String(Fin.rateFor(plan, inc)).replace('.', ',')}${inc.rate ? ' (propio)' : ''}`}</span></span>
+                <span className="nx-n">{inc.name}<span className="nx-s">{inc.day ? `día ${inc.day} · ` : ''}{inc.cur === 'EUR' ? 'en euros' : `${eur(inc.amount).replace('€', inc.cur)} · cambio ${String(Fin.rateFor(plan, inc)).replace('.', ',')}${inc.rate ? ' (propio)' : ''}`}</span></span>
                 <span className="nx-val">{eur(Fin.incomeEur(plan, inc))}</span>
               </button>
             ))}

@@ -1,0 +1,23 @@
+.cf { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; margin-top: 12px; --in: #199e70; --out: #d95926; --buy: #9085e9; }
+.cf-plot { position: relative; height: 200px; margin-left: 46px; touch-action: pan-y; cursor: crosshair; }
+.cf-plot:focus-visible { outline: 2px solid #6fb1ff; outline-offset: 4px; }
+.cf-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cf-plot line, .cf-plot path { vector-effect: non-scaling-stroke; }
+.cf-zero { stroke: rgba(255,255,255,.24); stroke-width: 1; }
+.cf-line { fill: none; stroke: #3987e5; stroke-width: 2; }
+.cf-area { fill: rgba(57,135,229,.14); stroke: none; }
+.cf-today { stroke: #eef2fa; stroke-width: 1; stroke-dasharray: 3 4; opacity: .55; }
+.cf-cross { stroke: rgba(255,255,255,.3); stroke-width: 1; }
+.cf-mark { position: absolute; transform: translate(-50%,-50%); font-style: normal; font-size: 12px; line-height: 1; pointer-events: none; text-shadow: 0 0 3px #0d1424, 0 0 3px #0d1424, 0 0 3px #0d1424; }
+.cf i.in { color: var(--in); } .cf i.out { color: var(--out); } .cf i.buy { color: var(--buy); }
+.cf i { font-style: normal; }
+.cf-y { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-size: .66rem; color: #8391ad; white-space: nowrap; }
+.cf-x { position: relative; height: 14px; margin-left: 46px; font-size: .66rem; color: #8391ad; }
+.cf-x span { position: absolute; transform: translateX(-50%); }
+.cf-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .74rem; color: #aab4c8; }
+.cf-legend i.today { display: inline-block; width: 0; height: 11px; border-left: 1px dashed #eef2fa; vertical-align: -1px; }
+.cf-detail { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: .84rem; }
+.cf-detail b { font-weight: 600; } .cf-detail b.neg { color: #ff6b5e; }
+.cf-detail ul { flex: 1 1 100%; list-style: none; margin: 4px 0 0; padding: 0; }
+.cf-detail li { display: grid; grid-template-columns: 16px minmax(0,1fr) auto; gap: 8px; padding: 2px 0; }
+.cf-note { margin: 0; font-size: .74rem; color: #8391ad; }

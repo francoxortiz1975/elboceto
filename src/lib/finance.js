@@ -36,6 +36,10 @@ export const monthOf = (plan, key) => { const m = financeOf(plan).months[key]; r
 const setMonth = (plan, key, patch) => { const f = financeOf(plan); return put(plan, { months: { ...f.months, [key]: { ...monthOf(plan, key), ...patch } } }); };
 export const prevMonthWithData = (plan, key) => { const keys = Object.keys(financeOf(plan).months).filter((k) => k < key && (monthOf(plan, k).items.length || monthOf(plan, k).incomes.length)).sort(); return keys.length ? keys[keys.length - 1] : null; };
 
+// Day of the month a line or income happens (1–31). Optional: '' or nothing = no day.
+export const parseDay = (v) => { const n = Number(String(v ?? '').trim()); return Number.isInteger(n) && n >= 1 && n <= 31 ? n : null; };
+const withDay = (obj, day) => { const { day: _d, ...rest } = obj; const n = parseDay(day); return n ? { ...rest, day: n } : rest; };
+
 // ── categories ──
 export function addCategory(plan, { name, icon = 'wallet', kind = 'expense' }, id = uid()) {
   const clean = String(name || '').trim();
@@ -52,10 +56,10 @@ export function deleteCategory(plan, id) {
 export const categoryItemCount = (plan, id) => Object.values(financeOf(plan).months).reduce((s, m) => s + (m.items || []).filter((i) => i.cat === id).length, 0);
 
 // ── expense lines ──
-export function addItem(plan, key, { cat, label, amount, note = '' }, id = uid()) {
+export function addItem(plan, key, { cat, label, amount, note = '', day }, id = uid()) {
   const a = parseAmount(amount);
   if (!financeOf(plan).cats.some((c) => c.id === cat) || !String(label || '').trim() || Number.isNaN(a)) return { plan, id: null };
-  return { plan: setMonth(plan, key, { items: [...monthOf(plan, key).items, { id, cat, label: String(label).trim(), amount: a, ...(note ? { note: String(note).trim() } : {}) }] }), id };
+  return { plan: setMonth(plan, key, { items: [...monthOf(plan, key).items, withDay({ id, cat, label: String(label).trim(), amount: a, ...(note ? { note: String(note).trim() } : {}) }, day)] }), id };
 }
 export function editItem(plan, key, id, patch) {
   const next = { ...patch };
@@ -63,17 +67,17 @@ export function editItem(plan, key, id, patch) {
   if ('label' in next && !String(next.label).trim()) return plan;
   if ('label' in next) next.label = String(next.label).trim();
   if ('cat' in next && !financeOf(plan).cats.some((c) => c.id === next.cat)) return plan;
-  return setMonth(plan, key, { items: monthOf(plan, key).items.map((i) => (i.id === id ? { ...i, ...next } : i)) });
+  return setMonth(plan, key, { items: monthOf(plan, key).items.map((i) => { if (i.id !== id) return i; const out = { ...i, ...next }; return 'day' in next ? withDay(out, next.day) : out; }) });
 }
 export const deleteItem = (plan, key, id) => setMonth(plan, key, { items: monthOf(plan, key).items.filter((i) => i.id !== id) });
 
 // ── income sources ──
-export function addIncome(plan, key, { name, amount, cur = 'EUR', rate }, id = uid()) {
+export function addIncome(plan, key, { name, amount, cur = 'EUR', rate, day }, id = uid()) {
   const a = parseAmount(amount);
   if (!String(name || '').trim() || Number.isNaN(a) || !CURRENCIES.includes(cur)) return { plan, id: null };
   const r = rate === undefined || rate === '' || rate === null ? undefined : parseAmount(rate);
   if (r !== undefined && (Number.isNaN(r) || r <= 0)) return { plan, id: null };
-  return { plan: setMonth(plan, key, { incomes: [...monthOf(plan, key).incomes, { id, name: String(name).trim(), amount: a, cur, ...(r !== undefined && cur !== 'EUR' ? { rate: r } : {}) }] }), id };
+  return { plan: setMonth(plan, key, { incomes: [...monthOf(plan, key).incomes, withDay({ id, name: String(name).trim(), amount: a, cur, ...(r !== undefined && cur !== 'EUR' ? { rate: r } : {}) }, day)] }), id };
 }
 export function editIncome(plan, key, id, patch) {
   const cur = monthOf(plan, key).incomes.find((i) => i.id === id);
@@ -85,7 +89,7 @@ export function editIncome(plan, key, id, patch) {
   if (rate === '' || rate === null) rate = undefined;
   if (rate !== undefined) { rate = parseAmount(rate); if (Number.isNaN(rate) || rate <= 0) return plan; }
   const { rate: _r, ...rest } = merged;
-  const out = { ...rest, name: String(merged.name).trim(), amount: a, ...(rate !== undefined && merged.cur !== 'EUR' ? { rate } : {}) };
+  const out = withDay({ ...rest, name: String(merged.name).trim(), amount: a, ...(rate !== undefined && merged.cur !== 'EUR' ? { rate } : {}) }, merged.day);
   return setMonth(plan, key, { incomes: monthOf(plan, key).incomes.map((i) => (i.id === id ? out : i)) });
 }
 export const deleteIncome = (plan, key, id) => setMonth(plan, key, { incomes: monthOf(plan, key).incomes.filter((i) => i.id !== id) });
@@ -137,7 +141,7 @@ export function buyWish(plan, id, { date, price } = {}) {
   const cat = found ? found.id : BUY_CAT;
   if (!found) next = addCategory(next, { name: 'Compras', icon: 'gift' }, BUY_CAT).plan;
   const key = date.slice(0, 7);
-  next = setMonth(next, key, { items: [...monthOf(next, key).items, { id: buyLine(id), cat, label: w.name, amount: paid, wish: id }] });
+  next = setMonth(next, key, { items: [...monthOf(next, key).items, { id: buyLine(id), cat, label: w.name, amount: paid, wish: id, day: Number(date.slice(8)) }] });
   return put(next, { wish: financeOf(next).wish.map((x) => (x.id === id ? { ...x, bought: { date, price: paid } } : x)) });
 }
 export function unbuyWish(plan, id) {
@@ -177,6 +181,31 @@ export function wishFit(plan, key) {
   let rest = Math.max(totals(plan, key).left, 0);
   return pendingWishes(plan).map((w) => { const ok = w.price <= rest; const missing = ok ? 0 : round2(w.price - rest); if (ok) rest = round2(rest - w.price); return { wish: w, ok, missing }; });
 }
+// The balance day by day along a month, starting at zero: incomes arrive on their day (day 1 when they have none), expenses and
+// purchases leave on theirs, and expenses without a day are spread evenly, since nothing says when they happen.
+export function cashFlow(plan, key) {
+  const [y, m] = key.split('-').map(Number);
+  const length = new Date(y, m, 0).getDate();
+  const month = monthOf(plan, key);
+  const at = (d) => Math.min(length, d);
+  const days = Array.from({ length }, (_, k) => ({ d: k + 1, events: [], in: 0, out: 0 }));
+  month.incomes.forEach((i) => { const amount = incomeEur(plan, i); const day = days[at(parseDay(i.day) || 1) - 1]; day.in += amount; day.events.push({ id: i.id, kind: 'in', label: i.name, amount, assumed: !parseDay(i.day) }); });
+  let spread = 0;
+  month.items.forEach((i) => {
+    const d = parseDay(i.day);
+    if (!d) { spread += i.amount; return; }
+    const day = days[at(d) - 1]; day.out += i.amount; day.events.push({ id: i.id, kind: i.wish ? 'buy' : 'out', label: i.label, amount: i.amount });
+  });
+  const share = spread / length;
+  let balance = 0;
+  days.forEach((day) => { balance += day.in - day.out - share; day.balance = round2(balance); day.in = round2(day.in); day.out = round2(day.out); });
+  return {
+    days, spread: round2(spread), end: days[length - 1].balance,
+    low: days.reduce((a, b) => (b.balance < a.balance ? b : a)),
+    undated: { incomes: month.incomes.filter((i) => !parseDay(i.day)).length, items: month.items.filter((i) => !parseDay(i.day)).length }
+  };
+}
+
 // Linear projection of the balance along the month: the income at the start going down to what is left, spending spread evenly.
 export const projection = (t, steps = 4) => Array.from({ length: steps + 1 }, (_, k) => round2(t.income - t.spend * (k / steps)));
 

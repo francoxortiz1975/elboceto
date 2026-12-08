@@ -597,14 +597,14 @@ server.registerTool('finance_add_category', {
 
 server.registerTool('finance_add_expense', {
   description: 'Anota un gasto (una línea) en una categoría de un mes. Importe en euros; un descuento o ayuda va en negativo. Si la categoría no existe, el error lista las que hay. Dile al usuario qué anotaste.',
-  inputSchema: { label: z.string().min(1).describe('Nombre de la línea, por ejemplo "Train"'), amount: z.union([z.number(), z.string()]).describe('Importe en euros'), category: z.string(), month: finMonth, note: z.string().optional() }
+  inputSchema: { label: z.string().min(1).describe('Nombre de la línea, por ejemplo "Train"'), amount: z.union([z.number(), z.string()]).describe('Importe en euros'), category: z.string(), month: finMonth, note: z.string().optional(), day: z.number().int().min(1).max(31).optional().describe('Día del mes en que se paga') }
 }, safe(async (a) => {
   const key = monthArg(a.month);
   const out = await mutatePlan(cfg, (plan) => {
     const cat = Fin.catByRef(plan, a.category);
     if (!cat) throw new Error(noCat(plan, a.category));
     if (Number.isNaN(Fin.parseAmount(a.amount))) throw new Error(`"${a.amount}" no es un importe válido.`);
-    const r = Fin.addItem(plan, key, { cat: cat.id, label: a.label, amount: a.amount, note: a.note });
+    const r = Fin.addItem(plan, key, { cat: cat.id, label: a.label, amount: a.amount, note: a.note, day: a.day });
     if (!r.id) throw new Error('No se pudo anotar el gasto: revisa el nombre y el importe.');
     return { plan: r.plan, result: `[${r.id}] ${a.label.trim()}: ${eurTxt(Fin.parseAmount(a.amount))} en ${cat.name}, ${Fin.monthLabel(key)}` };
   });
@@ -613,7 +613,7 @@ server.registerTool('finance_add_expense', {
 
 server.registerTool('finance_edit_expense', {
   description: 'Cambia una línea de gastos por su id (de finance_summary): nombre, importe, categoría o nota.',
-  inputSchema: { id: z.string(), label: z.string().optional(), amount: z.union([z.number(), z.string()]).optional(), category: z.string().optional(), note: z.string().optional() }
+  inputSchema: { id: z.string(), label: z.string().optional(), amount: z.union([z.number(), z.string()]).optional(), category: z.string().optional(), note: z.string().optional(), day: z.number().int().min(1).max(31).optional() }
 }, safe(async (a) => {
   const out = await mutatePlan(cfg, (plan) => {
     const found = Fin.findItem(plan, a.id);
@@ -622,6 +622,7 @@ server.registerTool('finance_edit_expense', {
     if (a.label !== undefined) patch.label = a.label;
     if (a.amount !== undefined) { if (Number.isNaN(Fin.parseAmount(a.amount))) throw new Error(`"${a.amount}" no es un importe válido.`); patch.amount = a.amount; }
     if (a.note !== undefined) patch.note = a.note;
+    if (a.day !== undefined) patch.day = a.day;
     if (a.category !== undefined) { const cat = Fin.catByRef(plan, a.category); if (!cat) throw new Error(noCat(plan, a.category)); patch.cat = cat.id; }
     const next = Fin.editItem(plan, found.key, a.id, patch);
     const now = Fin.findItem(next, a.id).item;
