@@ -66,12 +66,15 @@ export function noteLine(plan, n) {
 }
 
 // One line per area for "how am I doing".
-export function areaSummary(plan, today, overdueIds = new Set()) {
+export function areaSummary(plan, today, overdueIds = new Set(), now = new Date()) {
+  const min = now.getHours() * 60 + now.getMinutes();
+  // "next" never points at something of today whose time is already over
+  const gone = (i) => i.day === today && today === isoOf(now) && typeof i.at === 'number' && i.at + durOf(i) <= min;
   return plan.areas.map((a) => {
     const mine = plan.items.filter((i) => i.area === a.id);
     const open = mine.filter((i) => !i.done);
     const dated = open.filter((i) => /^\d{4}-\d{2}-\d{2}$/.test(i.day || ''));
-    const next = dated.filter((i) => i.day >= today).sort((x, y) => `${x.day}${String(typeof x.at === 'number' ? x.at : 99999).padStart(5, '0')}` < `${y.day}${String(typeof y.at === 'number' ? y.at : 99999).padStart(5, '0')}` ? -1 : 1)[0];
+    const next = dated.filter((i) => i.day >= today && !gone(i)).sort((x, y) => `${x.day}${String(typeof x.at === 'number' ? x.at : 99999).padStart(5, '0')}` < `${y.day}${String(typeof y.at === 'number' ? y.at : 99999).padStart(5, '0')}` ? -1 : 1)[0];
     return {
       id: a.id, name: a.name, open: open.length, locked: open.filter((i) => i.lock).length,
       overdue: open.filter((i) => overdueIds.has(i.id)).length,

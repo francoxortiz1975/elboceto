@@ -19,10 +19,11 @@ export function hrefOf(plan, area) {
 export function mapNodes(raw, now = new Date()) {
   const plan = completePastClasses(raw, now);
   const today = isoOf(now);
-  const summary = Object.fromEntries(areaSummary(plan, today).map((a) => [a.id, a]));
+  const summary = Object.fromEntries(areaSummary(plan, today, new Set(), now).map((a) => [a.id, a]));
   return plan.areas.map((a) => {
     const open = plan.items.filter((i) => i.area === a.id && !i.done);
-    const upcoming = open.filter((i) => isoRe.test(i.day || '') && i.day >= today).sort((x, y) => slot(x).localeCompare(slot(y)));
+    const min = now.getHours() * 60 + now.getMinutes();
+    const upcoming = open.filter((i) => isoRe.test(i.day || '') && i.day >= today && !(i.day === today && typeof i.at === 'number' && i.at + durOf(i) <= min)).sort((x, y) => slot(x).localeCompare(slot(y)));
     const s = summary[a.id];
     return { id: a.id, area: a, name: a.name, open: s.open, today: s.todayCount, next: upcoming[0] || null, upcoming: upcoming.slice(0, 5), goals: openGoals(plan, a.id), href: hrefOf(plan, a) };
   });
