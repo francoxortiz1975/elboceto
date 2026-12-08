@@ -15,6 +15,28 @@ const timed = (i) => typeof i.at === 'number';
 // the person's own hours: blocks IRIS runs by itself are not their time
 const hours = (list) => Math.round(list.filter((i) => timed(i) && !isAutoStart(i)).reduce((s, i) => s + durOf(i), 0) / 60);
 
+// Where today stands at this very minute, so nothing already gone by is told as if it were still to come.
+export function todayStatus(raw, now = new Date()) {
+  const plan = completePastClasses(raw, now);
+  const today = isoOf(now);
+  const min = now.getHours() * 60 + now.getMinutes();
+  const open = plan.items.filter((i) => i.day === today && !i.done);
+  const name = (i) => `${i.text}${timed(i) ? ` ${fmtMin(i.at)}` : ''}`;
+  const sorted = open.filter(timed).sort((a, b) => a.at - b.at);
+  const gone = sorted.filter((i) => i.at + durOf(i) <= min);
+  const running = sorted.filter((i) => i.at <= min && min < i.at + durOf(i));
+  const ahead = sorted.filter((i) => i.at > min);
+  const loose = open.filter((i) => !timed(i));
+  const join = (l) => l.map(name).join(' · ') || 'nada';
+  return [
+    `AHORA son las ${fmtMin(min)} del ${dayLabel(today)}.`,
+    `De hoy, YA PASÓ y sigue sin marcar (está atrasado; pregunta si se hizo): ${join(gone)}.`,
+    `En marcha ahora: ${join(running)}.`,
+    `Todavía por delante hoy: ${join(ahead)}.`,
+    `De hoy sin hora fija: ${join(loose)}.`
+  ].join('\n');
+}
+
 // next: the week after this one. On Saturday and Sunday "this week" is still the running one.
 export function weekBrief(raw, { now = new Date(), next = false } = {}) {
   const plan = completePastClasses(raw, now);
@@ -44,7 +66,8 @@ export function weekBrief(raw, { now = new Date(), next = false } = {}) {
   const trips = plan.items.filter((i) => !i.done && i.day >= monday && i.day <= addDays(monday, 34) && TRIP.test(i.text)).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 6);
 
   const lines = [
-    `SEMANA ${next ? 'QUE VIENE' : 'ACTUAL'} (${dayLabel(monday)} a ${dayLabel(days[6])}) · hoy ${dayLabel(today)}`,
+    `SEMANA ${next ? 'QUE VIENE' : 'ACTUAL'} (${dayLabel(monday)} a ${dayLabel(days[6])})`,
+    todayStatus(raw, now),
     `Tipo: ${type}${workHours ? ` · trabajo ${workHours} h` : ''}${classHours ? ` · clases ${classHours} h` : ''}.`,
     `Carga (tu tiempo, según lo apuntado): ${load} h${diff === null ? ' (sin semanas anteriores para comparar)' : `, ${Math.abs(diff)}% ${diff < 0 ? 'más tranquila' : 'más cargada'} que tu promedio de ${usual} h`}.`,
     `Clases: ${classDays.length ? classDays.map((d) => DAYS[days.indexOf(d)]).join(', ') : 'ninguna apuntada'}${free.length && classDays.length ? ` · sin clase: ${free.map((d) => DAYS[days.indexOf(d)]).join(', ')}` : ''}.`,

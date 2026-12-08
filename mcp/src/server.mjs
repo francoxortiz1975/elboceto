@@ -17,7 +17,7 @@ import { loadAreas } from './irisAreas.mjs';
 import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
 import * as Fin from '../../src/lib/finance';
 import * as Sav from '../../src/lib/savings';
-import { weekBrief } from '../../src/lib/weekBrief';
+import { weekBrief, todayStatus } from '../../src/lib/weekBrief';
 import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
 import * as Sch from '../../src/lib/school';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
@@ -79,7 +79,7 @@ server.registerTool('get_today', {
   const t = today();
   const now = plan.items.filter((it) => it.day === t);
   const late = plan.items.filter((it) => dated(it) && it.day < t && !it.done);
-  return text(`Hoy es ${t}.\n\nHOY (${now.length})\n${list(plan, now, '(nada)')}\n\nATRASADO (${late.length})\n${list(plan, late, '(nada)')}`);
+  return text(`Hoy es ${t}.\n${todayStatus(plan)}\n\nHOY (${now.length})\n${list(plan, now, '(nada)')}\n\nATRASADO (${late.length})\n${list(plan, late, '(nada)')}`);
 }));
 
 server.registerTool('get_range', {
@@ -1105,8 +1105,9 @@ server.registerTool('areas_summary', {
   const t = today();
   const od = new Set(overdueItems(plan, t).map((i) => i.id));
   const rows = areaSummary(plan, t, od);
+  const status = todayStatus(plan);
   const lines = rows.map((r) => `${r.name}: ${r.open} abiertas · ${r.overdue} atrasadas · ${r.locked} con candado · hoy ${r.todayCount} · notas sin leer: ${r.unreadToArea} para el área, ${r.unreadToHub} para el centro${r.next ? `\n   próximo: ${r.next}` : ''}`);
-  return text(`HOY ${t}\n${lines.join('\n')}`);
+  return text(`${status}\n\n` + `HOY ${t}\n${lines.join('\n')}`);
 }));
 
 server.registerTool('get_scheduler_settings', {

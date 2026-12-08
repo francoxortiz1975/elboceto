@@ -1,5 +1,5 @@
 import { quota, bringForward, nightQueue, setNightMode, nightModeOf } from '../../src/lib/nightPlan.js';
-import { weekBrief } from '../../src/lib/weekBrief.js';
+import { weekBrief, todayStatus } from '../../src/lib/weekBrief.js';
 let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const NOW = new Date(2026, 11, 11, 0, 30); // Friday 00:30
 const mac = (weekPct, resetDay, sessionPct = 10, t = NOW) => ({ t: t.toISOString(), usage: { week: { pct: weekPct, reset: { mon: 11, d: resetDay, min: 120 } }, session: { pct: sessionPct, reset: { mon: 11, d: 11, min: 300 } } } });
@@ -29,5 +29,7 @@ const w = {
 };
 const text = weekBrief(w, { now: new Date(2026, 11, 8, 9, 0) });
 ok(/más tranquila/.test(text) && /Clases: lun · sin clase: mar, mié, jue, vie/.test(text) && /GYM mié 9 dic 18:00/.test(text) && /Tren a Grenoble/.test(text) && /800 € de 1000 € \(faltan 200 €\)/.test(text), 'the week brief says load, classes, sport, trips and savings');
+const eve = todayStatus({ areas: w.areas, items: [{ id: 'a', area: 'l', text: 'GYM', day: '2026-12-08', at: 1140, dur: 60, done: false }, { id: 'b', area: 'l', text: 'Kpi', day: '2026-12-08', at: 1410, dur: 30, done: false }] }, new Date(2026, 11, 8, 23, 44));
+ok(/AHORA son las 23:44/.test(eve) && /sin marcar \(está atrasado; pregunta si se hizo\): GYM 19:00\./.test(eve) && /En marcha ahora: Kpi 23:30/.test(eve) && /por delante hoy: nada\./.test(eve), 'at night, what already went by is not told as still to come');
 console.log(bad ? `${bad} FAIL` : 'all ok');
 process.exit(bad ? 1 : 0);
