@@ -206,6 +206,34 @@ export function cashFlow(plan, key) {
   };
 }
 
+// How a month ends. Money put in a saving category is still yours, so the result is what was not spent for good:
+// result = left + saving. Within ±50 € it counts as breaking even.
+export const EVEN_MARGIN = 50;
+export function monthResult(plan, key) {
+  const t = totals(plan, key);
+  const result = round2(t.left + t.saving);
+  return { key, income: t.income, spend: t.spend, saving: t.saving, left: t.left, result, state: result > EVEN_MARGIN ? 'gain' : result < -EVEN_MARGIN ? 'deficit' : 'even' };
+}
+// The last months that have something written, up to the selected one or today's, plus what is already written after (a forecast).
+export function resultHistory(plan, upTo, count = 6) {
+  const keys = Object.keys(financeOf(plan).months).filter((k) => monthOf(plan, k).items.length || monthOf(plan, k).incomes.length).sort();
+  const last = keys.filter((k) => k <= addMonth(upTo, 1)).slice(-count);
+  return last.map((k) => monthResult(plan, k));
+}
+// From the income down to what is left: one step per spending category (the smallest ones together), savings apart.
+export function waterfall(plan, key, max = 6) {
+  const t = totals(plan, key);
+  const spent = t.byCat.filter((c) => c.cat.kind !== 'saving' && c.total !== 0).sort((a, b) => b.total - a.total);
+  const shown = spent.length > max ? [...spent.slice(0, max - 1), { cat: { id: 'rest', name: 'Otros' }, total: round2(spent.slice(max - 1).reduce((s, c) => s + c.total, 0)) }] : spent;
+  const steps = [{ id: 'income', label: 'Ingresos', value: t.income, from: 0, to: t.income, kind: 'income' }];
+  let running = t.income;
+  const step = (id, label, amount, kind) => { const to = round2(running - amount); steps.push({ id, label, value: -amount, from: running, to, kind }); running = to; };
+  shown.forEach((c) => step(c.cat.id, c.cat.name, c.total, 'spend'));
+  if (t.saving) step('saving', 'Ahorro', t.saving, 'saving');
+  steps.push({ id: 'left', label: 'Queda', value: t.left, from: 0, to: t.left, kind: t.left < 0 ? 'short' : 'left' });
+  return steps;
+}
+
 // Linear projection of the balance along the month: the income at the start going down to what is left, spending spread evenly.
 export const projection = (t, steps = 4) => Array.from({ length: steps + 1 }, (_, k) => round2(t.income - t.spend * (k / steps)));
 

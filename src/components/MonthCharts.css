@@ -1,0 +1,30 @@
+/* how the month ends, and where it goes. Colours checked for colour blindness on the dark surface; every state also has a sign and a word. */
+.mc { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; --gain: #199e70; --down: #d95926; --even: #8391ad; }
+.mc-verdict { font-size: 1.5rem; font-weight: 500; color: #eef2fa; }
+.mc-verdict i { font-style: normal; font-size: 1.1rem; }
+.mc-verdict.gain i { color: var(--gain); } .mc-verdict.deficit i { color: var(--down); } .mc-verdict.even i { color: var(--even); }
+.mc-verdict b { font-weight: 600; margin-left: 4px; }
+.mc-sub { font-size: .76rem; color: #8391ad; }
+.mc-bars { display: flex; gap: 6px; align-items: stretch; margin-top: 4px; }
+.nx-root .mc-col { flex: 1; min-width: 0; max-width: 130px; display: grid; gap: 4px; justify-items: stretch; text-align: center; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 6px 2px; cursor: pointer; }
+.nx-root .mc-col.on { border-color: rgba(111,177,255,.5); background: rgba(111,177,255,.1); }
+.nx-root .mc-col:focus-visible { outline: 2px solid #6fb1ff; }
+.mc-value { font-size: .76rem; color: #eef2fa; white-space: nowrap; }
+.mc-track { position: relative; display: block; height: 110px; }
+.mc-bar { position: absolute; left: 22%; right: 22%; min-height: 3px; border-radius: 4px; background: var(--even); }
+.mc-col.gain .mc-bar { background: var(--gain); } .mc-col.deficit .mc-bar { background: var(--down); }
+.mc-col.later .mc-bar { opacity: .45; }
+.mc-track .mc-zero { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.26); }
+.mc-month { font-size: .68rem; color: #8391ad; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.mc-fall { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mc-fall li { display: grid; grid-template-columns: 96px minmax(0,1fr) 92px; gap: 10px; align-items: center; min-height: 30px; font-size: .82rem; color: #eef2fa; }
+.mc-fall li > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mc-rail { position: relative; display: block; height: 16px; }
+.mc-rail .mc-zero { position: absolute; top: -7px; bottom: -7px; width: 1px; background: rgba(255,255,255,.18); }
+.mc-step { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #d95926; }
+.mc-fall li.income .mc-step { background: #3987e5; } .mc-fall li.saving .mc-step { background: #9085e9; }
+.mc-fall li.left .mc-step { background: #199e70; } .mc-fall li.short .mc-step { background: #d95926; }
+.mc-fall b { font-weight: 500; text-align: right; white-space: nowrap; }
+.mc-fall small { margin-left: 5px; font-size: .66rem; color: #8391ad; }
+.mc-fall li.left, .mc-fall li.short { border-top: 1px solid rgba(255,255,255,.1); margin-top: 4px; padding-top: 4px; font-weight: 600; }

@@ -9,6 +9,7 @@ import { Icon, ICON_NAMES } from '../ui/icons';
 import * as Fin from '../lib/finance';
 import { SavingsPanel } from './SavingsPanel';
 import { CashFlow } from './CashFlow';
+import { MonthResults, Waterfall } from './MonthCharts';
 import { savingsTotal } from '../lib/savings';
 import { isoOf, dayLabel } from '../lib/areaPlan';
 
@@ -190,7 +191,6 @@ export function FinanzasPage({ plan, onChange }) {
     );
   }
 
-  const bars = t.byCat.filter((c) => c.total > 0).sort((a, b) => b.total - a.total).slice(0, 6).map((c) => ({ label: c.cat.name, value: c.total, text: eur(c.total) }));
   const fit = Fin.wishFit(plan, key);
   const bought = Fin.boughtSummary(plan);
   const editingItem = sheet && sheet.type === 'item' && sheet.id ? m.items.find((i) => i.id === sheet.id) : null;
@@ -219,6 +219,18 @@ export function FinanzasPage({ plan, onChange }) {
           </Widget>
         )}
 
+        <Widget id="fin.cierre.hero" def="verde" tint name="Cómo cierra el mes">
+          <div className="nx-head"><span className="nx-title">Cómo cierra {Fin.monthLabel(key)}</span></div>
+          <MonthResults plan={plan} month={key} onPick={setKey} />
+        </Widget>
+
+        {!monthEmpty && (
+          <Widget id="fin.cascada.hero" def="plata" name="A dónde se va">
+            <div className="nx-head"><span className="nx-title">A dónde se va</span></div>
+            <Waterfall plan={plan} month={key} />
+          </Widget>
+        )}
+
         <Widget id="fin.hero" def="azul" tint name="Saldo del mes">
           <div className="nx-eyebrow">{Fin.monthLabel(key)}</div>
           <div className="nx-h1">Te queda <span className={t.left >= 0 ? 'nx-pos' : 'nx-neg'}>{t.left < 0 ? '−' : ''}{eur(Math.abs(t.left))}</span></div>
@@ -242,13 +254,6 @@ export function FinanzasPage({ plan, onChange }) {
           <div className="nx-head"><span className="nx-title">Ahorro total</span></div>
           <SavingsPanel plan={plan} onChange={onChange} />
         </Widget>
-
-        {bars.length > 0 && (
-          <Widget id="fin.reparto" def="azul" tint name="Reparto del gasto">
-            <div className="nx-head"><span className="nx-title">Reparto del gasto</span><span className="nx-more">{eur(t.spend)}</span></div>
-            <MiniBars data={bars} />
-          </Widget>
-        )}
 
         <div className="nx-seg" role="tablist" aria-label="Qué ver">
           {[['gastos', 'Gastos'], ['ingresos', 'Ingresos'], ['deseos', 'Deseos']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
