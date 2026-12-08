@@ -14,6 +14,9 @@ ok(nightQueue(plan, NOW).map((i) => i.id).join() === 'first,late', 'only queued 
 const out = bringForward(plan, NOW);
 ok(out.moved.id === 'first' && out.plan.items[1].day === '2026-12-11' && out.plan.items[1].at === 30 && out.plan.nightLast === '2026-12-11', 'the first one is brought to now');
 ok(bringForward(out.plan, NOW).moved === null && bringForward(plan, new Date(2026, 11, 11, 3, 0)).moved === null && bringForward(setNightMode(plan, 'off'), NOW).moved === null, 'once a night, not after 02:30, not when off');
+const tonight = { ...plan, items: [run('eve', '2026-12-11', 1380)] };
+ok(bringForward(tonight, NOW).moved.id === 'eve', "tonight's 23:00 work can run at 00:30 instead of waiting all day");
+ok(bringForward({ ...plan, items: [...plan.items, run('due', '2026-12-11', 60)] }, NOW).moved === null, 'nothing is added when something is already due in these hours');
 ok(nightModeOf({ nightMode: 'x' }) === 'off' && nightModeOf({}) === 'off', 'off unless chosen');
 const w = {
   areas: [{ id: 's', name: 'School', c: 1 }, { id: 'l', name: 'Life', c: 0 }],

@@ -39,9 +39,10 @@ export function quota(plan, mode = nightModeOf(plan), now = new Date()) {
 
 const isNightSlot = (it) => typeof it.at === 'number' && (it.at >= 21 * 60 || it.at < 7 * 60);
 const slotKey = (it) => `${it.day}${String(it.at).padStart(5, '0')}`;
-// What may be brought forward: queued night work for a later night. Pushes to main and daytime blocks are never touched.
+// What may be brought forward: queued night work for a later night (tonight's 23:00 counts: at 00:05 it is still a day away).
+// Pushes to main and daytime blocks are never touched.
 export const nightQueue = (plan, now = new Date()) => plan.items
-  .filter((i) => isAutoStart(i) && stateOf(i) === 'pending' && !i.done && !i.deploy && !i.course && isNightSlot(i) && /^\d{4}-\d{2}-\d{2}$/.test(i.day || '') && i.day > isoOf(now))
+  .filter((i) => isAutoStart(i) && stateOf(i) === 'pending' && !i.done && !i.deploy && !i.course && isNightSlot(i) && /^\d{4}-\d{2}-\d{2}$/.test(i.day || '') && (i.day > isoOf(now) || (i.day === isoOf(now) && i.at >= 21 * 60)))
   .sort((a, b) => slotKey(a).localeCompare(slotKey(b)));
 
 // Run by the launcher on every pass. Once a night, between 00:05 and 02:30, it moves the first queued piece to this minute
@@ -52,7 +53,8 @@ export function bringForward(plan, now = new Date()) {
   if (min < START_FROM || min > START_UNTIL || plan.nightLast === today) return { plan, moved: null };
   if (!quota(plan, nightModeOf(plan), now).ok) return { plan, moved: null };
   const queue = nightQueue(plan, now);
-  const busy = plan.items.some((i) => isAutoStart(i) && !i.done && i.day === today && stateOf(i) === 'pending');
+  // something already due in these hours: leave the night to it
+  const busy = plan.items.some((i) => isAutoStart(i) && !i.done && i.day === today && stateOf(i) === 'pending' && typeof i.at === 'number' && i.at < 7 * 60);
   if (!queue.length || busy) return { plan, moved: null };
   const lead = queue[0];
   const mates = queue.filter((i) => i.id === lead.id || (lead.iris.batch && i.iris.batch === lead.iris.batch));
