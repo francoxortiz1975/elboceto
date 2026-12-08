@@ -328,7 +328,7 @@ export function requestDeploy(plan, stackId, now = new Date()) {
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const id = uid();
   const item = { id, area: main.area, text: `Subir ${label} a main`, done: false, day, at: now.getHours() * 60 + now.getMinutes(), dur: 30, src: 'desarrollo', deploy: { stack: stackId }, iris: { launch: true, state: 'pending', deploy: true } };
-  const retired = plan.items.map((i) => (i.deploy && i.deploy.stack === stackId && !i.done ? { ...i, deploy: { ...i.deploy, failed: true } } : i));
+  const retired = plan.items.map((i) => (i.deploy && i.deploy.stack === stackId && !i.done ? { ...i, done: true, deploy: { ...i.deploy, failed: true } } : i));
   const brief = [
     `SUBIR A MAIN: ${label} · ${main.text}`,
     main.dev.code ? (/^[A-Z]\d{4}\.\d+$/.test(main.dev.code)
@@ -576,7 +576,8 @@ export function closeWithoutDeploy(plan, stackId, now = new Date().toISOString()
       const { doneAt, vAt } = i.dev;
       return { ...i, done: true, dev: { ...i.dev, v: true, vAt: vAt || now, doneAt: doneAt || now, nodeploy: true } };
     }
-    if (i.deploy && i.deploy.stack === stackId && !i.done) return { ...i, deploy: { ...i.deploy, failed: true }, iris: { ...(i.iris || {}), launch: false, state: 'skipped' } };
+    // the cancelled push is ticked off (as failed, so it never counts as deployed): it must not stay as a task of the day
+    if (i.deploy && i.deploy.stack === stackId && !i.done) return { ...i, done: true, deploy: { ...i.deploy, failed: true }, iris: { ...(i.iris || {}), launch: false, state: 'skipped' } };
     return i;
   }) };
 }
