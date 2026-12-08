@@ -11,6 +11,7 @@ import { macOf } from '../lib/macStatus';
 import { runs, runMinutes, timeline, runNow, pause, resume, reschedule, markDone, lastNight, undoMove, replanNow, stillLeft, leftTomorrow, leftDone } from '../lib/irisControl';
 import { undoRollover } from '../lib/scheduler/rollover';
 import { STATE, WHO, KIND_ES, stamp, when } from '../lib/irisLabels';
+import { NightControl } from './NightControl';
 
 const TABS = [['queued', 'En cola', ['queued', 'paused']], ['open', 'Sin cerrar', ['open', 'missed']], ['done', 'Cerradas', ['ok', 'manual']]];
 
@@ -69,6 +70,8 @@ export function PhoneIris({ plan, onChange }) {
           <div><div className="mo-mu">Próximo replanificado</div><Countdown /></div>
           {btn('Replanificar ahora', () => act((p) => replanNow(p).plan, 'Replanificado.'), { k: 'replan' })}
         </section>
+
+        <NightControl plan={plan} now={now} onChange={onChange} />
 
         <div className="ph-tabs" role="tablist">
           {TABS.map(([k, label, kinds]) => (

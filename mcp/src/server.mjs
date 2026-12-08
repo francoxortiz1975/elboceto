@@ -17,6 +17,8 @@ import { loadAreas } from './irisAreas.mjs';
 import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
 import * as Fin from '../../src/lib/finance';
 import * as Sav from '../../src/lib/savings';
+import { weekBrief } from '../../src/lib/weekBrief';
+import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
 import * as Sch from '../../src/lib/school';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
 
@@ -1074,6 +1076,25 @@ server.registerTool('report_progress', {
     return { plan: next, result: `Avance registrado para el centro de mando (${a.name})${item_id && done ? '; bloque marcado como hecho' : ''}.` };
   });
   return text(out);
+}));
+
+server.registerTool('week_brief', {
+  description: 'La semana ya digerida: carga comparada con las anteriores, clases, noches libres, entregas, deporte, viajes, dinero, ahorro y objetivos cercanos. ÚSALA para "¿cómo vamos esta semana?", "resumen", "¿es una semana tranquila?", "¿cuándo hacemos gym?", "¿cómo van las cuentas?". Responde con 3 o 4 frases a partir de ella, no la copies.',
+  inputSchema: { next: z.boolean().optional().describe('true = la semana que viene') }
+}, safe(async ({ next }) => {
+  const { plan } = await readPlan(cfg);
+  return text(weekBrief(plan, { next: !!next }));
+}));
+
+server.registerTool('night_mode', {
+  description: 'Modo nocturno de IRIS: sin "mode" dice el modo actual, si la cuota permite correr y qué hay en cola. Con "mode" (off, suave, normal, agresivo) lo cambia; cámbialo solo si el usuario lo pide.',
+  inputSchema: { mode: z.enum(['off', 'suave', 'normal', 'agresivo']).optional() }
+}, safe(async ({ mode }) => {
+  if (mode) await mutatePlan(cfg, (p) => ({ plan: setNightMode(p, mode), result: null }));
+  const { plan } = await readPlan(cfg);
+  const q = quota(plan);
+  const queue = nightQueue(plan);
+  return text(`Modo nocturno: ${NIGHT_LABEL[nightModeOf(plan)]}.\n${q.ok ? 'Puede adelantar trabajo.' : `En espera: ${q.why}.`}${q.rate !== undefined ? ` Semana usada ${q.used}%, quedan ${q.daysLeft} días, ${q.rate}% por día (mínimo ${q.floor}%).` : ''}\nCola nocturna: ${queue.map((i) => `${(i.dev && i.dev.code) || i.text} (${i.day} ${fmtMin(i.at)})`).join(' · ') || 'vacía'}.`);
 }));
 
 server.registerTool('areas_summary', {

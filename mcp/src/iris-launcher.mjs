@@ -25,6 +25,7 @@ import { addNotes, notesOf, markRead } from '../../src/lib/iris';
 import { promptFor } from '../../src/lib/irisPrompt';
 import { parseUsage, withUsage } from '../../src/lib/macStatus';
 import { backupPlan } from './planBackup.mjs';
+import { bringForward } from '../../src/lib/nightPlan';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString('es-ES')}]`, ...a);
@@ -233,6 +234,17 @@ export async function tick({ now = new Date(), dry = false } = {}) {
         log(`ya estaban en main: ${merged.length} tickets marcados como deployados`);
       }
     } catch (e) { log(`comprobación de main: ${e.message}`); }
+  }
+  // Night controller: while the user sleeps, bring queued night work forward if the weekly pace allows it (it opens on the next pass)
+  if (!dry && bringForward(plan, now).moved) {
+    let moved = null;
+    await mutatePlan(cfg, (p) => {
+      const out = bringForward(p, now);
+      moved = out.moved;
+      if (!moved) return { plan: p, result: null };
+      return { plan: addNotes(out.plan, [{ area: moved.area, dir: 'to_hub', kind: 'report', from: 'launcher', item: moved.id, text: `Modo nocturno: “${moved.text}” se adelantó a ahora (era ${moved.day}).` }], now.toISOString()), result: null };
+    });
+    if (moved) log(`modo nocturno: adelantado ${moved.text}`);
   }
   const peek = findDue(plan, now, conf.areas, { courseRoot: conf.courseRoot });
   if (!peek.due.length && !peek.missed.length && !peek.noDir.length) return { opened: [], missed: [], noDir: [], reported: finished.map((i) => i.id) };

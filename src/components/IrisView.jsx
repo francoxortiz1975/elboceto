@@ -7,6 +7,7 @@ import './Mando.css';
 import { Widget, WidgetProvider } from '../ui/Widget';
 import { useNow, hhmm, ago, Countdown } from './MandoWidgets';
 import { STATE, WHO, KIND_ES, stamp, when } from '../lib/irisLabels';
+import { NightControl } from './NightControl';
 import { AREA_COLORS, dayLabel, fmtMin, isoOf } from '../lib/areaPlan';
 import { notesOf, markRead, unreadFor } from '../lib/iris';
 import { macOf } from '../lib/macStatus';
@@ -74,6 +75,8 @@ export function IrisView({ plan, onChange }) {
               {btn('Replanificar ahora', () => act((p) => replanNow(p).plan, 'Replanificado. Abajo ves lo que movió.'), { k: 'replan', cls: 'go' })}
             </div>
           </section>
+
+          <NightControl plan={plan} now={now} onChange={onChange} />
 
           <div className="mo-stats">
             {KINDS.filter((k) => k !== 'paused' || all.some((r) => r.kind === 'paused')).map((k) => (

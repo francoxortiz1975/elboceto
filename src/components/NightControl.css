@@ -1,0 +1,6 @@
+.ng { display: grid; gap: 8px; }
+.ng p { margin: 0; }
+.ng-modes { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+.nx-root .ng-modes button { min-height: 42px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); cursor: pointer; display: grid; place-content: center; font-size: .8rem; }
+.nx-root .ng-modes button small { font-size: .64rem; color: #8391ad; }
+.nx-root .ng-modes button[aria-pressed="true"] { border-color: #6fb1ff; background: rgba(111,177,255,.18); box-shadow: inset 0 0 0 1px #6fb1ff; }
