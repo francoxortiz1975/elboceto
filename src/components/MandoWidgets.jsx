@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { macOf, resetDate } from '../lib/macStatus';
 import { fetchTempo, possibleColors, TEMPO_TOTAL } from '../lib/tempo';
 import { nextMidnight } from '../lib/irisControl';
+import { Card } from './Card';
+
+export const USAGE_URL = 'https://claude.ai/settings/usage';
+export const TEMPO_URL = 'https://www.api-couleur-tempo.fr/';
 
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const two = (n) => String(n).padStart(2, '0');
@@ -44,11 +48,10 @@ export function ClaudeUsage({ plan, now }) {
   const mac = macOf(plan);
   const usage = mac && mac.usage;
   return (
-    <section className="mo-w">
-      <h2 className="mo-h">Claude</h2>
+    <Card href={USAGE_URL} external title="Claude">
       <div className="mo-gauges"><Gauge label="Sesión 5 h" data={usage && usage.session} now={now} /><Gauge label="Semana" data={usage && usage.week} now={now} /></div>
       <p className="mo-p mo-mu mo-mono">{mac ? `leído por tu Mac ${ago(mac.t, now)}` : 'esperando la primera lectura de tu Mac'}</p>
-    </section>
+    </Card>
   );
 }
 
@@ -80,8 +83,7 @@ export function Tempo({ now }) {
   );
   const left = data && data.left;
   return (
-    <section className="mo-w">
-      <h2 className="mo-h">EDF Tempo</h2>
+    <Card href={TEMPO_URL} external title="EDF Tempo">
       <div className="mo-days">
         {dayBox('hoy', now, data && data.today, data === undefined ? '…' : 'Sin dato')}
         {dayBox('mañana', next, (data && data.tomorrow) || (maybe.length === 1 ? maybe[0] : null), data === undefined ? '…' : 'Por publicar')}
@@ -98,6 +100,6 @@ export function Tempo({ now }) {
           <p className="mo-p mo-mu mo-mono">días que quedan en la temporada</p>
         </>
       )}
-    </section>
+    </Card>
   );
 }

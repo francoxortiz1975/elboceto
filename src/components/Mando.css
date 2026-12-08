@@ -208,3 +208,22 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
   .mo-row > .mo-code { display: none; } .mo-row > .mo-name { grid-column: 1 / -1; } .mo-row .mo-acts { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .mo-map line.on { animation: none; } }
+
+/* widgets that lead somewhere: they lift and light up, and the arrow in the title says so */
+.mo-cardhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--mo-mu); text-decoration: none; }
+.mo-hud .mo-cardhead .mo-h { margin: 0; }
+.mo-cardhead span { font-size: .76rem; color: var(--mo-cy); }
+.mo-cardhead svg { flex: none; opacity: .55; transition: transform .15s, opacity .15s; }
+.mo-cardhead:focus-visible, .ph-c:focus-visible, .mo-core:focus-visible, .ph-core:focus-visible { outline: 2px solid var(--mo-cy); outline-offset: 3px; }
+.mo-click { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+@media (hover: hover) {
+  .mo-click:hover { border-color: rgba(111,177,255,.55); box-shadow: 0 0 26px -10px var(--mo-cy); transform: translateY(-1px); }
+  .mo-click:hover .mo-cardhead svg { opacity: 1; color: var(--mo-cy); transform: translate(2px,-2px); }
+  .mo-click:hover .mo-cardhead .mo-h { color: #eef2fa; }
+}
+.mo-click:active { border-color: var(--mo-cy); }
+.nx-root button.mo-core { padding: 0; cursor: pointer; color: inherit; }
+.nx-root button.ph-core { padding: 0; border: 0; cursor: pointer; }
+.nx-root a.ph-c { color: inherit; text-decoration: none; }
+.nx-root a.ph-c:active { border-color: var(--mo-cy); }
+@media (prefers-reduced-motion: reduce) { .mo-click, .mo-cardhead svg { transition: none; } }

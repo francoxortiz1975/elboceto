@@ -12,6 +12,7 @@ import { medilyftArea, ticketsOverview } from '../lib/panels';
 import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { AreaGoals } from './AreaGoals';
+import { Card } from './Card';
 import { WeekGlance } from './WeekGlance';
 import { GoalRing } from './GoalRing';
 import { GoalTimeline } from './GoalTimeline';
@@ -62,19 +63,15 @@ export function DeskHome({ plan, onChange }) {
       <div className="mo-col mo-l">
         <ClaudeUsage plan={plan} now={now} />
         <Tempo now={now} />
-        <section className="mo-w">
-          <h2 className="mo-h">IRIS</h2>
+        <Card href="/iris" title="IRIS">
           {next ? <><div>{(next.item.dev && next.item.dev.code) || 'Siguiente'} · {next.item.text}</div><div className="mo-mu mo-mono">{when(next.item, today)}</div></> : <div className="mo-mu">Nada en cola.</div>}
           {unclosed > 0 && <div style={{ color: 'var(--mo-or)', marginTop: 6 }}>{unclosed} {unclosed === 1 ? 'conversación sin cerrar' : 'conversaciones sin cerrar'}</div>}
-          <a className="mo-a" href="/iris">Abrir el control →</a>
-        </section>
+        </Card>
         {tk && (
-          <section className="mo-w">
-            <h2 className="mo-h">Tickets</h2>
+          <Card href="/tickets" title="Tickets">
             <div>{tk.counts.attention ? `${tk.counts.attention} ${tk.counts.attention === 1 ? 'espera' : 'esperan'} por ti` : 'Nada espera por ti'}</div>
             <div className="mo-mu">{tk.counts.active} en curso · {tk.counts.pending} pendientes</div>
-            <a className="mo-a" href="/tickets">Abrir la consola →</a>
-          </section>
+          </Card>
         )}
       </div>
 
@@ -84,10 +81,10 @@ export function DeskHome({ plan, onChange }) {
             <ellipse className="mo-ring" cx="50" cy="50" rx="37" ry="40" />
             {nodes.map((n, i) => <line key={n.id} className={sel && n.id === sel.id ? 'on' : ''} stroke={color(n.area)} vectorEffect="non-scaling-stroke" x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} />)}
           </svg>
-          <div className="mo-core" role="img" aria-label={`Objetivos: ${progress.pct}% cumplido`}>
+          <button type="button" className="mo-core" aria-label={`Objetivos: ${progress.pct}% cumplido. Ver en el tiempo`} title="Ver los objetivos en el tiempo" onClick={() => document.querySelector('.mo-tl')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
             <GoalRing progress={progress} />
             <strong>{progress.pct}%</strong>
-          </div>
+          </button>
           {nodes.map((n, i) => (
             <button type="button" key={n.id} className="mo-node" aria-pressed={!!sel && n.id === sel.id} style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(picked === n.id ? null : n.id)}>
               <b><span>{n.name}</span><em>{n.open}</em></b>
@@ -99,7 +96,7 @@ export function DeskHome({ plan, onChange }) {
         </div>
         {sel && (
           <section className="mo-w">
-            <h2 className="mo-h">{sel.name} · objetivos</h2>
+            <a className="mo-cardhead" href={sel.href}><h2 className="mo-h">{sel.name} · objetivos</h2><span>Abrir {sel.name} →</span></a>
             <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} />
           </section>
         )}
@@ -108,8 +105,7 @@ export function DeskHome({ plan, onChange }) {
       </div>
 
       <div className="mo-col mo-r">
-        <section className="mo-w">
-          <h2 className="mo-h">Hoy</h2>
+        <Card href="/?view=planner&tab=day" title="Hoy">
           {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
           {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
           <ul className="mo-list mo-today">
@@ -121,22 +117,18 @@ export function DeskHome({ plan, onChange }) {
             ))}
           </ul>
           <button type="button" className="mo-btn" style={{ marginTop: 8 }} onClick={() => onChange(toggleHideDone)}>{hide ? 'Mostrar hechas' : 'Ocultar hechas'}</button>
-        </section>
+        </Card>
         {dates.length > 0 && (
-          <section className="mo-w">
-            <h2 className="mo-h">Próximas evaluaciones</h2>
+          <Card href="/school" title="Próximas evaluaciones">
             <ul className="mo-list">{dates.map(({ course, deadline, days }) => <li key={deadline.id}><span className="mo-mono" style={days <= 7 ? { color: 'var(--mo-or)' } : undefined}>{days === 0 ? 'hoy' : `${days} d`}</span><span>{course.name} · {deadline.label}</span></li>)}</ul>
-            <a className="mo-a" href="/school">Abrir School →</a>
-          </section>
+          </Card>
         )}
         {fin && (
-          <section className="mo-w">
-            <h2 className="mo-h">{monthLabel(monthKey())}</h2>
+          <Card href="/finanzas" title={monthLabel(monthKey())}>
             <div className="mo-big" style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</div>
             <div className="mo-mu">quedan de {eur(fin.income)} · gastos {eur(fin.spend)}</div>
             <span className="mo-meter" style={{ '--c': 'var(--mo-or)', marginTop: 8 }}><b style={{ width: `${fin.income > 0 ? Math.min(100, (fin.spend / fin.income) * 100) : 0}%` }} /></span>
-            <a className="mo-a" href="/finanzas">Abrir Finanzas →</a>
-          </section>
+          </Card>
         )}
         <section className="mo-w">
           <h2 className="mo-h">Inbox · {inbox.length}</h2>

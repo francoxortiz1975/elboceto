@@ -5,7 +5,8 @@ import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
 import './PhoneHome.css';
-import { useNow, useTempo, hhmm } from './MandoWidgets';
+import { useNow, useTempo, hhmm, USAGE_URL, TEMPO_URL } from './MandoWidgets';
+import { Card } from './Card';
 import { GoalRing } from './GoalRing';
 import { WeekGlance } from './WeekGlance';
 import { GoalTimeline } from './GoalTimeline';
@@ -62,9 +63,9 @@ function Strip({ plan, now }) {
   const use = (label, d) => {
     const reset = d ? resetDate(d.reset, now) : null;
     const pct = d && reset && reset > now ? d.pct : null;
-    return <div className="ph-c"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong><i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></div>;
+    return <a className="ph-c" href={USAGE_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong><i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></a>;
   };
-  const day = (label, color, empty) => <div className="ph-c"><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></div>;
+  const day = (label, color, empty) => <a className="ph-c" href={TEMPO_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></a>;
   const usage = mac && mac.usage;
   return (
     <div className="ph-strip">
@@ -110,7 +111,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
 
         <div className="ph-map">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{nodes.map((n, i) => <line key={n.id} x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} stroke={color(n.area)} vectorEffect="non-scaling-stroke" />)}</svg>
-          <div className="ph-core" role="img" aria-label={`Objetivos: ${progress.pct}% cumplido`}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></div>
+          <button type="button" className="ph-core" aria-label={`Objetivos: ${progress.pct}% cumplido. Ver en el tiempo`} onClick={() => document.querySelector('.mo-tl')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></button>
           {nodes.map((n, i) => (
             <button type="button" key={n.id} className="ph-node" style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(n.id)} aria-label={`${n.name}: ${n.open} abiertas`}>
               <b>{n.open}</b><span>{n.name}</span>
@@ -118,8 +119,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
           ))}
         </div>
 
-        <section className="mo-w">
-          <h2 className="mo-h">Hoy · {day.done} de {day.list.length}</h2>
+        <Card href="/?view=planner&tab=day" onOpen={() => onGo('day')} title={`Hoy · ${day.done} de ${day.list.length}`}>
           {day.classes > 0 && <div className="mo-classes mo-mu mo-mono">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</div>}
           {pending.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
           <ul className="mo-list mo-today ph-today">
@@ -133,9 +133,8 @@ export function PhoneHome({ plan, onChange, onGo }) {
           <div className="ph-row">
             {pending.length > 5 && <button type="button" className="mo-btn" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver las ${pending.length}`}</button>}
             <button type="button" className="mo-btn" onClick={() => onChange(toggleHideDone)}>{hide ? 'Mostrar hechas' : 'Ocultar hechas'}</button>
-            <button type="button" className="mo-btn" onClick={() => onGo('day')}>Abrir el día</button>
           </div>
-        </section>
+        </Card>
 
         <WeekGlance plan={plan} now={now} onOpen={() => onGo('week')} />
         <GoalTimeline plan={plan} now={now} onChange={onChange} />
