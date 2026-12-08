@@ -16,7 +16,7 @@ import { AreaGoals } from './AreaGoals';
 import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone } from '../lib/areaPlan';
 import { addInbox, inboxOf } from '../lib/inbox';
 import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
-import { goalProgress } from '../lib/goals';
+import { consistency } from '../lib/goalSystems';
 import { macOf, resetDate } from '../lib/macStatus';
 import { possibleColors } from '../lib/tempo';
 import { nextRun, runs } from '../lib/irisControl';
@@ -88,7 +88,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
   const nodes = useMemo(() => mapNodes(plan, now), [plan, now]);
   const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
   const sel = nodes.find((n) => n.id === picked) || null;
-  const progress = goalProgress(plan);
+  const progress = consistency(plan, today);
   const sleep = sleepLeft(now);
   const pos = ringPositions(nodes.length);
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
@@ -115,7 +115,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
 
         <div className="ph-map">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{nodes.map((n, i) => <line key={n.id} x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} stroke={color(n.area)} vectorEffect="non-scaling-stroke" />)}</svg>
-          <button type="button" className="ph-core" aria-label={`Objetivos: ${progress.pct}% cumplido. Ver en el tiempo`} onClick={() => document.querySelector('.mo-tl')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></button>
+          <button type="button" className="ph-core" aria-label={`Constancia de los últimos 7 días: ${progress.pct}%. Abrir los objetivos`} onClick={() => window.location.assign('/objetivos')}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></button>
           {nodes.map((n, i) => (
             <button type="button" key={n.id} className="ph-node" style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(n.id)} aria-label={`${n.name}: ${n.open} abiertas`}>
               <b>{n.open}</b><span>{n.name}</span>

@@ -149,7 +149,10 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-goals .mo-list li { grid-template-columns: 20px minmax(0,1fr); }
 .mo-goals li.done .mo-check { background: rgba(111,177,255,.4); border-color: transparent; color: #fff; }
 .mo-goals li.done .mo-t { opacity: .55; text-decoration: line-through; }
-.nx-root .mo-goaltext { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; display: grid; font-size: .86rem; overflow-wrap: anywhere; }
+.mo-goalrow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nx-root a.mo-goaltext { flex: 1; min-width: 0; text-align: left; display: grid; font-size: .86rem; overflow-wrap: anywhere; text-decoration: none; color: inherit; }
+.nx-root a.mo-goaltext:hover .mo-t { color: var(--mo-cy); }
+.nx-root .mo-goaledit { background: none; border: 0; color: var(--mo-mu); cursor: pointer; min-width: 28px; min-height: 28px; }
 .mo-goalform { display: flex; gap: 8px; flex-wrap: wrap; }
 .mo-goalform input[type="date"] { color-scheme: dark; }
 .mo-goalform input:not([type="date"]) { flex: 1 1 180px; }

@@ -21,6 +21,8 @@ import { DeskHome } from './components/DeskHome';
 import { AreasView } from './components/AreasView';
 import { IrisView } from './components/IrisView';
 import { SumayPage } from './components/AreaPanels';
+import { GoalsIndex, GoalPage } from './components/GoalPages';
+import { GroceryPage } from './components/GroceryPage';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
@@ -1004,6 +1006,10 @@ function parseTextToBlocks(rawText) {
   // on the phone /areas and /iris are tabs of the app itself
   if (path === '/areas' && !isMobile) return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
   if (path === '/iris' && !isMobile) return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
+  // objectives (all of them, and one page each) and the supermarket
+  if (path === '/objetivos') return shell(<GoalsIndex plan={areaPlan} onChange={editPlan} />);
+  if (path.startsWith('/objetivos/')) return shell(<GoalPage plan={areaPlan} id={path.split('/')[2]} onChange={editPlan} />);
+  if (path === '/super') return shell(<GroceryPage plan={areaPlan} onChange={editPlan} />);
   // /sumay: its social media pieces at a glance
   if (path === '/sumay') return shell(<SumayPage plan={areaPlan} onChange={editPlan} />);
   // /school: courses, grades and what each one still needs

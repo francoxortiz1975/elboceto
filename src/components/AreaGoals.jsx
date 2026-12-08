@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2, Pencil } from 'lucide-react';
 import { goalsOf, addGoal, editGoal, deleteGoal } from '../lib/goals';
 import { dayLabel } from '../lib/areaPlan';
 
@@ -27,9 +27,12 @@ export function AreaGoals({ plan, areaId, areaName, onChange }) {
                 <button type="button" className="mo-btn" aria-label={`Borrar: ${g.text}`} onClick={() => { onChange((p) => deleteGoal(p, g.id)); setEditing(null); }}><Trash2 size={14} /></button>
               </form>
             ) : (
-              <button type="button" className="mo-goaltext" title="Editar" onClick={() => { setEditing(g.id); setDraft({ text: g.text, date: g.date || '' }); }}>
-                <span className="mo-t">{g.text}</span>{g.date && <small className="mo-mu mo-mono">para {dayLabel(g.date)}</small>}
-              </button>
+              <span className="mo-goalrow">
+                <a className="mo-goaltext" href={`/objetivos/${g.id}`} title="Abrir el objetivo">
+                  <span className="mo-t">{g.text}</span>{g.date && <small className="mo-mu mo-mono">para {dayLabel(g.date)}</small>}
+                </a>
+                <button type="button" className="mo-goaledit" aria-label={`Editar: ${g.text}`} onClick={() => { setEditing(g.id); setDraft({ text: g.text, date: g.date || '' }); }}><Pencil size={13} /></button>
+              </span>
             )}
           </li>
         ))}

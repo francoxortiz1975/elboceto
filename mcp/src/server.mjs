@@ -19,6 +19,9 @@ import * as Fin from '../../src/lib/finance';
 import * as Sav from '../../src/lib/savings';
 import { weekBrief, todayStatus } from '../../src/lib/weekBrief';
 import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
+import * as Gs from '../../src/lib/goalSystems';
+import { allGoals } from '../../src/lib/goals';
+import * as Shop from '../../src/lib/grocery';
 import * as Sch from '../../src/lib/school';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
 
@@ -1084,6 +1087,57 @@ server.registerTool('week_brief', {
 }, safe(async ({ next }) => {
   const { plan } = await readPlan(cfg);
   return text(weekBrief(plan, { next: !!next }));
+}));
+
+server.registerTool('goals_summary', {
+  description: 'Los objetivos del usuario: forma de cada uno, constancia de los últimos 7 días (acciones hechas / pedidas) y cómo va el resultado. Úsala para "¿cómo voy con mis objetivos?" o antes de proponer bloques para uno. Responde corto.',
+  inputSchema: {}
+}, safe(async () => {
+  const { plan } = await readPlan(cfg);
+  const t = today();
+  const all = Gs.consistency(plan, t);
+  const lines = plan.areas.flatMap((a) => allGoals(plan).filter((g) => g.area === a.id && !g.done).map((g) => {
+    const c = Gs.goalConsistency(plan, g, t); const r = Gs.resultShare(plan, g, t); const s = Gs.sysOf(g);
+    return `${a.name}: ${g.text}${g.date ? ` (para ${g.date})` : ''} · ${s ? Gs.TYPES[s.type][0] : 'sin sistema'}${c ? ` · constancia ${Math.round(c.share * 100)}% (${c.rows.map((x) => `${x.action.text} ${x.done}/${x.action.perWeek}`).join(', ')})` : ' · sin acciones'}${r === null ? '' : ` · resultado ${Math.round(r * 100)}%`}`;
+  }));
+  return text(`Constancia general (7 días): ${all.tracked ? `${all.pct}%` : 'sin acciones definidas'}\n${lines.join('\n') || '(sin objetivos)'}`);
+}));
+
+const shopLine = (i) => `[${i.id}] ${i.name} (${(Shop.KINDS[i.kind] || Shop.KINDS.otro)[0]})`;
+server.registerTool('grocery_list', {
+  description: 'La lista del súper, lo que seguramente toca reponer y el resumen del mes.',
+  inputSchema: {}
+}, safe(async () => {
+  const { plan } = await readPlan(cfg);
+  const t = today();
+  const s = Shop.summary(plan, t);
+  return text(`EN LA LISTA\n${Shop.groceryOf(plan).items.filter((i) => i.need).map(shopLine).join('\n') || '(vacía)'}\n\nTOCA REPONER\n${Shop.due(plan, t).map((d) => `${d.item.name} (cada ${d.every} días, hace ${d.since})`).join(', ') || '(nada)'}\n\nMES: ${s.trips} idas, ${s.spent} € gastados${s.budget ? ` de ${s.budget} € presupuestados en comida` : ''}${s.lastTrip ? `, última el ${s.lastTrip}` : ''}.`);
+}));
+server.registerTool('grocery_add', {
+  description: 'Añade cosas a la lista del súper (o las vuelve a poner si ya existían).',
+  inputSchema: { items: z.array(z.object({ name: z.string(), kind: z.enum(['fresco', 'congelado', 'despensa', 'otro']).optional() })).min(1) }
+}, safe(async ({ items }) => {
+  await mutatePlan(cfg, (p) => ({ plan: items.reduce((acc, i) => Shop.addProduct(acc, i), p), result: null }));
+  return text(`En la lista: ${items.map((i) => i.name).join(', ')}.`);
+}));
+server.registerTool('grocery_register_trip', {
+  description: 'Registra una compra, normalmente leída de la FOTO del ticket o de la captura de Lidl Plus que te mande el usuario. bought: los productos del ticket con nombres cortos en español (agrupa marcas: "leche", "huevos"). total en euros. Lo comprado sale de la lista; lo que no aparece se queda. No inventes productos ni el total: si no se leen, pregúntalo.',
+  inputSchema: { bought: z.array(z.object({ name: z.string(), kind: z.enum(['fresco', 'congelado', 'despensa', 'otro']).optional() })), total: z.union([z.number(), z.string()]).optional(), date: z.string().optional().describe('AAAA-MM-DD; por defecto hoy') }
+}, safe(async ({ bought, total, date }) => {
+  const day = date || today();
+  const out = await mutatePlan(cfg, (p) => {
+    let next = p;
+    const ids = [];
+    bought.forEach((b) => {
+      let found = Shop.findProduct(next, b.name);
+      if (!found) { next = Shop.addProduct(next, b); found = Shop.findProduct(next, b.name); }
+      ids.push(found.id);
+    });
+    const done = Shop.finishTrip(next, { date: day, total, ids });
+    if (done === next) throw new Error('No se pudo registrar: revisa la fecha, el total y que haya productos.');
+    return { plan: done, result: Shop.groceryOf(done).items.filter((i) => i.need).map((i) => i.name) };
+  });
+  return text(`Compra del ${day} registrada: ${bought.length} productos${total !== undefined ? `, ${total} €` : ''}. Quedan en la lista: ${out.join(', ') || 'nada'}.`);
 }));
 
 server.registerTool('night_mode', {

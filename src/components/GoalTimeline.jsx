@@ -127,6 +127,7 @@ export function GoalTimeline({ plan, now, onChange }) {
           <label>Termina<input className="mo-in" type="date" value={form.date} onChange={field('date')} /></label>
           {form.id && <label className="check"><input type="checkbox" checked={form.done} onChange={field('done')} /> Cumplido</label>}
           <div className="mo-acts">
+            {form.id && <a className="mo-a" style={{ marginRight: 'auto' }} href={`/objetivos/${form.id}`}>Abrir el objetivo →</a>}
             {form.id && <button type="button" className="mo-btn" onClick={() => { onChange((p) => deleteGoal(p, form.id)); setForm(null); }}><Trash2 size={14} /> Borrar</button>}
             <button type="button" className="mo-btn" onClick={() => setForm(null)}>Cancelar</button>
             <button type="submit" className="mo-btn go" disabled={!form.text.trim()}>Guardar</button>

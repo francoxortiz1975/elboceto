@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Undo2, Redo2, LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Undo2, Redo2, LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText, PanelLeftClose, PanelLeftOpen, Target, ShoppingBasket } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
@@ -9,8 +9,8 @@ import { PhonePageDock } from './PhonePageDock';
 // The computer version of FLDSMDFR: one side bar shared by the dark screens. The planner, the notes and the canvas stay as they are
 // and are one click away. Under 900 px the bar is not shown (the phone has its own dock).
 const GROUPS = [
-  [['/inicio', 'Inicio', LayoutDashboard], ['/areas', 'Áreas', LayoutGrid], ['/iris', 'IRIS', Sparkles]],
-  [['/school', 'School', GraduationCap], ['/finanzas', 'Finanzas', Wallet], ['/medilyft', 'MediLyft', Stethoscope], ['/sumay', 'Sumay', Clapperboard]],
+  [['/inicio', 'Inicio', LayoutDashboard], ['/objetivos', 'Objetivos', Target], ['/areas', 'Áreas', LayoutGrid], ['/iris', 'IRIS', Sparkles]],
+  [['/school', 'School', GraduationCap], ['/finanzas', 'Finanzas', Wallet], ['/super', 'Súper', ShoppingBasket], ['/medilyft', 'MediLyft', Stethoscope], ['/sumay', 'Sumay', Clapperboard]],
   [['/?view=planner&tab=day', 'Hoy', Sun], ['/?view=planner&tab=board', 'Planificador', CalendarRange], ['/?view=board', 'Lienzo', PenLine], ['/?view=notes', 'Notas', FileText]]
 ];
 

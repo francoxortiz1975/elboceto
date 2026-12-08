@@ -18,7 +18,7 @@ import { Card } from './Card';
 import { WeekGlance } from './WeekGlance';
 import { GoalRing } from './GoalRing';
 import { GoalTimeline } from './GoalTimeline';
-import { goalProgress } from '../lib/goals';
+import { consistency } from '../lib/goalSystems';
 
 const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -34,7 +34,7 @@ export function DeskHome({ plan, onChange }) {
   const nodes = useMemo(() => mapNodes(plan, now), [plan, now]);
   const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
   const sel = nodes.find((n) => n.id === picked) || null;
-  const progress = goalProgress(plan);
+  const progress = consistency(plan, today);
   const sleep = sleepLeft(now);
   const pos = ringPositions(nodes.length);
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
@@ -84,7 +84,7 @@ export function DeskHome({ plan, onChange }) {
             <ellipse className="mo-ring" cx="50" cy="50" rx="37" ry="40" />
             {nodes.map((n, i) => <line key={n.id} className={sel && n.id === sel.id ? 'on' : ''} stroke={color(n.area)} vectorEffect="non-scaling-stroke" x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} />)}
           </svg>
-          <button type="button" className="mo-core" aria-label={`Objetivos: ${progress.pct}% cumplido. Ver en el tiempo`} title="Ver los objetivos en el tiempo" onClick={() => document.querySelector('.mo-tl')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+          <button type="button" className="mo-core" aria-label={`Constancia de los últimos 7 días: ${progress.pct}%. Abrir los objetivos`} title="Constancia de los últimos 7 días. Ver los objetivos" onClick={() => window.location.assign('/objetivos')}>
             <GoalRing progress={progress} />
             <strong>{progress.pct}%</strong>
           </button>

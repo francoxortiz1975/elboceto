@@ -1,0 +1,17 @@
+.gr-kind { margin: 12px 0 2px; font: 500 .62rem var(--mo-m); letter-spacing: .14em; text-transform: uppercase; color: var(--mo-mu); }
+.gr-list, .gr-trips { list-style: none; margin: 0; padding: 0; }
+.gr-list li { display: flex; align-items: center; border-bottom: 1px solid rgba(130,180,255,.1); }
+.nx-root .gr-tick { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; background: none; border: 0; padding: 0; text-align: left; font-size: 1rem; cursor: pointer; }
+.gr-tick .box { flex: none; width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--mo-cy); display: grid; place-items: center; color: transparent; }
+.gr-list li.got .box { background: var(--mo-gr); border-color: transparent; color: #05080f; }
+.gr-list li.got .name { text-decoration: line-through; opacity: .55; }
+.gr-finish { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.gr-finish input { flex: 1 1 140px; min-height: 44px; font-size: 16px; }
+.nx-root .gr-finish .mo-btn { min-height: 44px; flex: 1 1 180px; }
+.gr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nx-root .gr-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px dashed rgba(111,177,255,.55); background: rgba(111,177,255,.1); cursor: pointer; font-size: .84rem; }
+.gr-chips small { color: var(--mo-mu); font-size: .68rem; }
+.gr-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+.gr-stats div { display: grid; gap: 2px; } .gr-stats b { font: 500 1.35rem var(--mo-m); } .gr-stats span { font-size: .7rem; color: var(--mo-mu); }
+.gr-trips li { display: grid; grid-template-columns: minmax(0,1fr) auto 30px; gap: 8px; align-items: center; min-height: 38px; border-top: 1px solid rgba(130,180,255,.1); }
+@container (max-width: 640px) { .gr-stats { grid-template-columns: 1fr 1fr; } }

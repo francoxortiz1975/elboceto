@@ -121,6 +121,10 @@ export function mergePlans(base, local, cloud) {
     else if (k === 'inbox') out.inbox = mergeById(b.inbox, local.inbox, cloud.inbox);
     else if (k === 'goals') out.goals = mergeById(b.goals, local.goals, cloud.goals);
     else if (k === 'savings') out.savings = mergeById(b.savings, local.savings, cloud.savings);
+    else if (k === 'grocery') {
+      const g = (x) => x || {};
+      out.grocery = { items: mergeById(g(b.grocery).items, g(local.grocery).items, g(cloud.grocery).items), trips: mergeById(g(b.grocery).trips, g(local.grocery).trips, g(cloud.grocery).trips) };
+    }
     else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];
   });
