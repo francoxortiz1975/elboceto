@@ -97,6 +97,15 @@ export function consistency(plan, today) {
   return { pct: on.length ? Math.round((on.reduce((s, p) => s + p.share, 0) / on.length) * 100) : 0, tracked: on.length, parts };
 }
 
+// Every weekly action of an open objective, with whether it was done today and how the last 7 days go: the home's daily check.
+export function todayActions(plan, today) {
+  return plan.areas.flatMap((area) => allGoals(plan).filter((g) => g.area === area.id && !g.done).flatMap((goal) => ((sysOf(goal) || {}).actions || []).map((action) => {
+    const days = doneDays(plan, goal, action, addDays(today, -6), today);
+    return { area, goal, action, done: days.includes(today), week: days.length };
+  }))).sort((a, b) => Number(a.week >= a.action.perWeek) - Number(b.week >= b.action.perWeek));
+}
+// Ticking from the home only adds or removes the hand tick of today (a day already counted by the calendar stays).
+
 // ── results by type ──
 const weeksUntil = (date, today) => (date && date > today ? Math.max(1, Math.round((fromIso(date) - fromIso(today)) / (7 * 86400000) * 10) / 10) : null);
 export const WEEKS_PER_MONTH = 4.33;

@@ -42,5 +42,7 @@ const sm = S.summary(s, T);
 ok(sm.trips === 1 && sm.spent === 30 && sm.average === 26.75 && sm.last28 === 2 && sm.lastTrip === '2026-12-02', 'trips, spend and average');
 ok(S.finishTrip(s, { date: '2026-12-09' }) === s && S.finishTrip(s, { date: 'x', total: 3 }) === s, 'an empty or invalid trip is ignored');
 ok(mergePlans(base, S.addProduct(base, { name: 'a' }, '1'), S.addProduct(base, { name: 'b' }, '2')).grocery.items.length === 2, 'two devices adding keep both');
+const ta = G.todayActions(p, T);
+ok(ta.length === 1 && ta[0].done && ta[0].week === 2, 'the home lists the actions with today and the week');
 console.log(bad ? `${bad} FAIL` : 'all ok');
 process.exit(bad ? 1 : 0);

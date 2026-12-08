@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { NowStrip } from './NowStrip';
+import { TodayActions, GroceryCard } from './TodayActions';
 import { AreaDrawer } from './AreaDrawer';
 import { SavingsPanel } from './SavingsPanel';
 import '@fontsource-variable/geist';
@@ -99,6 +100,7 @@ export function DeskHome({ plan, onChange }) {
       </div>
 
       <div className="mo-col mo-r">
+        <TodayActions plan={plan} today={today} onChange={onChange} />
         <Card href="/?view=planner&tab=day" title={`Lo que queda hoy · ${shown.length}`}>
           {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
           {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
@@ -124,6 +126,7 @@ export function DeskHome({ plan, onChange }) {
             <span className="mo-meter" style={{ '--c': 'var(--mo-or)', marginTop: 8 }}><b style={{ width: `${fin.income > 0 ? Math.min(100, (fin.spend / fin.income) * 100) : 0}%` }} /></span>
           </Card>
         )}
+        <GroceryCard plan={plan} today={today} />
         <Card href="/finanzas" title="Ahorro total">
           <SavingsPanel plan={plan} onChange={onChange} compact />
         </Card>

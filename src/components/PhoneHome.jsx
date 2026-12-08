@@ -8,6 +8,7 @@ import './PhoneHome.css';
 import { useNow, useTempo, hhmm, USAGE_URL, TEMPO_URL } from './MandoWidgets';
 import { Card } from './Card';
 import { NowStrip } from './NowStrip';
+import { TodayActions, GroceryCard } from './TodayActions';
 import { SavingsPanel } from './SavingsPanel';
 import { GoalRing } from './GoalRing';
 import { WeekGlance } from './WeekGlance';
@@ -140,6 +141,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
           </div>
         </Card>
 
+        <TodayActions plan={plan} today={today} onChange={onChange} />
         <WeekGlance plan={plan} now={now} onOpen={() => onGo('week')} />
         <GoalTimeline plan={plan} now={now} onChange={onChange} />
 
@@ -153,6 +155,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
             <ChevronRight size={18} />
           </a>
         )}
+        <GroceryCard plan={plan} today={today} />
         <Card href="/finanzas" title="Ahorro total">
           <SavingsPanel plan={plan} onChange={onChange} compact />
         </Card>
