@@ -753,7 +753,7 @@ server.registerTool('finance_add_saving', {
 }));
 
 server.registerTool('finance_buy_wish', {
-  description: 'Marca un deseo como comprado (id de finance_summary). price: lo que se pagó de verdad, si fue distinto.',
+  description: 'Marca un deseo como comprado (id de finance_summary). También lo anota como gasto de ese mes en la categoría Compras. price: lo que se pagó de verdad, si fue distinto.',
   inputSchema: { id: z.string(), price: z.union([z.number(), z.string()]).optional(), date: z.string().optional().describe('AAAA-MM-DD; por defecto hoy') }
 }, safe(async (a) => {
   const d = new Date();

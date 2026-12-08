@@ -129,6 +129,7 @@ function BuyForm({ wish, onSave }) {
       <label className="nx-field"><span>Lo que pagaste en euros</span><input className="nx-input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus /></label>
       <label className="nx-field"><span>Cuándo</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       {err && <p className="nx-err" role="alert">{err}</p>}
+      <p className="nx-sub">Se anota como gasto de ese mes, en “Compras”. Si lo deshaces, se quita.</p>
       <div className="nx-actions"><button type="submit" className="nx-btn solid">Marcar como comprado</button></div>
     </form>
   );

@@ -5,7 +5,7 @@ import { mapNodes, todayBlocks, ringPositions, weekGrid, sleepLeft } from '../..
 import { addGoal, editGoal, deleteGoal, openGoals, goalsOf, goalProgress } from '../../src/lib/goals.js';
 import { spanOf, timeRange, barOf, dragSpan, setSpan, placeGoal, timelineRows } from '../../src/lib/timeline.js';
 import { savingsTotal, addSaving, deleteSaving, setSavingsTarget, savingsTarget } from '../../src/lib/savings.js';
-import { addWish, buyWish, unbuyWish, boughtSummary, wishFit, moveWish, financeOf, addCategory } from '../../src/lib/finance.js';
+import { addWish, buyWish, unbuyWish, boughtSummary, wishFit, moveWish, financeOf, addCategory, totals, copyMonth, monthOf, addItem } from '../../src/lib/finance.js';
 import { nowNext, moveTarget } from '../../src/lib/mando.js';
 import { rollover } from '../../src/lib/scheduler/rollover.js';
 import { mergePlans } from '../../src/lib/areaPlanMerge.js';
@@ -102,5 +102,11 @@ const day = { ...plan, items: [{ id: 'g', area: 'l', text: 'GYM', done: false, d
 const nn = nowNext(day, new Date(2026, 11, 8, 19, 50));
 ok(nn.current.id === 'g' && nn.left === 10 && nn.next.id === 'n' && nn.wait === 10 && !nn.fixed, 'now and next');
 ok(nowNext(day, new Date(2026, 11, 8, 18, 0)).current === null && moveTarget(day.items[0], 'hour', new Date(2026, 11, 8, 19, 50)).at === 1260 && moveTarget(day.items[0], 'later', new Date(2026, 11, 8, 22, 0)).at === 1380 && moveTarget(day.items[0], 'tomorrow', new Date(2026, 11, 8, 19, 50)).day === '2026-12-09', 'move targets');
+ok(totals(w2, '2026-12').spend === 60 && monthOf(w2, '2026-12').items[0].label === 'Wifi' && financeOf(w2).cats.some((c) => c.name === 'Compras'), 'a purchase is spent that month, under Compras');
+ok(totals(buyWish(w2, 'w2', { date: '2026-12-09', price: 70 }), '2026-12').spend === 70 && totals(unbuyWish(w2, 'w2'), '2026-12').spend === 0, 'buying again replaces the line, undoing removes it');
+const two = buyWish(w2, 'w1', { date: '2026-12-08' });
+ok(financeOf(two).cats.filter((c) => c.name === 'Compras').length === 1 && totals(two, '2026-12').spend === 160, 'one Compras category');
+const rent = addItem(addCategory(w2, { name: 'Casa' }, 'casa').plan, '2026-12', { cat: 'casa', label: 'Rent', amount: 800 }).plan;
+ok(monthOf(copyMonth(rent, '2026-12', '2027-01'), '2027-01').items.map((i) => i.label).join() === 'Rent', 'a purchase is not copied into the next month');
 console.log(bad ? `${bad} FAIL` : 'all ok');
 process.exit(bad ? 1 : 0);

@@ -121,15 +121,29 @@ export function moveWish(plan, id, dir) {
 }
 
 export const pendingWishes = (plan) => financeOf(plan).wish.filter((w) => !w.bought);
+// Buying a wish is also spending: it becomes a line of that month in the "Compras" category, and undoing it takes the line away.
+// The ids are fixed (category, and one line per wish) so two devices doing the same never duplicate it.
+export const BUY_CAT = 'fc_compras';
+const buyLine = (id) => `buy_${id}`;
+const withoutLine = (plan, id) => Object.keys(financeOf(plan).months).reduce((p, k) => (monthOf(p, k).items.some((i) => i.id === buyLine(id)) ? deleteItem(p, k, buyLine(id)) : p), plan);
 // price: what was really paid (the wished price when left empty). date: 'YYYY-MM-DD'.
 export function buyWish(plan, id, { date, price } = {}) {
   const w = financeOf(plan).wish.find((x) => x.id === id);
   if (!w || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return plan;
   const paid = price === undefined || price === '' || price === null ? w.price : parseAmount(price);
   if (Number.isNaN(paid) || paid < 0) return plan;
-  return put(plan, { wish: financeOf(plan).wish.map((x) => (x.id === id ? { ...x, bought: { date, price: paid } } : x)) });
+  let next = withoutLine(plan, id);
+  const found = financeOf(next).cats.find((c) => c.id === BUY_CAT) || financeOf(next).cats.find((c) => c.kind === 'expense' && c.name.trim().toLowerCase() === 'compras');
+  const cat = found ? found.id : BUY_CAT;
+  if (!found) next = addCategory(next, { name: 'Compras', icon: 'gift' }, BUY_CAT).plan;
+  const key = date.slice(0, 7);
+  next = setMonth(next, key, { items: [...monthOf(next, key).items, { id: buyLine(id), cat, label: w.name, amount: paid, wish: id }] });
+  return put(next, { wish: financeOf(next).wish.map((x) => (x.id === id ? { ...x, bought: { date, price: paid } } : x)) });
 }
-export const unbuyWish = (plan, id) => put(plan, { wish: financeOf(plan).wish.map((x) => { if (x.id !== id) return x; const { bought: _b, ...rest } = x; return rest; }) });
+export function unbuyWish(plan, id) {
+  const next = withoutLine(plan, id);
+  return put(next, { wish: financeOf(next).wish.map((x) => { if (x.id !== id) return x; const { bought: _b, ...rest } = x; return rest; }) });
+}
 // What has been bought: newest first, the total, the difference with what was expected and the spend per month.
 export function boughtSummary(plan) {
   const list = financeOf(plan).wish.filter((w) => w.bought).sort((a, b) => b.bought.date.localeCompare(a.bought.date));
@@ -143,7 +157,8 @@ export function boughtSummary(plan) {
 // ── a new month starts from the last one that has data (same lines and amounts, new ids): you change what differs ──
 export function copyMonth(plan, from, to) {
   if (monthOf(plan, to).items.length || monthOf(plan, to).incomes.length) return plan;
-  const src = monthOf(plan, from);
+  const all = monthOf(plan, from);
+  const src = { ...all, items: all.items.filter((i) => !i.wish) }; // a purchase happens once: it is not part of the next month
   if (!src.items.length && !src.incomes.length) return plan;
   return setMonth(plan, to, { items: src.items.map((i) => ({ ...i, id: uid() })), incomes: src.incomes.map((i) => ({ ...i, id: uid() })) });
 }
