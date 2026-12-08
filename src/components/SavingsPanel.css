@@ -1,0 +1,29 @@
+.sv { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; color: #eef2fa; min-width: 0; }
+.sv-total { font-size: 1.8rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #4fd1a1; }
+.sv-meter { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.sv-meter i { display: block; height: 100%; background: #4fd1a1; }
+.sv-sub { font-size: .76rem; color: #8391ad; }
+.sv-add { display: flex; gap: 6px; }
+.sv-add input { flex: 1; width: 0; min-width: 0; min-height: 38px; font-size: 16px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,.15); background: #0f1626; color: inherit; font-family: inherit; }
+.sv-add .sv-note { flex: 1.4; }
+.sv-add button { flex: none; min-width: 38px; min-height: 38px; border-radius: 9px; cursor: pointer; font: 600 .95rem system-ui, sans-serif; display: grid; place-items: center; }
+.nx-root .sv-sign { border: 1px solid rgba(79,209,161,.6); background: rgba(79,209,161,.14); color: #4fd1a1; }
+.nx-root .sv-sign.out { border-color: rgba(255,107,94,.6); background: rgba(255,107,94,.14); color: #ff6b5e; }
+.nx-root .sv-go { border: 0; background: #6fb1ff; color: #05080f; padding: 0 10px; }
+.sv-err { font-size: .76rem; color: #ff6b5e; }
+.sv-list { list-style: none; margin: 0; padding: 0; }
+.sv-list li { display: grid; grid-template-columns: minmax(0,1fr) auto 32px; gap: 8px; align-items: center; min-height: 38px; border-top: 1px solid rgba(255,255,255,.07); font-size: .84rem; }
+.sv-list b { font-weight: 500; color: #4fd1a1; } .sv-list b.out { color: #ff6b5e; }
+.nx-root .sv-list button { background: none; border: 0; color: #8391ad; cursor: pointer; min-height: 32px; }
+.nx-root .sv-link { background: none; border: 0; padding: 4px 0; justify-self: start; color: #6fb1ff; font-size: .8rem; cursor: pointer; }
+
+/* wishes: room for "Comprado", and the bought ones */
+.nx-root .nx-wish.pend { grid-template-columns: 38px minmax(0,1fr) auto auto 36px; }
+.nx-root .nx-wish.got { grid-template-columns: 38px minmax(0,1fr) auto auto; }
+.nx-root .nx-wish .nx-btn { min-height: 32px; padding: 0 10px; font-size: .76rem; width: auto; }
+@media (max-width: 520px) {
+  .nx-root .nx-wish.pend { grid-template-columns: 38px minmax(0,1fr) auto 36px; padding: 6px 0; }
+  .nx-root .nx-wish.pend .nx-chip { grid-column: 2; grid-row: 2; justify-self: start; }
+  .nx-root .nx-wish.pend .nx-btn { grid-column: 3; grid-row: 1 / span 2; }
+  .nx-root .nx-wish.pend .mv { grid-column: 4; grid-row: 1 / span 2; }
+}

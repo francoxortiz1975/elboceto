@@ -7,6 +7,8 @@ import './Mando.css';
 import './PhoneHome.css';
 import { useNow, useTempo, hhmm, USAGE_URL, TEMPO_URL } from './MandoWidgets';
 import { Card } from './Card';
+import { NowStrip } from './NowStrip';
+import { SavingsPanel } from './SavingsPanel';
 import { GoalRing } from './GoalRing';
 import { WeekGlance } from './WeekGlance';
 import { GoalTimeline } from './GoalTimeline';
@@ -109,6 +111,8 @@ export function PhoneHome({ plan, onChange, onGo }) {
 
         <Strip plan={plan} now={now} />
 
+        <NowStrip plan={plan} now={now} onChange={onChange} />
+
         <div className="ph-map">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{nodes.map((n, i) => <line key={n.id} x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} stroke={color(n.area)} vectorEffect="non-scaling-stroke" />)}</svg>
           <button type="button" className="ph-core" aria-label={`Objetivos: ${progress.pct}% cumplido. Ver en el tiempo`} onClick={() => document.querySelector('.mo-tl')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></button>
@@ -149,6 +153,9 @@ export function PhoneHome({ plan, onChange, onGo }) {
             <ChevronRight size={18} />
           </a>
         )}
+        <Card href="/finanzas" title="Ahorro total">
+          <SavingsPanel plan={plan} onChange={onChange} compact />
+        </Card>
         <button type="button" className="mo-w ph-link" onClick={() => onGo('inbox')}>
           <span><span className="mo-h">Inbox</span><span>{inboxOf(plan).length ? `${inboxOf(plan).length} sin clasificar` : 'Nada sin clasificar'}</span></span>
           <ChevronRight size={18} />

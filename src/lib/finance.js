@@ -6,7 +6,7 @@ import { uid } from './areaPlan';
 //   rates: { USD: 0.86 },                       default exchange rate to EUR, per currency
 //   cats:  [{ id, name, icon, kind }],          kind: 'expense' | 'saving'
 //   months: { 'YYYY-MM': { items: [{ id, cat, label, amount, note }], incomes: [{ id, name, amount, cur, rate? }] } },
-//   wish:  [{ id, name, price, icon }]          the order is the priority
+//   wish:  [{ id, name, price, icon, bought? }]  the order is the priority; bought = { date, price } once it was bought
 // }
 export const CURRENCIES = ['EUR', 'USD'];
 // Icons a category or wish can use (the UI draws them with Lucide; anything else falls back to a wallet).
@@ -112,10 +112,32 @@ export function editWish(plan, id, patch) {
 export const deleteWish = (plan, id) => put(plan, { wish: financeOf(plan).wish.filter((w) => w.id !== id) });
 export function moveWish(plan, id, dir) {
   const list = financeOf(plan).wish.slice();
-  const i = list.findIndex((w) => w.id === id), j = i + (dir < 0 ? -1 : 1);
+  const i = list.findIndex((w) => w.id === id);
+  let j = i + (dir < 0 ? -1 : 1);
+  while (list[j] && list[j].bought) j += dir < 0 ? -1 : 1; // what was already bought does not count in the order
   if (i < 0 || j < 0 || j >= list.length) return plan;
   [list[i], list[j]] = [list[j], list[i]];
   return put(plan, { wish: list });
+}
+
+export const pendingWishes = (plan) => financeOf(plan).wish.filter((w) => !w.bought);
+// price: what was really paid (the wished price when left empty). date: 'YYYY-MM-DD'.
+export function buyWish(plan, id, { date, price } = {}) {
+  const w = financeOf(plan).wish.find((x) => x.id === id);
+  if (!w || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return plan;
+  const paid = price === undefined || price === '' || price === null ? w.price : parseAmount(price);
+  if (Number.isNaN(paid) || paid < 0) return plan;
+  return put(plan, { wish: financeOf(plan).wish.map((x) => (x.id === id ? { ...x, bought: { date, price: paid } } : x)) });
+}
+export const unbuyWish = (plan, id) => put(plan, { wish: financeOf(plan).wish.map((x) => { if (x.id !== id) return x; const { bought: _b, ...rest } = x; return rest; }) });
+// What has been bought: newest first, the total, the difference with what was expected and the spend per month.
+export function boughtSummary(plan) {
+  const list = financeOf(plan).wish.filter((w) => w.bought).sort((a, b) => b.bought.date.localeCompare(a.bought.date));
+  const total = round2(list.reduce((s, w) => s + w.bought.price, 0));
+  const expected = round2(list.reduce((s, w) => s + w.price, 0));
+  const months = {};
+  list.forEach((w) => { const k = w.bought.date.slice(0, 7); months[k] = round2((months[k] || 0) + w.bought.price); });
+  return { list, total, expected, diff: round2(total - expected), average: list.length ? round2(total / list.length) : 0, months: Object.entries(months).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => ({ key, value })) };
 }
 
 // ── a new month starts from the last one that has data (same lines and amounts, new ids): you change what differs ──
@@ -138,7 +160,7 @@ export function totals(plan, key) {
 // What the wishlist can buy this month, in priority order, with what is left. An item that does not fit does not block the next cheaper ones.
 export function wishFit(plan, key) {
   let rest = Math.max(totals(plan, key).left, 0);
-  return financeOf(plan).wish.map((w) => { const ok = w.price <= rest; const missing = ok ? 0 : round2(w.price - rest); if (ok) rest = round2(rest - w.price); return { wish: w, ok, missing }; });
+  return pendingWishes(plan).map((w) => { const ok = w.price <= rest; const missing = ok ? 0 : round2(w.price - rest); if (ok) rest = round2(rest - w.price); return { wish: w, ok, missing }; });
 }
 // Linear projection of the balance along the month: the income at the start going down to what is left, spending spread evenly.
 export const projection = (t, steps = 4) => Array.from({ length: steps + 1 }, (_, k) => round2(t.income - t.spend * (k / steps)));

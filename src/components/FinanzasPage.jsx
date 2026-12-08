@@ -7,6 +7,9 @@ import { Sheet } from '../ui/Sheet';
 import { GlowLine, Ring, MiniBars } from '../ui/charts';
 import { Icon, ICON_NAMES } from '../ui/icons';
 import * as Fin from '../lib/finance';
+import { SavingsPanel } from './SavingsPanel';
+import { savingsTotal } from '../lib/savings';
+import { isoOf, dayLabel } from '../lib/areaPlan';
 
 const eur = (n) => `${(Math.round(n * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
 
@@ -111,6 +114,26 @@ function WishForm({ init, onSave, onDelete }) {
   );
 }
 
+function BuyForm({ wish, onSave }) {
+  const [price, setPrice] = useState(String(wish.price).replace('.', ','));
+  const [date, setDate] = useState(() => isoOf(new Date()));
+  const [err, setErr] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    const p = Fin.parseAmount(price);
+    if (Number.isNaN(p) || p < 0 || !date) return setErr('Pon el precio que pagaste y la fecha.');
+    onSave({ price, date });
+  };
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+      <label className="nx-field"><span>Lo que pagaste en euros</span><input className="nx-input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus /></label>
+      <label className="nx-field"><span>Cuándo</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+      {err && <p className="nx-err" role="alert">{err}</p>}
+      <div className="nx-actions"><button type="submit" className="nx-btn solid">Marcar como comprado</button></div>
+    </form>
+  );
+}
+
 // ── the screen ──
 export function FinanzasPage({ plan, onChange }) {
   const [key, setKey] = useState(() => Fin.monthKey());
@@ -161,6 +184,7 @@ export function FinanzasPage({ plan, onChange }) {
 
   const bars = t.byCat.filter((c) => c.total > 0).sort((a, b) => b.total - a.total).slice(0, 6).map((c) => ({ label: c.cat.name, value: c.total, text: eur(c.total) }));
   const fit = Fin.wishFit(plan, key);
+  const bought = Fin.boughtSummary(plan);
   const editingItem = sheet && sheet.type === 'item' && sheet.id ? m.items.find((i) => i.id === sheet.id) : null;
   const editingCat = sheet && sheet.type === 'cat' && sheet.id ? fin.cats.find((c) => c.id === sheet.id) : null;
   const editingInc = sheet && sheet.type === 'income' && sheet.id ? m.incomes.find((i) => i.id === sheet.id) : null;
@@ -205,6 +229,11 @@ export function FinanzasPage({ plan, onChange }) {
             <div className="nx-stat"><span>Ahorro</span><b className="nx-pos">{eur(t.saving)}</b></div>
           </Widget>
         </div>
+
+        <Widget id="fin.ahorrado" def="verde" tint name="Ahorro total">
+          <div className="nx-head"><span className="nx-title">Ahorro total</span></div>
+          <SavingsPanel plan={plan} onChange={onChange} />
+        </Widget>
 
         {bars.length > 0 && (
           <Widget id="fin.reparto" def="azul" tint name="Reparto del gasto">
@@ -271,10 +300,11 @@ export function FinanzasPage({ plan, onChange }) {
           <>
             <Widget id="fin.deseos" def="plata" pad={false} className="nx-list" name="Lista de deseos">
               {fit.map(({ wish, ok, missing }, i) => (
-                <div className="nx-wish" key={wish.id}>
+                <div className="nx-wish pend" key={wish.id}>
                   <span className="nx-ib"><Icon name={wish.icon} /></span>
                   <button type="button" className="nx-linkbtn" onClick={() => setSheet({ type: 'wish', id: wish.id })}>{wish.name}<span className="nx-s">{eur(wish.price)}</span></button>
                   <span className={`nx-chip ${ok ? 'nx-pos' : 'nx-warn'}`}>{ok ? 'Alcanza' : `Falta ${eur(missing)}`}</span>
+                  <button type="button" className="nx-btn" aria-label={`Marcar ${wish.name} como comprado`} onClick={() => setSheet({ type: 'buy', id: wish.id })}>Comprado</button>
                   <span className="mv">
                     <button type="button" aria-label={`Subir ${wish.name}`} disabled={i === 0} onClick={() => onChange((p) => Fin.moveWish(p, wish.id, -1))}>▲</button>
                     <button type="button" aria-label={`Bajar ${wish.name}`} disabled={i === fit.length - 1} onClick={() => onChange((p) => Fin.moveWish(p, wish.id, 1))}>▼</button>
@@ -283,6 +313,21 @@ export function FinanzasPage({ plan, onChange }) {
               ))}
               <button type="button" className="nx-add" onClick={() => setSheet({ type: 'wish' })}><Plus /> Añadir un deseo</button>
             </Widget>
+            {bought.list.length > 0 && (
+              <Widget id="fin.comprados" def="verde" tint name="Comprados">
+                <div className="nx-head"><span className="nx-title">Comprados · {bought.list.length}</span><span className="nx-more">{eur(bought.total)}</span></div>
+                <div className="nx-sub">En promedio {eur(bought.average)}{bought.diff === 0 ? '' : bought.diff > 0 ? ` · pagaste ${eur(bought.diff)} más de lo previsto` : ` · te ahorraste ${eur(-bought.diff)} sobre lo previsto`}{savingsTotal(plan) ? ` · ahorro total ${eur(savingsTotal(plan))}` : ''}</div>
+                {bought.months.length > 1 && <MiniBars data={bought.months.slice(-6).map((x) => ({ label: Fin.monthLabel(x.key).slice(0, 3), value: x.value, text: eur(x.value) }))} />}
+                {bought.list.map((w) => (
+                  <div className="nx-wish got" key={w.id}>
+                    <span className="nx-ib"><Icon name={w.icon} /></span>
+                    <span className="nx-linkbtn">{w.name}<span className="nx-s">{dayLabel(w.bought.date)}{w.bought.price !== w.price ? ` · previsto ${eur(w.price)}` : ''}</span></span>
+                    <span className="nx-val">{eur(w.bought.price)}</span>
+                    <button type="button" className="nx-btn" aria-label={`Devolver ${w.name} a deseos`} onClick={() => onChange((p) => Fin.unbuyWish(p, w.id))}>Deshacer</button>
+                  </div>
+                ))}
+              </Widget>
+            )}
             <div className="nx-note">Se compra en orden de prioridad hasta que se acaba lo que queda del mes: {eur(Math.max(t.left, 0))}. Si algo no alcanza, se sigue con lo siguiente.</div>
           </>
         )}
@@ -306,6 +351,11 @@ export function FinanzasPage({ plan, onChange }) {
             <IncomeForm init={editingInc || {}} defaultRate={defaultRate}
               onSave={(v) => apply((p) => (editingInc ? Fin.editIncome(p, key, editingInc.id, v) : Fin.addIncome(p, key, v).plan))}
               onDelete={editingInc ? () => apply((p) => Fin.deleteIncome(p, key, editingInc.id)) : null} />
+          </Sheet>
+        )}
+        {sheet && sheet.type === 'buy' && fin.wish.some((w) => w.id === sheet.id) && (
+          <Sheet title={`Comprado: ${fin.wish.find((w) => w.id === sheet.id).name}`} onClose={close}>
+            <BuyForm wish={fin.wish.find((w) => w.id === sheet.id)} onSave={(v) => apply((p) => Fin.buyWish(p, sheet.id, v))} />
           </Sheet>
         )}
         {sheet && sheet.type === 'wish' && (

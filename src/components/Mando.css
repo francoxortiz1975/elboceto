@@ -3,7 +3,7 @@
 .nx-root.mo-root { container-type: inline-size; --mo-line: rgba(130,180,255,.16); --mo-mu: #8391ad; --mo-cy: #6fb1ff; --mo-or: #f2762e; --mo-gr: #4fd1a1; --mo-red: #ff5a52; --mo-grey: #5b6781; --mo-m: ui-monospace, 'SF Mono', Menlo, monospace;
   background: linear-gradient(rgba(111,177,255,.04) 1px, transparent 1px) 0 0/100% 34px, linear-gradient(90deg, rgba(111,177,255,.04) 1px, transparent 1px) 0 0/34px 100%, radial-gradient(760px 560px at 50% 32%, rgba(30,80,200,.22), transparent 70%), #04060b; }
 body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; overflow-y: auto; }
-.mo-hud { max-width: 1400px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 90px; display: grid; gap: 12px; grid-template-columns: 264px minmax(0,1fr) 288px; grid-template-areas: "top top top" "l mid r"; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.mo-hud { max-width: 1400px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 90px; display: grid; gap: 12px; grid-template-columns: 264px minmax(0,1fr) 288px; grid-template-areas: "top top top" "now now now" "l mid r"; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .mo-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .mo-hud .mo-top h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: .3em; }
 .mo-clock { font: 500 1.4rem var(--mo-m); color: var(--mo-cy); }
@@ -192,14 +192,14 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-toast { position: fixed; z-index: 1200; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); background: #eef2fa; color: #05080f; border-radius: 10px; padding: 9px 14px; font-size: .82rem; max-width: 90vw; }
 
 @container (max-width: 1040px) {
-  .mo-hud:not(.mo-iris) { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-areas: "top top" "mid mid" "l r"; }
+  .mo-hud:not(.mo-iris) { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-areas: "top top" "now now" "mid mid" "l r"; }
   .mo-two { grid-template-columns: minmax(0,1fr); }
   .mo-row { grid-template-columns: 70px minmax(0,1fr) auto; }
   .mo-row.th, .mo-row .mo-dur { display: none; }
   .mo-row .mo-acts { grid-column: 2 / -1; justify-content: flex-start; }
 }
 @container (max-width: 680px) {
-  .mo-hud:not(.mo-iris) { grid-template-columns: minmax(0,1fr); grid-template-areas: "top" "l" "mid" "r"; }
+  .mo-hud:not(.mo-iris) { grid-template-columns: minmax(0,1fr); grid-template-areas: "top" "now" "l" "mid" "r"; }
   .mo-map { height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .mo-map > svg, .mo-core { display: none; }
   .nx-root .mo-node { position: static; transform: none; width: auto; min-width: 0; }
@@ -227,3 +227,16 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .nx-root a.ph-c { color: inherit; text-decoration: none; }
 .nx-root a.ph-c:active { border-color: var(--mo-cy); }
 @media (prefers-reduced-motion: reduce) { .mo-click, .mo-cardhead svg { transition: none; } }
+
+/* the compact map: one pill per area with its open count; the rest lives in the side panel */
+.mo-map.compact { height: 310px; }
+.nx-root .mo-pillnode { position: absolute; transform: translate(-50%,-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; min-height: 38px; padding: 0 13px 0 5px; border-radius: 99px; border: 1px solid var(--c); background: #0a1122; font-weight: 500; font-size: .84rem; cursor: pointer; }
+.nx-root .mo-pillnode:hover, .nx-root .mo-pillnode[aria-pressed="true"] { box-shadow: 0 0 22px -4px var(--c); }
+.mo-pillnode em { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 99px; font: 600 .8rem var(--mo-m); font-style: normal; background: color-mix(in srgb, var(--c) 30%, transparent); }
+.mo-map.compact .mo-core { width: 112px; height: 112px; }
+.mo-map.compact .mo-core > svg { width: 112px; height: 112px; }
+.mo-map.compact .mo-core strong { font-size: 1.5rem; }
+@container (max-width: 680px) {
+  .mo-map.compact { height: auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .nx-root .mo-map.compact .mo-pillnode { position: static; transform: none; }
+}

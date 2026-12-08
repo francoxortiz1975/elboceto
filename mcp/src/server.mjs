@@ -16,6 +16,7 @@ import { findByRef, assignCode, addModification, codeOf, codeConfig, nextFeature
 import { loadAreas } from './irisAreas.mjs';
 import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ago, STALE_DAYS } from '../../src/lib/inbox';
 import * as Fin from '../../src/lib/finance';
+import * as Sav from '../../src/lib/savings';
 import * as Sch from '../../src/lib/school';
 import { addNotes, notesOf, unreadFor, markRead, noteLine, areaSummary, whenText, NOTE_KINDS } from '../../src/lib/iris';
 
@@ -578,7 +579,7 @@ server.registerTool('finance_summary', {
   const inc = m.incomes.map((i) => `  [${i.id}] ${i.name}: ${i.cur === 'EUR' ? eurTxt(i.amount) : `${i.amount} ${i.cur} (cambio ${Fin.rateFor(plan, i)}) = ${eurTxt(Fin.incomeEur(plan, i))}`}`).join('\n') || '  (sin ingresos este mes)';
   const cats = t.byCat.map((c) => `  ${c.cat.name}${c.cat.kind === 'saving' ? ' (ahorro)' : ''} · ${eurTxt(c.total)}\n${c.items.map((i) => `    [${i.id}] ${i.label}: ${eurTxt(i.amount)}${i.note ? ` · ${i.note}` : ''}`).join('\n') || '    (sin líneas)'}`).join('\n') || '  (sin categorías)';
   const wish = Fin.wishFit(plan, key).map((w, i) => `  ${i + 1}. [${w.wish.id}] ${w.wish.name}: ${eurTxt(w.wish.price)} · ${w.ok ? 'alcanza' : `falta ${eurTxt(w.missing)}`}`).join('\n') || '  (vacía)';
-  return text(`FINANZAS ${Fin.monthLabel(key)}\nIngresos ${eurTxt(t.income)} · Gastos ${eurTxt(t.spend)} (de ellos ahorro ${eurTxt(t.saving)}) · Queda ${eurTxt(t.left)}\nCambio USD→EUR: ${f.rates.USD || '(sin definir: se usa 1)'}\n\nINGRESOS\n${inc}\n\nGASTOS\n${cats}\n\nDESEOS (en orden de prioridad)\n${wish}`);
+  return text(`FINANZAS ${Fin.monthLabel(key)}\nIngresos ${eurTxt(t.income)} · Gastos ${eurTxt(t.spend)} (de ellos ahorro ${eurTxt(t.saving)}) · Queda ${eurTxt(t.left)}\nCambio USD→EUR: ${f.rates.USD || '(sin definir: se usa 1)'}\n\nINGRESOS\n${inc}\n\nGASTOS\n${cats}\n\nDESEOS (en orden de prioridad)\n${wish}\n\nCOMPRADOS\n${Fin.boughtSummary(plan).list.map((w) => `  [${w.id}] ${w.name}: ${eurTxt(w.bought.price)} el ${w.bought.date}`).join('\n') || '  (nada todavía)'}\n\nAHORRO TOTAL ${eurTxt(Sav.savingsTotal(plan))}${Sav.savingsTarget(plan) ? ` de una meta de ${eurTxt(Sav.savingsTarget(plan))}` : ''}`);
 }));
 
 server.registerTool('finance_add_category', {
@@ -735,6 +736,35 @@ server.registerTool('finance_delete_wish', {
     return { plan: Fin.deleteWish(plan, id), result: w.name };
   });
   return text(`Quitado de la lista: ${out}`);
+}));
+
+server.registerTool('finance_add_saving', {
+  description: 'Anota un movimiento de ahorro (importe positivo = se guardó, negativo = se sacó). Dile al usuario qué anotaste y cuánto queda en total.',
+  inputSchema: { amount: z.union([z.number(), z.string()]), date: z.string().optional().describe('AAAA-MM-DD; por defecto hoy'), note: z.string().optional() }
+}, safe(async (a) => {
+  const d = new Date();
+  const date = a.date || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const out = await mutatePlan(cfg, (plan) => {
+    const r = Sav.addSaving(plan, { amount: a.amount, date, note: a.note });
+    if (!r.id) throw new Error('No se pudo anotar: revisa el importe y la fecha.');
+    return { plan: r.plan, result: Sav.savingsTotal(r.plan) };
+  });
+  return text(`Ahorro anotado. Total: ${eurTxt(out)}`);
+}));
+
+server.registerTool('finance_buy_wish', {
+  description: 'Marca un deseo como comprado (id de finance_summary). price: lo que se pagó de verdad, si fue distinto.',
+  inputSchema: { id: z.string(), price: z.union([z.number(), z.string()]).optional(), date: z.string().optional().describe('AAAA-MM-DD; por defecto hoy') }
+}, safe(async (a) => {
+  const d = new Date();
+  const date = a.date || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const out = await mutatePlan(cfg, (plan) => {
+    const next = Fin.buyWish(plan, a.id, { date, price: a.price });
+    if (next === plan) throw new Error(`No se pudo: revisa el id (${a.id}), el precio y la fecha.`);
+    const w = Fin.financeOf(next).wish.find((x) => x.id === a.id);
+    return { plan: next, result: `${w.name}: ${eurTxt(w.bought.price)} el ${w.bought.date}` };
+  });
+  return text(`Comprado. ${out}`);
 }));
 
 server.registerTool('finance_copy_month', {

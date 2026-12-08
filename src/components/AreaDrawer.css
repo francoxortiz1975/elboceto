@@ -1,0 +1,11 @@
+.nx-root.mo-root.ad-back { position: fixed; inset: 0; z-index: 1250; overflow: hidden; container-type: normal; background: rgba(2,4,10,.5); }
+.nx-root.ad-back::before { display: none; }
+.ad { position: absolute; top: 0; bottom: 0; right: 0; width: min(400px, 94vw); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 18px; background: #0c1324; border-left: 1px solid rgba(255,255,255,.16); animation: ad-in .2s ease-out; font-size: 13px; }
+@keyframes ad-in { from { transform: translateX(40px); opacity: 0; } }
+.ad > * { flex: none; }
+.ad-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nx-root .ad h2 { margin: 0; font-size: 1.3rem; font-weight: 600; }
+.nx-root .ad h3 { margin: 10px 0 0; font: 500 .64rem ui-monospace, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8391ad; }
+.nx-root .ad-head button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); display: grid; place-items: center; cursor: pointer; }
+.nx-root .ad a.ad-open { margin-top: auto; display: grid; place-items: center; min-height: 40px; border-radius: 9px; background: #6fb1ff; color: #05080f; font-weight: 600; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .ad { animation: none; } }

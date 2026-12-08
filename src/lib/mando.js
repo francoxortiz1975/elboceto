@@ -66,5 +66,33 @@ export function sleepLeft(now = new Date(), wake = 7 * 60 + 30, from = 21 * 60) 
   return { total, text: `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}` };
 }
 
+// What is happening now and what follows, among today's timed blocks that are not done (classes included: they are real time).
+export function nowNext(raw, now = new Date()) {
+  const plan = completePastClasses(raw, now);
+  const today = isoOf(now);
+  const min = now.getHours() * 60 + now.getMinutes();
+  const open = plan.items.filter((i) => i.day === today && !i.done && typeof i.at === 'number').sort((a, b) => a.at - b.at);
+  const current = open.filter((i) => i.at <= min && min < i.at + durOf(i)).pop() || null;
+  const next = open.find((i) => i.at > min && (!current || i.id !== current.id)) || null;
+  const past = open.filter((i) => i.at + durOf(i) <= min);
+  return {
+    current, next, min, past,
+    left: current ? current.at + durOf(current) - min : null,
+    pct: current ? Math.round(((min - current.at) / durOf(current)) * 100) : 0,
+    wait: next ? next.at - min : null,
+    fixed: !!current && (isClass(current) || !!current.lock)
+  };
+}
+
+// Where "Mover" sends a block: in an hour, later today (three hours on, never past 23:00) or tomorrow at the same time.
+export function moveTarget(item, how, now = new Date()) {
+  const today = isoOf(now);
+  const min = now.getHours() * 60 + now.getMinutes();
+  const quarter = (m) => Math.ceil(m / 15) * 15;
+  if (how === 'tomorrow') return { day: addDays(today, 1), at: item.at, dur: item.dur };
+  const at = Math.min(23 * 60, quarter(min + (how === 'hour' ? 60 : 180)));
+  return { day: today, at, dur: item.dur };
+}
+
 // Positions (in % of the map) around the centre, the first area on top.
 export const ringPositions = (n) => Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return { x: 50 + 37 * Math.cos(a), y: 50 + 40 * Math.sin(a) }; });
