@@ -26,6 +26,7 @@ import { GroceryPage } from './components/GroceryPage';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
+import { settleTimes, needsTime } from './lib/settle';
 import { useGcalSync } from './lib/useGcalSync';
 import { useTheme, useTopExtra } from './lib/theme';
 import { validateContentPlan, importContentPlan, pinMovedPieces } from './lib/contentPlan';
@@ -674,6 +675,19 @@ function parseTextToBlocks(rawText) {
   // Guardar/Cargar remain available for explicit manual control.
   const { user } = useAuth();
   useAreaPlanSync(user, areaPlan, setAreaPlan);
+  // No task stays without an hour: a few seconds after the last change, the engine places the ones that have none
+  // (waiting while something is being typed, so a row never jumps away from under the cursor).
+  useEffect(() => {
+    if (!areaPlan.items.some(needsTime)) return undefined;
+    let t;
+    const run = () => {
+      const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) { t = setTimeout(run, 3000); return; }
+      setAreaPlan((p) => settleTimes(p));
+    };
+    t = setTimeout(run, 5000);
+    return () => clearTimeout(t);
+  }, [areaPlan]);
   const gcal = useGcalSync(user, areaPlan, setAreaPlan);
   const reconcileStartedForRef = useRef(null);
   const [reconciledUserId, setReconciledUserId] = useState(null);

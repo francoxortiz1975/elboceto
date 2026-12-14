@@ -1,6 +1,8 @@
 /* Home on the phone: one column, big targets, the same instrument look as the computer map. */
 .nx-root .mo-hud.ph { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 28px; grid-template-areas: none; }
 .mo-hud.ph > * { flex: none; min-width: 0; }
+.ph-add-form { display: flex; flex-direction: column; gap: 10px; }
+.ph-add-form .mo-in { width: 100%; font-size: 16px; }
 .ph-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
 .mo-hud .ph-head h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
 .ph-time { display: grid; justify-items: end; }

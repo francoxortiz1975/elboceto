@@ -304,7 +304,7 @@ const timing = {
 };
 
 server.registerTool('add_item', {
-  description: 'Añade una tarea o bloque al plan. Si no das día, va a "Más adelante". Dile al usuario lo que añadiste y cuándo.',
+  description: 'Añade una tarea o bloque al plan. Toda tarea queda con hora: si no la das (o no das día), la ubica el motor con las reglas del usuario y la respuesta dice dónde quedó. Dile al usuario lo que añadiste y cuándo.',
   inputSchema: {
     text: z.string().min(1).describe('Título corto de la tarea'),
     area: z.string().optional().describe('Nombre del área (ver list_areas). Opcional si das "course": entonces es el área de School.'),

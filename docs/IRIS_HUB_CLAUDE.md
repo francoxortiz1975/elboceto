@@ -59,3 +59,6 @@ Llama a `areas_summary` y a `read_notes` con `for: "hub"` para ver qué dejaron 
 - "¿Cómo vamos esta semana?" / "¿cómo voy?" -> `week_brief`, 3 o 4 frases.
 - "¿Cuándo hacemos gym?" -> `week_brief` y los huecos; di los días en una frase.
 - "Pon el modo nocturno en normal" -> `night_mode`.
+
+## Todas las tareas llevan hora
+No existen tareas sin hora ni "Más adelante". Si el usuario no dice hora, no se la preguntes ni inventes una: crea la tarea con el día (o sin día) y el motor la ubica con sus reglas; dile la hora que salió en la respuesta.

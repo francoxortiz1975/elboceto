@@ -14,7 +14,8 @@ import { GoalRing } from './GoalRing';
 import { WeekGlance } from './WeekGlance';
 import { GoalTimeline } from './GoalTimeline';
 import { AreaGoals } from './AreaGoals';
-import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone } from '../lib/areaPlan';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone, uid } from '../lib/areaPlan';
+import { WhenPicker, slotFor } from './WhenPicker';
 import { addInbox, inboxOf } from '../lib/inbox';
 import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
 import { consistency } from '../lib/goalSystems';
@@ -41,16 +42,37 @@ export function Sheet({ title, color, note, onClose, children }) {
   );
 }
 
-// Writing something down from anywhere: one line into the Inbox.
+// Adding from anywhere: what, which area and when. Without an hour the engine places it; or it can wait in the Inbox.
+const LAST_AREA = 'el_boceto_mobile_day_last_area';
 export function Capture({ plan, onChange, onClose, onOpenInbox }) {
+  const today = isoOf(new Date());
   const [text, setText] = useState('');
-  const [saved, setSaved] = useState(0);
-  const add = (e) => { e.preventDefault(); if (!text.trim()) return; onChange((p) => addInbox(p, text)); setText(''); setSaved((n) => n + 1); };
+  const [area, setArea] = useState(() => { const id = localStorage.getItem(LAST_AREA); return plan.areas.some((a) => a.id === id) ? id : (plan.areas[0] || {}).id; });
+  const [choice, setChoice] = useState({ id: 'today' });
+  const [time, setTime] = useState('');
+  const [done, setDone] = useState('');
+  const [draftId, setDraftId] = useState(uid);
+  const draft = { id: draftId, area, text: text.trim() || 'Nueva tarea', done: false };
+  const reset = (note) => { setText(''); setTime(''); setDraftId(uid()); setDone(note); };
+  const add = (e) => {
+    e.preventDefault();
+    if (!text.trim() || !area) return;
+    const slot = slotFor(plan, draft, today, choice, time);
+    onChange((p) => ({ ...p, items: [...p.items, { ...draft, day: slot.day, at: slot.at, dur: slot.dur }] }));
+    try { localStorage.setItem(LAST_AREA, area); } catch { /* storage unavailable */ }
+    reset(`Agendada: ${dayLabel(slot.day)} ${fmtMin(slot.at)} ✓`);
+  };
+  const toInbox = () => { if (!text.trim()) return; onChange((p) => addInbox(p, text)); reset('Guardada en el Inbox ✓'); };
   return (
-    <Sheet title="Anotar" note={saved ? `${saved} guardada${saved === 1 ? '' : 's'} ✓` : 'va al Inbox'} onClose={onClose}>
-      <form className="ph-capture" onSubmit={add}>
-        <input className="mo-in" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Anota lo que sea…" aria-label="Anotar en el Inbox" maxLength={300} enterKeyHint="send" />
-        <button type="submit" className="mo-btn go" disabled={!text.trim()}>Guardar</button>
+    <Sheet title="Añadir" note={done} onClose={onClose}>
+      <form className="ph-add-form" onSubmit={add}>
+        <input className="mo-in" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="¿Qué hay que hacer?" aria-label="Tarea nueva" maxLength={300} enterKeyHint="send" />
+        <div className="wp-areas" role="group" aria-label="Área">
+          {plan.areas.map((a) => <button type="button" key={a.id} style={{ '--c': AREA_COLORS[a.c % AREA_COLORS.length] }} aria-pressed={area === a.id} onClick={() => setArea(a.id)}><i />{a.name}</button>)}
+        </div>
+        <WhenPicker plan={plan} item={draft} today={today} choice={choice} onChoice={setChoice} time={time} onTime={setTime} />
+        <button type="submit" className="mo-btn go ph-wide" disabled={!text.trim()}>Añadir</button>
+        <button type="button" className="mo-btn ph-wide" disabled={!text.trim()} onClick={toInbox}>Solo anotar en el Inbox</button>
       </form>
       <button type="button" className="mo-btn ph-wide" onClick={onOpenInbox}>Abrir el Inbox ({inboxOf(plan).length})</button>
     </Sheet>

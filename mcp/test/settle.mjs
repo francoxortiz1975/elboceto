@@ -1,0 +1,23 @@
+import { settleTimes, placeFor, whenOptions, needsTime } from '../../src/lib/settle.js';
+let good = 0; let bad = 0;
+const ok = (c, m) => { if (c) good++; else { bad++; console.log('FAIL', m); } };
+const now = new Date(2026, 11, 14, 9, 30); // Monday
+const base = { areas: [{ id: 's', name: 'School', c: 0 }], items: [], scheduler: { profile: { window: { from: '19:00', to: '23:00' }, open: [true, true, true, true, true, false, false] } } };
+const T = (id, day, at, extra = {}) => ({ id, area: 's', text: id, done: false, day, at, ...extra });
+const plan = { ...base, items: [T('class', '2026-12-14', 1140, { dur: 90, kind: 'meeting' }), T('a', '2026-12-14', 'any'), T('b', 'later', 'any'), T('c', '2026-12-15', 'pm'), T('d', '2026-12-10', 'any'), T('done', '2026-12-14', 'any', { done: true }), { ...T('story', '2026-12-16', 'any'), reel: 'x', stackId: 'y' }, T('empty', '2026-12-14', 'any', { text: '' })] };
+const out = settleTimes(plan, now);
+const g = (id) => out.items.find((i) => i.id === id);
+ok(['a', 'b', 'c', 'd'].every((id) => typeof g(id).at === 'number'), 'every task ends with a time');
+ok(g('a').day === '2026-12-14' && (g('a').at >= 1230 || g('a').at + g('a').dur <= 1140), 'keeps the day and does not land on the class');
+ok(g('c').day === '2026-12-15' && g('c').at >= 780 && g('c').at + g('c').dur <= 1140, 'an afternoon band gives an afternoon hour');
+ok(g('b').day > '2026-12-14' && g('d').day >= '2026-12-14', 'undated and overdue go forward');
+ok(g('done').at === 'any' && g('story').at === 'any' && g('empty').at === 'any', 'done, content stories and empty rows are left alone');
+ok(out.scheduler.attrs.a.flex === true && settleTimes(out, now) === out && !out.items.some(needsTime), 'placed tasks stay movable and it is idempotent');
+const opts = Object.fromEntries(whenOptions('2026-12-14').map((o) => [o.id, o.days]));
+ok(opts.tomorrow[0] === '2026-12-15' && opts.after[0] === '2026-12-16' && opts.weekend.join() === '2026-12-19,2026-12-20' && opts.nextweek[0] === '2026-12-21' && opts.nextweek.length === 7, 'the day choices');
+const w = placeFor(base, T('n', undefined, undefined), opts.weekend, undefined, now);
+ok(w.day === '2026-12-19' && typeof w.at === 'number', 'a weekend closed by the rules still gets a time when asked for');
+const t = placeFor(plan, T('n', undefined, undefined), ['2026-12-14'], 1140, now);
+ok(t.at === 1140 && t.day === '2026-12-14', 'a typed time is respected');
+console.log(bad ? `settle: ${good} ok, ${bad} fail` : `settle: ${good} ok`);
+process.exit(bad ? 1 : 0);

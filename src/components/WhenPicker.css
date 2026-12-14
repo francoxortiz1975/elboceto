@@ -1,0 +1,17 @@
+.wp { display: flex; flex-direction: column; gap: 10px; }
+.wp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wp-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px; border: 1px solid rgba(127, 127, 127, .35); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.wp-opt b { font-size: 13px; line-height: 1.15; }
+.wp-opt small { font-size: 11px; opacity: .65; }
+.wp-opt[aria-pressed='true'], .wp-opt[data-on='true'] { border-color: #5aa9ff; background: rgba(90, 169, 255, .18); }
+.wp-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.wp-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.wp-time { display: flex; align-items: end; gap: 8px; }
+.wp-time label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: .85; }
+.wp-time input, .wp-time button { min-height: 44px; padding: 0 12px; border: 1px solid rgba(127, 127, 127, .35); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.wp-time button { font-size: 13px; }
+.wp-hint { margin: 0; font-size: 13px; opacity: .85; }
+.wp-areas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.wp-areas button { min-height: 36px; padding: 0 12px; border: 1px solid rgba(127, 127, 127, .35); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; }
+.wp-areas button i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c); }
+.wp-areas button[aria-pressed='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }

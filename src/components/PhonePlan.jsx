@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { placeFor } from '../lib/settle';
 import { Check, ChevronLeft, ChevronRight, Plus, Grid3x3 } from 'lucide-react';
 import { PlanTabs } from './PlanTabs';
 import { AREA_COLORS, isoOf, addDays, fromIso, fmtMin, dayLabel, hidesDone, toggleHideDone, uid, completePastClasses, isClass } from '../lib/areaPlan';
@@ -53,7 +54,7 @@ function AreaPage({ plan, area, today, onChange, onOpenDay }) {
     ['Hoy', show(sorted(mine.filter((i) => i.day === today))), false],
     ['Atrasadas', sorted(mine.filter((i) => !i.done && ISO.test(i.day || '') && i.day < today)), true],
     ['Lo que viene', sorted(mine.filter((i) => !i.done && ISO.test(i.day || '') && i.day > today)).slice(0, 8), true],
-    ['Sin fecha', mine.filter((i) => !i.done && i.day === 'later'), false]
+    ['Sin fecha', mine.filter((i) => !i.done && i.day === 'later'), false] // empty once the engine has placed them
   ];
   const toggle = toggler(onChange);
   const add = (e) => {
@@ -61,7 +62,9 @@ function AreaPage({ plan, area, today, onChange, onOpenDay }) {
     const t = text.trim();
     if (!t) return;
     const m = /^(\d{2}):(\d{2})$/.exec(time);
-    onChange((p) => ({ ...p, items: [...p.items, { id: uid(), area: area.id, text: t, done: false, day: today, ...(m ? { at: Number(m[1]) * 60 + Number(m[2]), dur: 30 } : { at: 'any' }) }] }));
+    const draft = { id: uid(), area: area.id, text: t, done: false };
+    const slot = placeFor(plan, draft, [today], m ? Number(m[1]) * 60 + Number(m[2]) : undefined);
+    onChange((p) => ({ ...p, items: [...p.items, { ...draft, day: slot.day, at: slot.at, dur: slot.dur }] }));
     setText(''); setTime('');
   };
   return (

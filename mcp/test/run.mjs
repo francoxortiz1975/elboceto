@@ -52,10 +52,10 @@ t = await call('add_item', { text: 'Preparar demo', area: 'loginet', day: 'tomor
 ok(t.includes('15:30–17:00'), 'add_item with time'); ok(db.plan.items.at(-1).src === 'chat test', 'source saved');
 const newId = db.plan.items.at(-1).id;
 t = await call('add_item', { text: 'Sin área', area: 'nope' }); ok(t.startsWith('ERROR') && t.includes('Life'), 'unknown area lists areas');
-t = await call('add_item', { text: 'Idea', area: 'LIFE' }); ok(db.plan.items.at(-1).day === 'later', 'no day -> backlog, area case-insensitive');
+t = await call('add_item', { text: 'Idea', area: 'LIFE' }); ok(typeof db.plan.items.at(-1).at === 'number' && /^\d{4}-/.test(db.plan.items.at(-1).day) && t.includes('Con hora según las reglas'), 'no day -> gets a time by the rules, area case-insensitive');
 conflictOnce = true;
 t = await call('complete_item', { id: 'a1' }); ok(!t.startsWith('ERROR') && db.plan.items.find((i) => i.id === 'a1').done, 'conflict is retried');
-t = await call('move_item', { id: newId, day: 'today', band: 'pm' }); ok(t.includes('tarde') && !('dur' in db.plan.items.find((i) => i.id === newId)), 'move_item to band drops duration');
+t = await call('move_item', { id: newId, day: 'today', band: 'pm' }); ok(typeof db.plan.items.find((i) => i.id === newId).at === 'number' && t.includes('Con hora según las reglas'), 'move_item to a band ends with a time');
 t = await call('edit_item', { id: 'a2', note: 'sala 3' }); ok(db.plan.items.find((i) => i.id === 'a2').note === 'sala 3', 'edit_item');
 t = await call('delete_item', { id: 'a3' }); ok(!db.plan.items.some((i) => i.id === 'a3'), 'delete_item');
 const content = JSON.parse(fs.readFileSync(new URL('../../docs/sumay-instagram.plan.json', import.meta.url)));
@@ -76,7 +76,7 @@ ok(db.plan.scheduler.history.at(-1).kind === 'accept' && db.plan.scheduler.histo
 t = await call('resolve_overdue', { id: 'od2', action: 'move', day: 'tomorrow', time: '16:00' });
 let od2 = db.plan.items.find((i) => i.id === 'od2'); ok(od2.at === 960 && od2.dur === 30, 'resolve move to a given day/time keeps duration');
 t = await call('resolve_overdue', { id: 'od3', action: 'done' }); ok(db.plan.items.find((i) => i.id === 'od3').done === true, 'resolve done');
-t = await call('resolve_overdue', { id: 'od4', action: 'later' }); ok(db.plan.items.find((i) => i.id === 'od4').day === 'later', 'resolve later');
+t = await call('resolve_overdue', { id: 'od4', action: 'later' }); ok(typeof db.plan.items.find((i) => i.id === 'od4').at === 'number', 'resolve later places it further on, with a time');
 t = await call('resolve_overdue', { id: 'od4', action: 'move' }); ok(t.startsWith('ERROR'), 'move without day is an error');
 t = await call('resolve_overdue', { id: 'nope', action: 'done' }); ok(t.startsWith('ERROR'), 'unknown id is an error');
 t = await call('get_overdue_proposals'); ok(!t.includes('Factura atrasada'), 'resolved items leave the overdue list');
@@ -91,7 +91,7 @@ t = await call('resolve_overdue', { id: 'lk1', action: 'accept' }); ok(t.startsW
 t = await call('resolve_overdue', { id: 'lk1', action: 'move', day: 'tomorrow', time: '10:00' }); ok(t.startsWith('ERROR'), 'resolve move refuses a locked item');
 t = await call('resolve_overdue', { id: 'lk1', action: 'done' }); ok(!t.startsWith('ERROR'), 'a locked item can still be marked done');
 t = await call('lock_item', { id: 'a2', locked: false }); ok(!('lock' in db.plan.items.find((i) => i.id === 'a2')), 'lock_item locked=false removes the key');
-t = await call('lock_item', { id: 'od4' }); ok(t.startsWith('ERROR'), 'cannot lock something in Más adelante');
+t = await call('lock_item', { id: 'od4' }); ok(!t.startsWith('ERROR'), 'once it has a time it can be locked');
 t = await call('move_item', { id: 'a2', day: 'tomorrow', time: '11:00' }); ok(!t.startsWith('ERROR'), 'unlocked item moves again');
 // ---- area rules: windows, default durations, meetings ----
 db.plan.scheduler = { ...(db.plan.scheduler || {}), areaRules: { loginet: { from: '21:00', to: '21:30', taskMin: 30, meetFrom: '21:00', meetTo: '22:00', meetMin: 60 } } };
@@ -192,10 +192,10 @@ if (nowMin >= 5 && nowMin < 23 * 60) {
   await call('add_item', { area: 'Life', text: 'Tarea suelta de desarrollo', day: 'later' });
   const looseId = db.plan.items.find((i) => i.text === 'Tarea suelta de desarrollo').id;
   t = await call('add_dev_piece', { stack_id: looseId, role: 'check', text: 'Probar con paciente real' }); ok(!t.startsWith('ERROR') && db.plan.items.find((i) => i.id === looseId).dev.r === 'build', 'an open task that is not a stack yet becomes one when it gets a piece');
-  t = await call('set_dev_stack', { stack_id: devId, launch: true }); ok(t.startsWith('ERROR') && /día y una hora/.test(t), 'launch needs an exact day and time');
+  ok(typeof db.plan.items.find((i) => i.id === devId).at === 'number' && !db.plan.items.find((i) => i.id === devId).iris, 'a new feature gets a time and does not start by itself');
   t = await call('set_dev_stack', { stack_id: devId, day: '2026-12-01', time: '21:30', launch: true });
   ok(!t.startsWith('ERROR') && db.plan.items.filter((i) => i.dev && i.dev.s === devId).every((i) => i.day === '2026-12-01') && db.plan.items.find((i) => i.id === devId).at === 1290 && db.plan.items.find((i) => i.id === devId).iris.launch === true && db.plan.iris.notes.some((n) => n.item === devId && n.kind === 'order'), 'set_dev_stack moves every piece, sets the time and leaves the order for the area when the launch is on');
-  t = await call('set_dev_stack', { stack_id: devId, time: 'none' }); ok(!t.startsWith('ERROR') && db.plan.items.find((i) => i.id === devId).at === 'any' && db.plan.items.find((i) => i.id === devId).iris.launch === false, 'time none clears the time and the launch');
+  t = await call('set_dev_stack', { stack_id: devId, time: 'none' }); ok(!t.startsWith('ERROR') && typeof db.plan.items.find((i) => i.id === devId).at === 'number' && db.plan.items.find((i) => i.id === devId).iris.launch === false, 'time none leaves it with a time chosen by the rules, and clears the time and the launch');
   t = await call('set_dev_stack', { stack_id: devId, time: '25:99' }); ok(t.startsWith('ERROR'), 'a wrong time is refused');
   await call('add_dev_stack', { name: 'Feature B', area: 'Life', day: 'tomorrow' }); await call('add_dev_stack', { name: 'Feature C', area: 'Life', day: 'tomorrow' });
   const bId = db.plan.items.find((i) => i.text === 'Feature B').id; const cId = db.plan.items.find((i) => i.text === 'Feature C').id;
@@ -226,7 +226,7 @@ t = await call('place_inbox', { id: 'nada', area: 'Life', day: 'today' }); ok(t.
 t = await call('place_inbox', { id: 'old1', area: 'nope', day: 'today' }); ok(t.startsWith('ERROR') && /Life/.test(t) && db.plan.inbox.length === 2, 'place_inbox: unknown area leaves the note in the inbox');
 t = await call('place_inbox', { id: 'old1', area: 'Life' }); ok(t.startsWith('ERROR') && /día concreto/.test(t), 'place_inbox needs a real day');
 t = await call('place_inbox', { id: 'old1', area: 'LIFE', day: iso(new Date(today.getTime() + 3 * 864e5)), band: 'pm' });
-{ const it = db.plan.items.at(-1); ok(/Ubicada/.test(t) && it.text === 'Ordenar facturas' && it.area === 'life' && it.at === 'pm' && !it.urgent && db.plan.inbox.length === 1 && db.plan.inbox[0].id !== 'old1', 'place_inbox: note becomes a block (area, day, band) and leaves the inbox'); }
+{ const it = db.plan.items.at(-1); ok(/Ubicada/.test(t) && it.text === 'Ordenar facturas' && it.area === 'life' && typeof it.at === 'number' && it.at >= 13 * 60 && it.at < 19 * 60 && !it.urgent && db.plan.inbox.length === 1 && db.plan.inbox[0].id !== 'old1', 'place_inbox: note becomes a block (area, day, band) and leaves the inbox'); }
 const rest = db.plan.inbox[0].id;
 t = await call('place_inbox', { id: rest, area: 'Loginet', day: 'today', time: '16:00', urgent: true });
 { const it = db.plan.items.at(-1); ok(it.at === 960 && typeof it.dur === 'number' && it.urgent === true && db.plan.inbox.length === 0, 'place_inbox: exact time with duration, urgent flag'); }

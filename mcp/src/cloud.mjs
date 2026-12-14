@@ -1,6 +1,8 @@
 // Reads and writes the plan through the two functions of supabase/mcp_access.sql, using a personal
 // token. The settings come from env vars or from ~/.config/boceto-mcp/config.json.
 
+import { settleTimes, needsTime } from '../../src/lib/settle.js';
+import { fmtMin } from '../../src/lib/areaPlan.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,11 +56,16 @@ export async function writePlan(cfg, plan, expected) {
 export async function mutatePlan(cfg, fn) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { plan, stamp } = await readPlan(cfg);
-    const { plan: next, result } = fn(plan);
-    if (next === plan) return result;
+    const out = fn(plan);
+    const { result } = out;
+    if (out.plan === plan) return result;
+    const next = settleTimes(out.plan);
+    // What got an hour just now is said in the answer, so IRIS never reports a task as dateless.
+    const placed = next === out.plan ? [] : out.plan.items.filter(needsTime).map((i) => next.items.find((x) => x.id === i.id)).filter((i) => typeof i.at === 'number');
+    const said = placed.length && typeof result === 'string' ? `${result}\nCon hora según las reglas: ${placed.slice(0, 5).map((i) => `“${i.text}” ${i.day} ${fmtMin(i.at)}`).join('; ')}${placed.length > 5 ? ` y ${placed.length - 5} más` : ''}.` : result;
     try {
       await writePlan(cfg, next, stamp);
-      return result;
+      return said;
     } catch (e) {
       if (!e.conflict || attempt === 2) throw e;
     }

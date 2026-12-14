@@ -206,7 +206,7 @@ export function MobileAppLayout({
             <span className="font-mono">{t[1]}</span>
           </button>
         ) : (
-          <button key="add" type="button" className="btn-icon ph-add" onClick={() => setCapture(true)} aria-label="Anotar en el Inbox" aria-haspopup="dialog"><Plus size={24} /></button>
+          <button key="add" type="button" className="btn-icon ph-add" onClick={() => setCapture(true)} aria-label="Añadir una tarea" aria-haspopup="dialog"><Plus size={24} /></button>
         )))}
       </nav>
 
