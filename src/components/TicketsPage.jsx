@@ -10,6 +10,7 @@ import { defaultPrompt, promptFor, isEdited, setLaunchPrompt, approxTokens, hook
 import { DecisionsModal, FileModal } from './TicketsExtras';
 import { codeConfig, codeOf, assignCode, addModification, suggestModule, bulkAssign, setTag, parseCode } from '../lib/devCodes';
 import './TicketsPage.css';
+import { Journal } from './Journal';
 
 const AREA_KEY = 'el_boceto_tickets_area_v1';
 const FILTERS = [['all', 'Activos', 'd-black'], ['pend', 'Pendiente', 'd-gray'], ['black', 'Agendado', 'd-black'], ['wait', 'Esperando', 'd-orange'], ['bad', 'Error', 'd-red'], ['ok', 'Cerrado', 'd-green']];
@@ -369,6 +370,10 @@ export function TicketsPage({ plan, onChange, user }) {
   const uncoded = cfg ? all.filter((st) => !codeOf(st.main)).length : 0;
   const areaName = (plan.areas.find((a) => a.id === areaId) || {}).name || 'Tickets';
 
+  // /medilyft/journal: the shared log of the project, next to its tickets
+  const journal = ref === 'journal';
+  const showTab = (r) => { window.history.pushState(null, '', r ? `/medilyft/${r}` : '/medilyft'); setRef(r); };
+
   return (
     <div className={`tk-root${refract ? ' refract' : ''}`} ref={rootRef}>
       <svg className="tk-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -391,12 +396,17 @@ export function TicketsPage({ plan, onChange, user }) {
             </div>
             <div className="tk-tools">
               <select className="tk-glass tk-areasel" value={areaId} onChange={(e) => pickArea(e.target.value)} aria-label="Área">{plan.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-              <label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>
+              {!journal && <label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>}
               {notifPerm === 'default' && <button className="tk-glass tk-add" title="Avisa cuando un ticket necesite tu respuesta" onClick={() => Notification.requestPermission().then(setNotifPerm)}>Activar avisos</button>}
-              <button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>
+              {!journal && <button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>}
             </div>
           </header>
+          <div className="jn-tabs" role="group" aria-label="Vista">
+            <button type="button" aria-pressed={!journal} onClick={() => showTab('')}>Tickets</button>
+            <button type="button" aria-pressed={journal} onClick={() => showTab('journal')}>Journal</button>
+          </div>
           {!user && <div className="tk-glass tk-note-bar">No has iniciado sesión: ves los tickets de este navegador. <a href="/">Inicia sesión en el planificador</a> para ver los de tu cuenta.</div>}
+          {journal ? <Journal plan={plan} areaId={areaId} onChange={onChange} /> : <>
           <section className="tk-kpis" aria-label="Filtrar por estado">
             {FILTERS.map(([k, l, d]) => <button key={k} className="tk-glass tk-kpi" aria-pressed={filter === k} onClick={() => setFilter(k)}><b>{counts[k]}</b><span><i className={`tk-dot ${d}`} />{l}</span></button>)}
           </section>
@@ -452,6 +462,7 @@ export function TicketsPage({ plan, onChange, user }) {
             </section>
             {sel ? panel(sel) : <aside className="tk-glass tk-panel tk-emptypanel"><div className="tk-empty">Elige un ticket para verlo completo.</div></aside>}
           </div>
+          </>}
         </div>
       </div>
       {decFor && (() => {

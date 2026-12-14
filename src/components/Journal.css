@@ -1,0 +1,38 @@
+.tk-root .jn { display: grid; gap: 14px; max-width: 860px; min-width: 0; }
+.jn-tabs { display: flex; gap: 8px; }
+.tk-root .jn-tabs button, .tk-root .jn-chip { border: 1px solid var(--tk-edge); background: transparent; color: var(--tk-muted); border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+.tk-root .jn-tabs button[aria-pressed='true'], .tk-root .jn-chip[aria-pressed='true'] { background: var(--tk-glass2); color: var(--tk-ink); border-color: rgba(255, 255, 255, 0.4); }
+.jn-readers { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--tk-muted); }
+.jn-readers b { color: var(--tk-ink); font-weight: 500; }
+.jn-state, .jn-new { padding: 18px; display: grid; gap: 10px; }
+.jn-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tk-root .jn-head h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.jn-head small { color: var(--tk-muted); flex: 1; }
+.jn-parts { display: grid; gap: 10px; }
+.tk-root .jn-part h3, .tk-root .jn-day { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tk-faint); }
+.jn-part.now h3 { color: var(--tk-orange) !important; }
+.jn-part.blocked h3 { color: var(--tk-red) !important; }
+.jn-part ul { margin: 0; padding-left: 18px; }
+.jn-part li { overflow-wrap: anywhere; }
+.jn-form { display: grid; gap: 10px; }
+.jn-form label { display: grid; gap: 4px; font-size: 13px; color: var(--tk-muted); }
+.jn-form em { font-style: normal; color: var(--tk-faint); }
+/* 16px: below that the iPhone zooms in when the field is touched */
+.tk-root .jn textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--tk-edge); background: rgba(0, 0, 0, 0.25); color: var(--tk-ink); font-size: 16px; line-height: 1.45; }
+.jn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tk-root .jn-add { margin-left: auto; width: auto; padding-left: 22px; padding-right: 22px; }
+.jn-add:disabled { opacity: 0.4; cursor: default; }
+.jn-feed { padding: 6px 18px 12px; }
+.tk-root .jn-day { margin: 14px 0 2px; }
+.jn-empty { color: var(--tk-muted); }
+.jn-entry { padding: 10px 0; border-top: 1px solid var(--tk-edge); }
+.jn-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--tk-muted); }
+.jn-meta b { color: var(--tk-ink); font-weight: 500; }
+.jn-tag { padding: 1px 9px; border-radius: 999px; background: var(--tk-glass2); font-size: 12px; }
+.jn-tag.decision { color: #8fc1ff; }
+.jn-tag.cambio { color: var(--tk-orange); }
+.jn-tag.avance { color: var(--tk-green); }
+.jn-code { font-family: ui-monospace, monospace; }
+.jn-acts { margin-left: auto; display: flex; gap: 10px; }
+.tk-root .jn-del { color: var(--tk-red); }
+.jn-entry p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

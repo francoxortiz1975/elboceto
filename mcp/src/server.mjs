@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // El Boceto MCP server: lets any Claude conversation read and edit the planner.
+import * as J from '../../src/lib/journal.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -73,6 +74,48 @@ const dated = (it) => ISO.test(it.day);
 const DEFAULT_TAGS = (codeConfig({ devCodes: {} }, 'medilyft') || { modules: {} }).modules;
 const cfg = loadConfig();
 const server = new McpServer({ name: 'el-boceto', version: '0.1.0' });
+
+// ---- the shared journal of a project (read by the person and by every conversation that works on it) ----
+const journalArea = (plan, ref) => { const a = areaOf(plan, ref || 'MediLyft'); if (!a) throw new Error(noArea(plan, ref || 'MediLyft')); return a; };
+
+server.registerTool('journal_read', {
+  description: 'Bitácora compartida de un proyecto (por defecto MediLyft): «En qué estamos» y las últimas entradas. El hook ya te da las novedades en cada mensaje; usa esto solo para mirar más atrás.',
+  inputSchema: { area: z.string().optional(), limit: z.number().int().min(1).max(200).optional().describe('Cuántas entradas, por defecto 30') }
+}, safe(async ({ area, limit }) => {
+  const { plan } = await readPlan(cfg);
+  const a = journalArea(plan, area);
+  const list = J.entriesOf(plan, a.id);
+  return text(`${J.stateText(plan, a.id)}\n\nENTRADAS (${Math.min(list.length, limit || 30)} de ${list.length})\n${list.slice(0, limit || 30).reverse().map(J.entryLine).join('\n') || '(ninguna)'}`);
+}));
+
+server.registerTool('journal_add', {
+  description: 'Anota en la bitácora compartida una decisión, un cambio de rumbo, una discusión relevante o un avance. Corto: 1 a 3 frases, con el porqué. Sin datos de pacientes ni claves.',
+  inputSchema: {
+    area: z.string().optional().describe('Por defecto MediLyft'),
+    text: z.string().describe('Qué pasó y por qué'),
+    type: z.enum(['decision', 'cambio', 'discusion', 'avance']),
+    by: z.enum(['conversacion', 'iris', 'yo']).describe('Tu firma, la que dice el journal al empezar. "yo" solo si el usuario te dicta la entrada como suya'),
+    code: z.string().optional().describe('Código del ticket, p. ej. M0048.1')
+  }
+}, safe(async ({ area, text: body, type, by, code }) => text(await mutatePlan(cfg, (plan) => {
+  const a = journalArea(plan, area);
+  const next = J.addEntry(plan, a.id, { text: body, type, by, code });
+  return { plan: next, result: next === plan ? 'No añadí nada: la entrada estaba vacía.' : `Anotado en el journal de ${a.name}.` };
+}))));
+
+server.registerTool('journal_set_state', {
+  description: 'Reescribe «En qué estamos» del proyecto al cerrar un bloque de trabajo: un resumen corto de lo hecho, lo que toca ahora y lo bloqueado. Sustituye lo anterior (solo las partes que envíes).',
+  inputSchema: {
+    area: z.string().optional(),
+    done: z.array(z.string()).optional().describe('Hecho: máximo 6 líneas'),
+    now: z.array(z.string()).optional().describe('Ahora: máximo 4, en orden'),
+    blocked: z.array(z.string()).optional().describe('Bloqueado: máximo 3; lista vacía si nada'),
+    by: z.enum(['conversacion', 'iris', 'yo'])
+  }
+}, safe(async ({ area, done, now, blocked, by }) => text(await mutatePlan(cfg, (plan) => {
+  const a = journalArea(plan, area);
+  return { plan: J.setState(plan, a.id, { done, now, blocked }, by), result: `«En qué estamos» de ${a.name} actualizado.` };
+}))));
 
 server.registerTool('get_today', {
   description: 'Hoy en El Boceto: los bloques de hoy y lo atrasado (días pasados sin hacer). Empieza por aquí para saber cómo va el día.',
