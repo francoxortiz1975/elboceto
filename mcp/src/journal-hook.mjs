@@ -14,7 +14,7 @@ import * as J from '../../src/lib/journal';
 const DIR = path.join(os.homedir(), '.config', 'boceto-mcp');
 const areaRef = String(process.argv[2] || '').trim().toLowerCase();
 const done = (out) => { if (out) process.stdout.write(`${out}\n`); process.exit(0); };
-setTimeout(() => process.exit(0), 6000).unref();
+setTimeout(() => process.exit(0), 8000).unref(); // the hook's own limit is 10 s
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const readInput = () => new Promise((resolve) => {
@@ -56,12 +56,13 @@ const readInput = () => new Promise((resolve) => {
   }
   if (!body) return done('');
 
-  fs.mkdirSync(store, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(file, JSON.stringify(J.cursorOf(plan, area.id)), { mode: 0o600 });
-  try { await mutatePlan(cfg, (p) => ({ plan: J.markRead(p, area.id, me), result: null })); } catch { /* only the "last read" mark */ }
-
   const head = cursor
     ? `[Journal ${area.name} · novedades]`
     : `[Journal ${area.name}] Bitácora compartida entre el usuario, su conversación de trabajo y la de IRIS. Tu firma: ${me}.\nCuando se decida o cambie algo, anótalo (corto) con journal_add. Al cerrar un bloque de trabajo, reescribe «En qué estamos» con journal_set_state. Sin datos de pacientes ni claves. Si no tienes esas herramientas, dilo.`;
-  return done(`${head}\n\n${body}`);
+  // The text goes out first: the marks below must never cost the conversation its news.
+  process.stdout.write(`${head}\n\n${body}\n`);
+  fs.mkdirSync(store, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file, JSON.stringify(J.cursorOf(plan, area.id)), { mode: 0o600 });
+  try { await mutatePlan(cfg, (p) => ({ plan: J.markRead(p, area.id, me), result: null })); } catch { /* only the "last read" mark */ }
+  return done('');
 })().catch(() => done(''));
