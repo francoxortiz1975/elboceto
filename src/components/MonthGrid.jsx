@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AREA_COLORS, hidesDone, toggleHideDone, pickArea, placeAreaItem, isoOf, fromIso, dayLabel, fmtMin, durLabel, durOf, isAuto, completePastClasses } from '../lib/areaPlan';
+import { AREA_COLORS, hidesDone, toggleHideDone, pickArea, placeAreaItem, isoOf, fromIso, dayLabel, fmtMin, durLabel, durOf, isAuto, completePastClasses, uid } from '../lib/areaPlan';
+import { placeFor } from '../lib/settle';
 import { monthGrid } from '../lib/monthGrid';
 import { PlanTabs } from './PlanTabs';
 import './AreaPlanner.css';
@@ -17,6 +18,8 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
   const [devOnly, setDevOnly] = useState(false);
   const [open, setOpen] = useState(null); // id of the block shown in the bar below
   const [drag, setDrag] = useState(null); // { id, over: 'day|area' }
+  const [adding, setAdding] = useState(''); // 'day|area' of the cell being written in
+  const [removed, setRemoved] = useState(null); // the last deleted block, to put it back
   const moved = useRef(false);
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => { try { localStorage.setItem('boceto_grid30_small', small ? '1' : '0'); } catch { /* storage unavailable */ } }, [small]);
@@ -31,6 +34,31 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
     const it = prev.items.find((i) => i.id === id);
     return it ? placeAreaItem(prev, id, { day, at: it.at === undefined ? 'any' : it.at, area }) : prev;
   });
+
+  // "14:30 Call the bank" sets the hour; without one the engine chooses a free one of that day.
+  const create = (day, area, value) => {
+    setAdding('');
+    const m = /^\s*(\d{1,2})[:h](\d{2})?\s+(.*)$/.exec(value);
+    const timed = m && Number(m[1]) < 24 && Number(m[2] || 0) < 60;
+    const text = (timed ? m[3] : value).trim();
+    if (!text) return;
+    const draft = { id: uid(), area, text, done: false };
+    onChange((prev) => {
+      const slot = placeFor(prev, draft, [day], timed ? Number(m[1]) * 60 + Number(m[2] || 0) : undefined);
+      return { ...prev, items: [...prev.items, { ...draft, day: slot.day, at: slot.at, dur: slot.dur }] };
+    });
+    setDevOnly(false); // otherwise what was just written would not show
+  };
+  const remove = (it) => {
+    if (it.lock) return;
+    onChange((prev) => ({ ...prev, items: prev.items.filter((i) => i.id !== it.id) }));
+    setRemoved(it);
+    if (open === it.id) setOpen(null);
+  };
+  const restore = () => {
+    onChange((prev) => (prev.items.some((i) => i.id === removed.id) ? prev : { ...prev, items: [...prev.items, removed] }));
+    setRemoved(null);
+  };
 
   const grab = (e, it) => {
     moved.current = false;
@@ -101,10 +129,14 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
                 {areas.map((a) => {
                   const key = `${r.day}|${a.id}`;
                   return (
-                    <div key={a.id} data-cell={key} className={drag && drag.over === key ? 'over' : ''} style={{ '--c': colorOf(a) }}>
+                    <div
+                      key={a.id} data-cell={key} className={drag && drag.over === key ? 'over' : ''} style={{ '--c': colorOf(a) }}
+                      onClick={(e) => { if (e.target === e.currentTarget && !moved.current) setAdding(key); moved.current = false; }}
+                    >
                       {(r.cells[a.id] || []).map((it) => (
+                        <div className="mg-wrap" key={it.id}>
                         <button
-                          type="button" key={it.id}
+                          type="button"
                           className={`mg-item${it.dev ? ' dev' : ''}${isAuto(it) ? ' auto' : ''}${it.done ? ' done' : ''}${it.lock ? ' locked' : ''}${drag && drag.id === it.id ? ' dragging' : ''}${open === it.id ? ' open' : ''}`}
                           title={`${typeof it.at === 'number' ? `${fmtMin(it.at)} · ` : ''}${nameOf(it)}`}
                           onPointerDown={(e) => grab(e, it)}
@@ -112,7 +144,16 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
                         >
                           {typeof it.at === 'number' && <b>{fmtMin(it.at)}</b>} {isAuto(it) && <em>auto</em>} {nameOf(it)}
                         </button>
+                        {!it.lock && <button type="button" className="mg-x" aria-label={`Eliminar: ${nameOf(it)}`} onClick={() => remove(it)}>×</button>}
+                        </div>
                       ))}
+                      {adding === key ? (
+                        <input
+                          className="mg-new" autoFocus placeholder="14:30 Tarea" aria-label={`Nueva tarea en ${a.name}, ${dayLabel(r.day)}`} enterKeyHint="done"
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { e.currentTarget.value = ''; e.currentTarget.blur(); } }}
+                          onBlur={(e) => create(r.day, a.id, e.currentTarget.value)}
+                        />
+                      ) : <button type="button" className="mg-add" aria-label={`Añadir en ${a.name}, ${dayLabel(r.day)}`} onClick={() => setAdding(key)}>+</button>}
                     </div>
                   );
                 })}
@@ -122,15 +163,25 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
         })}
       </div>
 
+      {removed && (
+        <div className="mg-bar" role="status">
+          <span className="mg-what">Eliminada: {nameOf(removed)}</span>
+          <button type="button" className="ap-btn" onClick={restore}>Deshacer</button>
+          <button type="button" className="ap-btn" onClick={() => setRemoved(null)}>Cerrar</button>
+        </div>
+      )}
+
       {item && (
         <div className="mg-bar">
           <div className="mg-what">
-            <strong>{nameOf(item)}</strong>
+            <input key={item.id} className="mg-name" defaultValue={item.text} aria-label="Nombre" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => { const t = e.currentTarget.value.trim(); if (t && t !== item.text) patch(item.id, { text: t }); }} />
             <small>{(plan.areas.find((a) => a.id === item.area) || {}).name} · {durLabel(durOf(item))}{item.lock ? ' · con candado' : ''}{isAuto(item) ? ' · automática' : ''}</small>
           </div>
+          <label>Área <select value={item.area} disabled={!!item.lock} onChange={(e) => move(item.id, item.day, e.target.value)}>{plan.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           <label>Día <input type="date" value={item.day === 'later' ? '' : item.day} disabled={!!item.lock} onChange={(e) => { if (e.target.value) move(item.id, e.target.value, item.area); }} /></label>
           <label>Hora <input type="time" step="900" value={typeof item.at === 'number' ? `${String(Math.floor(item.at / 60)).padStart(2, '0')}:${String(item.at % 60).padStart(2, '0')}` : ''} disabled={!!item.lock} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (!Number.isNaN(m)) patch(item.id, { at: h * 60 + m, dur: durOf(item) }); }} /></label>
           <button type="button" className="ap-btn" onClick={() => patch(item.id, { done: !item.done })}>{item.done ? 'Marcar pendiente' : 'Marcar hecha'}</button>
+          <button type="button" className="ap-btn mg-del" disabled={!!item.lock} onClick={() => remove(item)}>Eliminar</button>
           <button type="button" className="ap-btn" onClick={() => setOpen(null)}>Cerrar</button>
         </div>
       )}
