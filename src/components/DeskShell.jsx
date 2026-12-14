@@ -1,19 +1,15 @@
-import React, { useEffect } from 'react';
-import { Undo2, Redo2, LayoutDashboard, Sun, LayoutGrid, Sparkles, GraduationCap, Wallet, Clapperboard, Stethoscope, CalendarRange, PenLine, FileText, PanelLeftClose, PanelLeftOpen, Target, ShoppingBasket, Lightbulb } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Undo2, Redo2, Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
 import { AccountPanel } from './AccountPanel';
 import { PhonePageDock } from './PhonePageDock';
+import { Capture } from './PhoneHome';
+import { DAILY, GROUPS } from '../lib/nav';
 
 // The computer version of FLDSMDFR: one side bar shared by the dark screens. The planner, the notes and the canvas stay as they are
-// and are one click away. Under 900 px the bar is not shown (the phone has its own dock).
-const GROUPS = [
-  [['/inicio', 'Inicio', LayoutDashboard], ['/objetivos', 'Objetivos', Target], ['/proyectos', 'Future projects', Lightbulb], ['/areas', 'Áreas', LayoutGrid], ['/iris', 'IRIS', Sparkles]],
-  [['/school', 'School', GraduationCap], ['/finanzas', 'Finanzas', Wallet], ['/super', 'Súper', ShoppingBasket], ['/medilyft', 'MediLyft', Stethoscope], ['/sumay', 'Sumay', Clapperboard]],
-  [['/?view=planner&tab=day', 'Hoy', Sun], ['/?view=planner&tab=board', 'Planificador', CalendarRange], ['/?view=board', 'Lienzo', PenLine], ['/?view=notes', 'Notas', FileText]]
-];
-
+// and are one click away. Under 900 px the bar is not shown (the phone has its own dock and menu, drawn from the same list).
 // Hiding the side bar is a choice of this computer: a class on <html> that the styles read, remembered between visits.
 const HIDDEN_KEY = 'fldsmdfr_sidebar_hidden';
 const setSidebar = (hidden) => {
@@ -23,6 +19,12 @@ const setSidebar = (hidden) => {
 try { if (localStorage.getItem(HIDDEN_KEY) === '1') document.documentElement.classList.add('dk-hidden'); } catch { /* storage unavailable */ }
 
 export function DeskNav({ path, className = '', tools }) {
+  const [capture, setCapture] = useState(false);
+  const item = ({ href, label, icon: Icon }) => (
+    <a key={href} href={href} className="dk-item" aria-current={path === href || path.startsWith(`${href}/`) || (href === '/medilyft' && path.startsWith('/tickets')) ? 'page' : undefined}>
+      <Icon size={18} strokeWidth={1.7} /> {label}
+    </a>
+  );
   return (
     <>
     <button type="button" className={`dk-show ${className}`.trim()} onClick={() => setSidebar(false)} title="Mostrar la barra lateral" aria-label="Mostrar la barra lateral"><PanelLeftOpen size={18} /></button>
@@ -31,14 +33,12 @@ export function DeskNav({ path, className = '', tools }) {
         <a className="dk-brand" href="/inicio">FLDSMDFR</a>
         <button type="button" className="dk-hide" onClick={() => setSidebar(true)} title="Ocultar la barra lateral" aria-label="Ocultar la barra lateral"><PanelLeftClose size={17} /></button>
       </div>
-      {GROUPS.map((g, i) => (
-        <div key={g[0][0]} className="dk-group">
-          {i === 2 && <span className="dk-label">Planificador</span>}
-          {g.map(([href, label, Icon]) => (
-            <a key={href} href={href} className="dk-item" aria-current={path === href || path.startsWith(`${href}/`) || (href === '/medilyft' && path.startsWith('/tickets')) ? 'page' : undefined}>
-              <Icon size={18} strokeWidth={1.7} /> {label}
-            </a>
-          ))}
+      {tools && tools.plan && <button type="button" className="dk-add" onClick={() => setCapture(true)} aria-haspopup="dialog"><Plus size={17} /> Añadir</button>}
+      <div className="dk-group">{DAILY.map(item)}</div>
+      {GROUPS.map((g) => (
+        <div key={g.title} className="dk-group">
+          <span className="dk-label">{g.title}</span>
+          {g.items.map(item)}
         </div>
       ))}
       {tools && (
@@ -51,6 +51,7 @@ export function DeskNav({ path, className = '', tools }) {
         </div>
       )}
     </nav>
+    {capture && <Capture plan={tools.plan} onChange={tools.onChange} onClose={() => setCapture(false)} onOpenInbox={() => { window.location.href = '/inbox'; }} />}
     </>
   );
 }
@@ -60,5 +61,5 @@ export function DeskShell({ path, tools, children }) {
     document.body.classList.add('has-desknav');
     return () => document.body.classList.remove('has-desknav');
   }, []);
-  return (<><DeskNav path={path} tools={tools} />{children}<PhonePageDock /></>);
+  return (<><DeskNav path={path} tools={tools} />{children}<PhonePageDock tools={tools} /></>);
 }

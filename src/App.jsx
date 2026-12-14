@@ -16,6 +16,7 @@ import { TicketsPage } from './components/TicketsPage';
 import { FinanzasPage } from './components/FinanzasPage';
 import { SchoolPage } from './components/SchoolPage';
 import { DeskShell } from './components/DeskShell';
+import { InboxView } from './components/InboxView';
 import { createHistory, record, takeUndo, takeRedo, revert, reapply } from './lib/planHistory';
 import { DeskHome } from './components/DeskHome';
 import { AreasView } from './components/AreasView';
@@ -1025,12 +1026,14 @@ function parseTextToBlocks(rawText) {
 
   // The dark screens share the computer side bar (DeskShell); on a phone it is not shown.
   const path = window.location.pathname;
-  const shell = (node) => <DeskShell path={path} tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: handleSaveToCloud, onLoad: handleLoadFromCloud }}>{node}</DeskShell>;
+  const shell = (node) => <DeskShell path={path} tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: handleSaveToCloud, onLoad: handleLoadFromCloud, plan: areaPlan, onChange: editPlan, theme, onTheme: setTheme }}>{node}</DeskShell>;
   // on the phone /inicio is the home tab of the app itself, with its dock
   if (path === '/inicio' && !isMobile) return shell(<DeskHome plan={areaPlan} onChange={editPlan} />);
   // on the phone /areas and /iris are tabs of the app itself
   if (path === '/areas' && !isMobile) return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
   if (path === '/iris' && !isMobile) return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
+  // the inbox: on the phone it is a screen of the app itself
+  if (path === '/inbox' && !isMobile) return shell(<div className="dk-stage dk-inbox"><InboxView plan={areaPlan} onChange={editPlan} /></div>);
   // objectives (all of them, and one page each) and the supermarket
   if (path === '/objetivos') return shell(<GoalsIndex plan={areaPlan} onChange={editPlan} />);
   if (path.startsWith('/objetivos/')) return shell(<GoalPage plan={areaPlan} id={path.split('/')[2]} onChange={editPlan} />);

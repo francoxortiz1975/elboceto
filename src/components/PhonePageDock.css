@@ -5,3 +5,11 @@
   body.has-desknav .nx-root:not(.embed):not(.ph-back) { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   body.has-desknav .tk-root { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 }
+.ph-pagemenu { display: none; }
+@media (max-width: 768px) {
+  .ml-menu.ph-pagemenu { display: grid; }
+}
+@media (max-width: 768px) {
+  /* room for the menu button in each page's title line */
+  body.has-desknav .nx-top { padding-right: 46px; }
+}

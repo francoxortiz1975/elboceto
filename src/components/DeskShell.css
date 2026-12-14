@@ -2,13 +2,13 @@
 .dk-nav, .dk-show { display: none; }
 
 @media (min-width: 900px) {
-  .dk-nav { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 216px; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; overflow-y: auto;
+  .dk-nav { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 216px; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; overflow-y: auto;
     background: #070b14; border-right: 1px solid rgba(255,255,255,.08); font-family: 'Geist Variable', 'Geist', system-ui, sans-serif; }
   .dk-brand { color: #eef2fa; text-decoration: none; font-weight: 600; letter-spacing: .14em; font-size: .95rem; padding: 4px 10px 8px; }
   .dk-group { display: grid; gap: 2px; }
   .dk-group + .dk-group { border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
   .dk-label { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: #8391ad; padding: 0 10px 4px; }
-  .dk-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 11px; color: #b4bcc9; text-decoration: none; font-size: .88rem; }
+  .dk-item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 11px; color: #b4bcc9; text-decoration: none; font-size: .88rem; }
   .dk-item:hover { background: rgba(255,255,255,.05); color: #fff; }
   .dk-item[aria-current="page"] { background: rgba(111,177,255,.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(111,177,255,.35); }
   .dk-item:focus-visible { outline: 2px solid #6fb1ff; outline-offset: 2px; }
@@ -60,4 +60,25 @@
   html.dk-hidden body.has-desknav .dk-stage { inset: 0; }
   html.dk-hidden body.has-desknav .tk-root { left: 0; }
   :root.dk-hidden[data-theme="dark"] .dk-planview { left: 0 !important; }
+}
+
+@media (min-width: 900px) {
+  .dk-nav > * { flex: none; }
+  .dk-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; border-radius: 11px; border: 1px solid rgba(111,177,255,.4); background: rgba(111,177,255,.12); color: #fff; font: 600 .86rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
+  .dk-add:hover { background: rgba(111,177,255,.22); }
+  /* the inbox follows the app theme, not the dark shell */
+  .dk-stage.dk-inbox { overflow-y: auto; background: var(--bg-book); }
+  body.has-desknav .dk-inbox > * { max-width: 680px; margin-inline: auto; }
+}
+@media (min-width: 900px) {
+  .dk-stage.dk-inbox { padding-top: 20px; }
+}
+/* laptop height: the whole list and the account stay on screen */
+@media (min-width: 900px) and (max-height: 920px) {
+  .dk-nav { gap: 6px; padding-block: 10px; }
+  .dk-group { gap: 0; }
+  .dk-nav .dk-group + .dk-group { padding-top: 6px; }
+  .dk-item { min-height: 28px; font-size: .84rem; }
+  .dk-add { min-height: 32px; }
+  .dk-foot { padding-top: 6px; gap: 6px; }
 }

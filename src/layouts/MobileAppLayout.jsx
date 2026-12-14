@@ -121,7 +121,7 @@ export function MobileAppLayout({
       {menuOpen && (
         <MobileMenu
           onClose={() => setMenuOpen(false)}
-          onGo={(v) => { setActiveView(v); setMenuOpen(false); }}
+          onGo={(v) => { if (v === 'plan') { setPlanTab('board'); setActiveView('planner'); } else setActiveView(v); setMenuOpen(false); }}
           hideDone={hidesDone(areaPlan)}
           onToggleHideDone={() => setAreaPlan(toggleHideDone)}
           theme={theme}

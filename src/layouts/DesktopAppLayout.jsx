@@ -128,7 +128,7 @@ export function DesktopAppLayout({
   return (
     <div className="dk-app" data-view={activeView} style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
       {/* Dark theme on the computer: the planner shares the side bar of the other screens (hidden in light, see noche-app.css) */}
-      {activeView === 'planner' && <DeskNav path={`/?view=planner&tab=${planTab === 'day' ? 'day' : 'board'}`} className="dk-planner" tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: onSaveToCloud, onLoad: onLoadFromCloud }} />}
+      {activeView === 'planner' && <DeskNav path={`/?view=planner&tab=${planTab === 'day' ? 'day' : 'board'}`} className="dk-planner" tools={{ onUndo: handleUndo, onRedo: handleRedo, onSave: onSaveToCloud, onLoad: onLoadFromCloud, plan: areaPlan, onChange: setAreaPlan }} />}
       {/* Permanent Top-Left Brand Title */}
       <div className="brand-header-top-left">
         <a className="brand-title" href="/inicio" title="Ir al Inicio de FLDSMDFR" style={{ fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif", fontWeight: 600, letterSpacing: '.12em', fontStyle: 'normal', textDecoration: 'none' }}>FLDSMDFR ↗</a>

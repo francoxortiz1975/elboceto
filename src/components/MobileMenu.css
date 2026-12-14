@@ -32,3 +32,6 @@
 .mm-confirm.warn { border: 1px solid #e5484d; background: rgba(229, 72, 77, .12); border-radius: 12px; }
 .mm-confirm.warn strong { color: #e5484d; }
 .mm-confirm.warn button.danger { background: #d9363e; border-color: transparent; color: #fff; font-weight: 600; }
+
+.mm-places { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.mm-places .mm-row { grid-template-columns: 24px 1fr; gap: 8px; min-height: 48px; padding: 0 10px; font-size: .9rem; }

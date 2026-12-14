@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Undo2, Redo2, Home, Pin, FileText, PenLine, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, Ticket, Wallet, Inbox as InboxIcon, Target, ShoppingBasket, Lightbulb } from 'lucide-react';
+import { Undo2, Redo2, Home, Pin, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle } from 'lucide-react';
+import { GROUPS } from '../lib/nav';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
 import './MobileDayView.css';
 import './MobileMenu.css';
 
-// Phone menu: everything that used to be six small buttons in the header (home position, account, cloud save and load) plus Tickets and Finanzas.
+// Phone menu: every place in the same groups as the computer side bar (src/lib/nav.js), plus view, home position, account and cloud.
 export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, onTheme, onUndo, onRedo, canPin, onGoHome, onSetHome, onSave, onLoad }) {
   const { user, signOut } = useAuth();
   const [login, setLogin] = useState(false);
@@ -47,15 +48,18 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
             ))}
           </div>
 
-          <div className="mm-sec">Ir a</div>
-          <button type="button" className="mm-row" onClick={() => onGo('inbox')}><InboxIcon size={20} /><span>Inbox<small>Lo anotado sin clasificar</small></span><span /></button>
-          <button type="button" className="mm-row" onClick={() => onGo('notes')}><FileText size={20} /><span>Notas<small>Tus cuadernos</small></span><span /></button>
-          <button type="button" className="mm-row" onClick={() => onGo('board')}><PenLine size={20} /><span>Lienzo<small>La pizarra libre</small></span><span /></button>
-          <button type="button" className="mm-row" onClick={() => { window.location.href = '/super'; }}><ShoppingBasket size={20} /><span>Súper<small>La lista para tachar en el Lidl</small></span><span className="mm-end">↗</span></button>
-          <button type="button" className="mm-row" onClick={() => { window.location.href = '/objetivos'; }}><Target size={20} /><span>Objetivos<small>Cómo se descompone cada uno</small></span><span className="mm-end">↗</span></button>
-          <button type="button" className="mm-row" onClick={() => { window.location.href = '/proyectos'; }}><Lightbulb size={20} /><span>Future projects<small>Tus ideas de desarrollo</small></span><span className="mm-end">↗</span></button>
-          <button type="button" className="mm-row" onClick={() => { window.location.href = '/finanzas'; }}><Wallet size={20} /><span>Finanzas</span><span className="mm-end">↗</span></button>
-          <button type="button" className="mm-row" onClick={() => { window.location.href = '/medilyft'; }}><Ticket size={20} /><span>MediLyft<small>Sus tickets de desarrollo</small></span><span className="mm-end">↗</span></button>
+          {GROUPS.map((g) => (
+            <React.Fragment key={g.title}>
+              <div className="mm-sec">{g.title}</div>
+              <div className="mm-places">
+                {g.items.map(({ href, phone, view, label, icon: Icon }) => (
+                  <button key={href} type="button" className="mm-row" onClick={() => { if (view && onGo) onGo(view); else window.location.href = phone || href; }}>
+                    <Icon size={19} /><span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </React.Fragment>
+          ))}
 
           {canPin && (
             <>
