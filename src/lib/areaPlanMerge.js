@@ -120,6 +120,7 @@ export function mergePlans(base, local, cloud) {
     else if (k === 'school') out.school = mergeSchool(b.school, local.school, cloud.school);
     else if (k === 'inbox') out.inbox = mergeById(b.inbox, local.inbox, cloud.inbox);
     else if (k === 'goals') out.goals = mergeById(b.goals, local.goals, cloud.goals);
+    else if (k === 'futureProjects') out.futureProjects = mergeById(b.futureProjects, local.futureProjects, cloud.futureProjects);
     else if (k === 'savings') out.savings = mergeById(b.savings, local.savings, cloud.savings);
     else if (k === 'grocery') {
       const g = (x) => x || {};

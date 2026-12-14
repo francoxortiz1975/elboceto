@@ -1,0 +1,30 @@
+.nx-root .mo-hud.fp { max-width: 1100px; padding-bottom: 110px; grid-template-columns: 290px minmax(0,1fr); grid-template-areas: "top top" "l mid"; align-items: start; }
+.fp-stack { grid-area: l; display: grid; gap: 10px; min-width: 0; }
+.fp-stack ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nx-root .fp-card { width: 100%; display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 8px; text-align: left; background: #0a1122; border: 1px solid rgba(130,180,255,.16); border-radius: 8px; padding: 10px; cursor: pointer; }
+.nx-root .fp-card:hover, .nx-root li.on .fp-card { border-color: var(--mo-cy); }
+.fp-card em { font: 500 .85rem var(--mo-m); color: var(--mo-cy); font-style: normal; }
+.fp-card span { display: grid; min-width: 0; }
+.fp-card b { font-weight: 500; font-size: .9rem; overflow-wrap: anywhere; }
+.fp-card small { color: var(--mo-mu); font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-page { grid-area: mid; min-width: 0; min-height: 420px; display: grid; gap: 10px; align-content: start; }
+.fp-tools { display: flex; align-items: center; gap: 6px; }
+.fp-tools > span { flex: 1; }
+.nx-root .fp-ic { background: none; border: 0; color: var(--mo-mu); cursor: pointer; min-width: 36px; min-height: 36px; display: grid; place-content: center; }
+.fp-ic:disabled { opacity: .3; cursor: default; }
+.nx-root .fp-del { color: var(--mo-red); }
+.fp-back { display: inline-flex; align-items: center; gap: 6px; color: var(--mo-cy); text-decoration: none; }
+.fp-list { display: none; }
+.nx-root .fp-title { width: 100%; background: none; border: 0; border-bottom: 1px solid transparent; font-size: 1.7rem; font-weight: 600; padding: 0 0 4px; min-width: 0; }
+.nx-root .fp-title:focus { outline: none; border-bottom-color: var(--mo-cy); }
+/* 16px: below that the iPhone zooms in when the field is touched */
+.nx-root .fp-body { width: 100%; min-height: 320px; resize: none; overflow: hidden; background: none; border: 0; padding: 0; font: 400 16px/1.65 'Geist Variable', system-ui, sans-serif; color: #dbe4f5; }
+.nx-root .fp-body:focus { outline: none; }
+@container (max-width: 720px) {
+  .nx-root .mo-hud.fp { grid-template-columns: minmax(0,1fr); grid-template-areas: "top" "l"; }
+  .nx-root .mo-hud.fp .fp-page { display: none; }
+  .nx-root .mo-hud.fp.reading { grid-template-areas: "top" "mid"; }
+  .nx-root .mo-hud.fp.reading .fp-page { display: grid; }
+  .nx-root .mo-hud.fp.reading .fp-stack { display: none; }
+  .fp-list { display: inline-flex; }
+}
