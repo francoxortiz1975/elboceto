@@ -82,7 +82,7 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
           <button type="button" aria-pressed={devOnly} onClick={() => setDevOnly((v) => !v)}>Solo desarrollo</button>
           <button type="button" aria-pressed={hidesDone(plan)} onClick={() => onChange(toggleHideDone)}>Ocultar hechas</button>
         </div>
-        <span className="mg-legend"><i className="dev" />desarrollo<i className="auto" />automática<i />tarea</span>
+        <span className="mg-legend">color = área<i className="dev" />desarrollo<i />tarea</span>
       </div>
 
       <div className="ap-wrap">
@@ -101,7 +101,7 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
                 {areas.map((a) => {
                   const key = `${r.day}|${a.id}`;
                   return (
-                    <div key={a.id} data-cell={key} className={drag && drag.over === key ? 'over' : ''}>
+                    <div key={a.id} data-cell={key} className={drag && drag.over === key ? 'over' : ''} style={{ '--c': colorOf(a) }}>
                       {(r.cells[a.id] || []).map((it) => (
                         <button
                           type="button" key={it.id}
@@ -110,7 +110,7 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
                           onPointerDown={(e) => grab(e, it)}
                           onClick={() => { const dragged = moved.current; moved.current = false; if (!dragged) setOpen(open === it.id ? null : it.id); }}
                         >
-                          {typeof it.at === 'number' && <b>{fmtMin(it.at)}</b>} {nameOf(it)}
+                          {typeof it.at === 'number' && <b>{fmtMin(it.at)}</b>} {isAuto(it) && <em>auto</em>} {nameOf(it)}
                         </button>
                       ))}
                     </div>
