@@ -38,6 +38,30 @@ function State({ plan, areaId, onChange }) {
   );
 }
 
+// SUPERCLAUDE.md: the project's standing rules, one per line, shared by every conversation.
+function Rules({ plan, areaId, onChange }) {
+  const r = J.rulesOf(plan, areaId);
+  const [draft, setDraft] = useState(null);
+  const save = (e) => { e.preventDefault(); onChange((p) => J.setRules(p, areaId, draft, 'yo')); setDraft(null); };
+  const count = r.text ? r.text.split('\n').filter((l) => l.trim().startsWith('-')).length : 0;
+  return (
+    <details className="tk-glass jn-state">
+      <summary><b>SUPERCLAUDE.md</b><small>{count} reglas{r.updated ? ` · ${ago(r.updated)} · ${J.AUTHORS[r.by]}` : ''}</small></summary>
+      {draft === null ? (
+        <>
+          <pre className="jn-rules">{r.text || 'Sin reglas todavía.'}</pre>
+          <button type="button" className="tk-link" onClick={() => setDraft(r.text)}>Editar</button>
+        </>
+      ) : (
+        <form onSubmit={save} className="jn-form">
+          <textarea rows={18} value={draft} maxLength={J.LIMITS.rules} onChange={(e) => setDraft(e.target.value)} aria-label="Reglas" />
+          <div className="jn-row"><button type="submit" className="tk-btn go">Guardar</button><button type="button" className="tk-link" onClick={() => setDraft(null)}>Cancelar</button><small className="jn-count">{draft.length} / {J.LIMITS.rules}</small></div>
+        </form>
+      )}
+    </details>
+  );
+}
+
 export function Journal({ plan, areaId, onChange }) {
   const [text, setText] = useState('');
   const [type, setType] = useState('decision');
@@ -56,6 +80,7 @@ export function Journal({ plan, areaId, onChange }) {
           return <span key={k}><b>{l}</b> {!r.at ? 'todavía no lo ha leído' : r.pending ? `${r.pending} sin leer` : `al día (${ago(r.at)})`}</span>;
         })}
       </div>
+      <Rules plan={plan} areaId={areaId} onChange={onChange} />
       <State plan={plan} areaId={areaId} onChange={onChange} />
       <form className="tk-glass jn-new" onSubmit={add}>
         <textarea rows={2} value={text} maxLength={J.LIMITS.text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) add(e); }} placeholder="Escribe una decisión, una duda o un cambio de rumbo" aria-label="Nueva entrada" />

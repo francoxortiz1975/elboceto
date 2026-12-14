@@ -36,3 +36,8 @@
 .jn-acts { margin-left: auto; display: flex; gap: 10px; }
 .tk-root .jn-del { color: var(--tk-red); }
 .jn-entry p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jn-state summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.jn-state summary b { font-size: 17px; font-weight: 600; }
+.jn-state summary small, .jn-count { color: var(--tk-muted); }
+.jn-rules { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14px; line-height: 1.55; }
+.jn-state details > button, details.jn-state > button { justify-self: start; }

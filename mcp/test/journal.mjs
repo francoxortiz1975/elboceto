@@ -26,3 +26,12 @@ const cloud = J.markRead(J.addEntry(plan, 'm', { text: 'desde IRIS', by: 'iris' 
 const merged = mergePlans(plan, phone, cloud);
 check('entries from two places both survive', J.entriesOf(merged, 'm').length === 22);
 check('unread counts what others wrote since', J.readerStatus(J.addEntry(merged, 'm', { text: 'x' }, 'x1', at(55)), 'm', 'iris').pending === 1);
+
+let ruled = J.addRule(plan, 'm', '- Sin emojis', 'yo', at(60));
+check('a rule is added once', J.rulesOf(ruled, 'm').text === '- Sin emojis' && J.addRule(ruled, 'm', 'Sin emojis') === ruled);
+check('a rule that does not fit is not cut', J.addRule(J.setRules(ruled, 'm', 'x'.repeat(3995)), 'm', 'otra regla larga').journal.rules.m.text.length === 3995);
+check('the rules open the first read', J.digest(ruled, 'm', null).startsWith('SUPERCLAUDE.md'));
+check('a new rule reaches an open conversation', J.digest(ruled, 'm', cursor).includes('Sin emojis') && J.digest(ruled, 'm', J.cursorOf(ruled, 'm')) === '');
+let big = J.setRules(plan, 'm', 'r'.repeat(4000), 'yo', at(61));
+for (let i = 0; i < 20; i += 1) big = J.addEntry(big, 'm', { text: 'z'.repeat(700) }, `big${i}`, at(70 + i));
+check('the first read stays under the hook limit', J.digest(big, 'm', null).length < 10000);

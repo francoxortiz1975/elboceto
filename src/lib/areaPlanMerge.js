@@ -123,7 +123,7 @@ export function mergePlans(base, local, cloud) {
     else if (k === 'futureProjects') out.futureProjects = mergeById(b.futureProjects, local.futureProjects, cloud.futureProjects);
     else if (k === 'journal') {
       const j = (x) => x || {};
-      out.journal = { entries: mergeById(j(b.journal).entries, j(local.journal).entries, j(cloud.journal).entries), states: mergeKeys(j(b.journal).states, j(local.journal).states, j(cloud.journal).states), reads: mergeKeys(j(b.journal).reads, j(local.journal).reads, j(cloud.journal).reads) };
+      out.journal = { entries: mergeById(j(b.journal).entries, j(local.journal).entries, j(cloud.journal).entries), states: mergeKeys(j(b.journal).states, j(local.journal).states, j(cloud.journal).states), rules: mergeKeys(j(b.journal).rules, j(local.journal).rules, j(cloud.journal).rules), reads: mergeKeys(j(b.journal).reads, j(local.journal).reads, j(cloud.journal).reads) };
     }
     else if (k === 'savings') out.savings = mergeById(b.savings, local.savings, cloud.savings);
     else if (k === 'grocery') {

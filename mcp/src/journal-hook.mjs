@@ -58,7 +58,7 @@ const readInput = () => new Promise((resolve) => {
 
   const head = cursor
     ? `[Journal ${area.name} · novedades]`
-    : `[Journal ${area.name}] Bitácora compartida entre el usuario, su conversación de trabajo y la de IRIS. Tu firma: ${me}.\nCuando se decida o cambie algo, anótalo (corto) con journal_add. Al cerrar un bloque de trabajo, reescribe «En qué estamos» con journal_set_state. Sin datos de pacientes ni claves. Si no tienes esas herramientas, dilo.`;
+    : `[Journal ${area.name}] Bitácora compartida entre el usuario, su conversación de trabajo y la de IRIS. Tu firma: ${me}.\nCuando se decida o cambie algo, anótalo (corto) con journal_add; una regla permanente del usuario, con journal_add_rule. Al cerrar un bloque de trabajo, reescribe «En qué estamos» con journal_set_state. Sin datos de pacientes ni claves. Si no tienes esas herramientas, dilo.`;
   // The text goes out first: the marks below must never cost the conversation its news.
   process.stdout.write(`${head}\n\n${body}\n`);
   fs.mkdirSync(store, { recursive: true, mode: 0o700 });

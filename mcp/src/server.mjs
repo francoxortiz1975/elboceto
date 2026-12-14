@@ -103,6 +103,15 @@ server.registerTool('journal_add', {
   return { plan: next, result: next === plan ? 'No añadí nada: la entrada estaba vacía.' : `Anotado en el journal de ${a.name}.` };
 }))));
 
+server.registerTool('journal_add_rule', {
+  description: 'Añade UNA regla permanente al SUPERCLAUDE.md del proyecto. Solo cuando el usuario fija una regla («siempre…», «nunca…»); no para notas ni avances. Para quitar o cambiar reglas, el usuario las edita en la página.',
+  inputSchema: { area: z.string().optional(), rule: z.string().max(300), by: z.enum(['conversacion', 'iris', 'yo']) }
+}, safe(async ({ area, rule, by }) => text(await mutatePlan(cfg, (plan) => {
+  const a = journalArea(plan, area);
+  const next = J.addRule(plan, a.id, rule, by);
+  return { plan: next, result: next === plan ? 'No la añadí: ya estaba o SUPERCLAUDE.md está lleno (avisa al usuario).' : `Regla añadida al SUPERCLAUDE.md de ${a.name}.` };
+}))));
+
 server.registerTool('journal_set_state', {
   description: 'Reescribe «En qué estamos» del proyecto al cerrar un bloque de trabajo: un resumen corto de lo hecho, lo que toca ahora y lo bloqueado. Sustituye lo anterior (solo las partes que envíes).',
   inputSchema: {

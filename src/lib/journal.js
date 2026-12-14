@@ -1,13 +1,16 @@
 // The shared log of a project: what was discussed, decided and changed, written by the person, by their work conversation
 // and by the IRIS one. Plus "En qué estamos": a short note that is rewritten, not piled up. Pure functions.
-// plan.journal = { entries: [{ id, area, t, by, type, text, code?, updated }], states: { [area]: { done, now, blocked, by, updated } }, reads: { 'area:who': iso } }
+// plan.journal = { entries: [{ id, area, t, by, type, text, code?, updated }], states: { [area]: { done, now, blocked, by, updated } },
+//                  rules: { [area]: { text, by, updated } }, reads: { 'area:who': iso } }
+// The rules are one short document (SUPERCLAUDE.md): every conversation gets it whole at the start and again when it changes.
 import { uid } from './areaPlan';
 
 export const AUTHORS = { yo: 'Tú', conversacion: 'Conversación', iris: 'IRIS' };
 export const TYPES = { decision: 'Decisión', cambio: 'Cambio de rumbo', discusion: 'Discusión', avance: 'Avance' };
-export const LIMITS = { done: 6, now: 4, blocked: 3, line: 160, text: 700 };
+export const LIMITS = { done: 6, now: 4, blocked: 3, line: 160, text: 700, rules: 4000 };
 const FIRST = 15; // entries a conversation gets the first time
 const MAX = 400;
+const BUDGET = 9500; // Claude Code truncates hook output around 10,000 characters
 
 const all = (plan) => (plan.journal && plan.journal.entries) || [];
 const put = (plan, patch) => ({ ...plan, journal: { ...(plan.journal || {}), ...patch } });
@@ -42,6 +45,22 @@ export function setState(plan, area, { done, now: doing, blocked }, by = 'yo', a
   return put(plan, { states: { ...((plan.journal || {}).states || {}), [area]: next } });
 }
 
+export const rulesOf = (plan, area) => ((plan.journal && plan.journal.rules) || {})[area] || { text: '' };
+export function setRules(plan, area, text, by = 'yo', at = new Date()) {
+  const body = String(text || '').replace(/\r/g, '').trim().slice(0, LIMITS.rules);
+  if (!area || body === rulesOf(plan, area).text) return plan;
+  return put(plan, { rules: { ...((plan.journal || {}).rules || {}), [area]: { text: body, by: AUTHORS[by] ? by : 'yo', updated: at.toISOString() } } });
+}
+// One more rule at the end; returns the same plan when it is already there or does not fit (a rule is never cut in half).
+export function addRule(plan, area, rule, by = 'yo', at = new Date()) {
+  const line = String(rule || '').replace(/\s+/g, ' ').replace(/^\s*[-•*]\s*/, '').trim();
+  const prev = rulesOf(plan, area).text;
+  const next = `${prev}${prev ? '\n' : ''}- ${line}`;
+  if (!line || prev.includes(line) || next.length > LIMITS.rules) return plan;
+  return setRules(plan, area, next, by, at);
+}
+const rulesText = (plan, area) => (rulesOf(plan, area).text ? `SUPERCLAUDE.md (reglas del proyecto; si chocan con CLAUDE.md, pregunta)\n${rulesOf(plan, area).text}` : '');
+
 // ---- what a conversation gets ----
 const hhmm = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const who = (by) => (by === 'yo' ? 'Usuario' : AUTHORS[by]);
@@ -53,20 +72,24 @@ export function stateText(plan, area) {
   return [`EN QUÉ ESTAMOS (${hhmm(s.updated)}, ${who(s.by)})`, part('Hecho', s.done), part('Ahora', s.now), part('Bloqueado', s.blocked)].filter(Boolean).join('\n');
 }
 
-export const cursorOf = (plan, area) => ({ seen: Object.fromEntries(entriesOf(plan, area).map((e) => [e.id, e.updated])), state: stateOfArea(plan, area).updated || '' });
+export const cursorOf = (plan, area) => ({ seen: Object.fromEntries(entriesOf(plan, area).map((e) => [e.id, e.updated])), state: stateOfArea(plan, area).updated || '', rules: rulesOf(plan, area).updated || '' });
 
 // cursor null: everything a new conversation needs. Otherwise only what changed since; '' when nothing did.
 export function digest(plan, area, cursor) {
   const list = entriesOf(plan, area);
   if (!cursor) {
-    const last = list.slice(0, FIRST).reverse();
-    return [stateText(plan, area), last.length ? `ÚLTIMAS ENTRADAS (${last.length} de ${list.length}${list.length > last.length ? '; el resto con journal_read' : ''})\n${last.map(entryLine).join('\n')}` : 'Sin entradas todavía.'].join('\n\n');
+    const head = [rulesText(plan, area), stateText(plan, area)].filter(Boolean);
+    let room = BUDGET - head.join('\n\n').length;
+    const last = [];
+    for (const e of list.slice(0, FIRST)) { room -= entryLine(e).length + 1; if (room < 0) break; last.unshift(e); }
+    return [...head, last.length ? `ÚLTIMAS ENTRADAS (${last.length} de ${list.length}${list.length > last.length ? '; el resto con journal_read' : ''})\n${last.map(entryLine).join('\n')}` : 'Sin entradas todavía.'].join('\n\n');
   }
   const fresh = list.filter((e) => !(e.id in cursor.seen)).reverse();
   const edited = list.filter((e) => e.id in cursor.seen && cursor.seen[e.id] !== e.updated).reverse();
   const ids = new Set(list.map((e) => e.id));
   const gone = Object.keys(cursor.seen).filter((id) => !ids.has(id));
   return [
+    (rulesOf(plan, area).updated || '') !== (cursor.rules || '') ? rulesText(plan, area) || 'SUPERCLAUDE.md ha quedado vacío.' : '',
     (stateOfArea(plan, area).updated || '') !== cursor.state ? stateText(plan, area) : '',
     fresh.length ? `NUEVO\n${fresh.map(entryLine).join('\n')}` : '',
     edited.length ? `EDITADO\n${edited.map(entryLine).join('\n')}` : '',
@@ -79,12 +102,12 @@ export const markRead = (plan, area, who2, now = new Date()) => put(plan, { read
 export function readerStatus(plan, area, who2) {
   const at = ((plan.journal || {}).reads || {})[`${area}:${who2}`] || '';
   const s = stateOfArea(plan, area);
-  const pending = entriesOf(plan, area).filter((e) => e.by !== who2 && e.updated > at).length + (s.updated && s.by !== who2 && s.updated > at ? 1 : 0);
+  const pending = entriesOf(plan, area).filter((e) => e.by !== who2 && e.updated > at).length + (s.updated && s.by !== who2 && s.updated > at ? 1 : 0) + (rulesOf(plan, area).updated > at && rulesOf(plan, area).by !== who2 ? 1 : 0);
   return { at, pending };
 }
 
 // A read-only copy as Markdown, for the project folder.
 export function toMarkdown(plan, area, name) {
   const list = entriesOf(plan, area);
-  return `# Journal ${name}\n\n> Copia generada por FLDSMDFR. No editar aquí: se sobrescribe. Se escribe en /medilyft/journal o con las herramientas journal_*.\n\n${stateText(plan, area)}\n\n## Entradas (más recientes primero)\n\n${list.map(entryLine).join('\n') || 'Ninguna.'}\n`;
+  return `# Journal ${name}\n\n> Copia generada por FLDSMDFR. No editar aquí: se sobrescribe. Se escribe en /medilyft/journal o con las herramientas journal_*.\n\n${rulesText(plan, area)}\n\n${stateText(plan, area)}\n\n## Entradas (más recientes primero)\n\n${list.map(entryLine).join('\n') || 'Ninguna.'}\n`;
 }
