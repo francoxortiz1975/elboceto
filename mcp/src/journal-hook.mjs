@@ -22,6 +22,17 @@ setTimeout(() => {
 }, 12000).unref();
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+// The end of this conversation's transcript, where the marks of its own recent writes are.
+const tail = (f, size = 3e6) => {
+  try {
+    const fd = fs.openSync(f, 'r');
+    const len = fs.fstatSync(fd).size;
+    const buf = Buffer.alloc(Math.min(len, size));
+    fs.readSync(fd, buf, 0, buf.length, len - buf.length);
+    fs.closeSync(fd);
+    return buf.toString('utf8');
+  } catch { return ''; }
+};
 const readInput = () => new Promise((resolve) => {
   if (process.stdin.isTTY) return resolve({});
   let raw = '';
@@ -49,7 +60,11 @@ const readInput = () => new Promise((resolve) => {
 
   const store = path.join(DIR, 'journal');
   const file = path.join(store, `${sid}.json`);
-  const cursor = restart ? null : readJson(file);
+  let cursor = restart ? null : readJson(file);
+  if (cursor) {
+    const acked = J.applyAcks(cursor, tail(input.transcript_path), plan, area.id);
+    if (JSON.stringify(acked) !== JSON.stringify(cursor)) { cursor = acked; try { fs.writeFileSync(file, JSON.stringify(cursor), { mode: 0o600 }); } catch { /* next time */ } }
+  }
   const body = J.digest(plan, area.id, cursor);
 
   // read-only copy inside the project

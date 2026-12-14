@@ -97,6 +97,24 @@ export function digest(plan, area, cursor) {
   ].filter(Boolean).join('\n\n');
 }
 
+// A conversation must not get its own writes back as news. The journal tools end their answer with a small mark, and the
+// hook looks for those marks in that conversation's transcript. The note and the rules only count as seen when the
+// conversation had already seen the version it wrote over: otherwise someone else's change would be hidden.
+export const ack = {
+  entry: (e) => `jr|e|${e.id}|${e.updated}`,
+  state: (before, after, area) => `jr|s|${stateOfArea(before, area).updated || ''}|${stateOfArea(after, area).updated}`,
+  rules: (before, after, area) => `jr|r|${rulesOf(before, area).updated || ''}|${rulesOf(after, area).updated}`
+};
+export function applyAcks(cursor, log, plan, area) {
+  const next = { ...cursor, seen: { ...cursor.seen } };
+  const exists = new Set(entriesOf(plan, area).map((e) => e.id));
+  for (const [, kind, a, b] of String(log).matchAll(/jr\|([esr])\|([\w.:-]*)\|([\w.:-]+)/g)) {
+    if (kind === 'e') { if (exists.has(a) && !(a in next.seen)) next.seen[a] = b; }
+    else { const key = kind === 's' ? 'state' : 'rules'; if ((next[key] || '') === a) next[key] = b; }
+  }
+  return next;
+}
+
 export const markRead = (plan, area, who2, now = new Date()) => put(plan, { reads: { ...((plan.journal || {}).reads || {}), [`${area}:${who2}`]: now.toISOString() } });
 // For the page: when each conversation last read, and how much was written by others since.
 export function readerStatus(plan, area, who2) {

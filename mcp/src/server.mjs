@@ -100,7 +100,7 @@ server.registerTool('journal_add', {
 }, safe(async ({ area, text: body, type, by, code }) => text(await mutatePlan(cfg, (plan) => {
   const a = journalArea(plan, area);
   const next = J.addEntry(plan, a.id, { text: body, type, by, code });
-  return { plan: next, result: next === plan ? 'No añadí nada: la entrada estaba vacía.' : `Anotado en el journal de ${a.name}.` };
+  return { plan: next, result: next === plan ? 'No añadí nada: la entrada estaba vacía.' : `Anotado en el journal de ${a.name}. (${J.ack.entry(next.journal.entries[next.journal.entries.length - 1])})` };
 }))));
 
 server.registerTool('journal_add_rule', {
@@ -109,7 +109,7 @@ server.registerTool('journal_add_rule', {
 }, safe(async ({ area, rule, by }) => text(await mutatePlan(cfg, (plan) => {
   const a = journalArea(plan, area);
   const next = J.addRule(plan, a.id, rule, by);
-  return { plan: next, result: next === plan ? 'No la añadí: ya estaba o SUPERCLAUDE.md está lleno (avisa al usuario).' : `Regla añadida al SUPERCLAUDE.md de ${a.name}.` };
+  return { plan: next, result: next === plan ? 'No la añadí: ya estaba o SUPERCLAUDE.md está lleno (avisa al usuario).' : `Regla añadida al SUPERCLAUDE.md de ${a.name}. (${J.ack.rules(plan, next, a.id)})` };
 }))));
 
 server.registerTool('journal_set_state', {
@@ -123,7 +123,8 @@ server.registerTool('journal_set_state', {
   }
 }, safe(async ({ area, done, now, blocked, by }) => text(await mutatePlan(cfg, (plan) => {
   const a = journalArea(plan, area);
-  return { plan: J.setState(plan, a.id, { done, now, blocked }, by), result: `«En qué estamos» de ${a.name} actualizado.` };
+  const next = J.setState(plan, a.id, { done, now, blocked }, by);
+  return { plan: next, result: `«En qué estamos» de ${a.name} actualizado. (${J.ack.state(plan, next, a.id)})` };
 }))));
 
 server.registerTool('get_today', {

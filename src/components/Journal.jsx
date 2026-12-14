@@ -3,6 +3,8 @@ import { isoOf, dayLabel } from '../lib/areaPlan';
 import * as J from '../lib/journal';
 import './Journal.css';
 
+// Names on the page only; the conversations keep their own wording.
+const NAMES = { yo: 'Tú', conversacion: 'Dev', iris: 'IRIS' };
 const PARTS = [['done', 'Hecho'], ['now', 'Ahora'], ['blocked', 'Bloqueado']];
 const clock = (iso) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const ago = (iso) => (iso ? `${dayLabel(isoOf(new Date(iso)))} ${clock(iso)}` : '');
@@ -17,7 +19,7 @@ function State({ plan, areaId, onChange }) {
     <section className="tk-glass jn-state" aria-label="En qué estamos">
       <div className="jn-head">
         <h2>En qué estamos</h2>
-        <small>{s.updated ? `${ago(s.updated)} · ${J.AUTHORS[s.by]}` : 'Sin escribir todavía'}</small>
+        <small>{s.updated ? `${ago(s.updated)} · ${NAMES[s.by]}` : 'Sin escribir todavía'}</small>
         {!draft && <button type="button" className="tk-link" onClick={edit}>Editar</button>}
       </div>
       {draft ? (
@@ -46,7 +48,7 @@ function Rules({ plan, areaId, onChange }) {
   const count = r.text ? r.text.split('\n').filter((l) => l.trim().startsWith('-')).length : 0;
   return (
     <details className="tk-glass jn-state">
-      <summary><b>SUPERCLAUDE.md</b><small>{count} reglas{r.updated ? ` · ${ago(r.updated)} · ${J.AUTHORS[r.by]}` : ''}</small></summary>
+      <summary><b>SUPERCLAUDE.md</b><small>{count} reglas{r.updated ? ` · ${ago(r.updated)} · ${NAMES[r.by]}` : ''}</small></summary>
       {draft === null ? (
         <>
           <pre className="jn-rules">{r.text || 'Sin reglas todavía.'}</pre>
@@ -75,9 +77,9 @@ export function Journal({ plan, areaId, onChange }) {
   return (
     <div className="jn">
       <div className="jn-readers">
-        {[['conversacion', 'Conversación'], ['iris', 'IRIS']].map(([k, l]) => {
+        {['conversacion', 'iris'].map((k) => {
           const r = J.readerStatus(plan, areaId, k);
-          return <span key={k}><b>{l}</b> {!r.at ? 'todavía no lo ha leído' : r.pending ? `${r.pending} sin leer` : `al día (${ago(r.at)})`}</span>;
+          return <span key={k} className={`jn-who ${k}`}><b>{NAMES[k]}</b> {!r.at ? 'todavía no lo ha leído' : r.pending ? `${r.pending} sin leer` : `al día (${ago(r.at)})`}</span>;
         })}
       </div>
       <Rules plan={plan} areaId={areaId} onChange={onChange} />
@@ -90,7 +92,7 @@ export function Journal({ plan, areaId, onChange }) {
         </div>
       </form>
       <div className="jn-row" role="group" aria-label="Filtrar por autor">
-        {[['all', 'Todo'], ...Object.entries(J.AUTHORS)].map(([k, l]) => <button type="button" key={k} className="jn-chip" aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
+        {[['all', 'Todo'], ...Object.entries(NAMES)].map(([k, l]) => <button type="button" key={k} className={`jn-chip jn-who ${k}`} aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
       </div>
       <section className="tk-glass jn-feed" aria-label="Entradas">
         {!list.length && <p className="jn-empty">Nada anotado todavía.</p>}
@@ -101,8 +103,8 @@ export function Journal({ plan, areaId, onChange }) {
           return (
             <React.Fragment key={e.id}>
               {head && <h3 className="jn-day">{day === isoOf(new Date()) ? 'Hoy' : dayLabel(day)}</h3>}
-              <article className="jn-entry">
-                <div className="jn-meta"><span>{clock(e.t)}</span><b>{J.AUTHORS[e.by]}</b><span className={`jn-tag ${e.type}`}>{J.TYPES[e.type]}</span>{e.code && <span className="jn-code">{e.code}</span>}{e.updated !== e.t && <span>editada</span>}
+              <article className={`jn-entry jn-who ${e.by}`}>
+                <div className="jn-meta"><span>{clock(e.t)}</span><b>{NAMES[e.by]}</b><span className={`jn-tag ${e.type}`}>{J.TYPES[e.type]}</span>{e.code && <span className="jn-code">{e.code}</span>}{e.updated !== e.t && <span>editada</span>}
                   <span className="jn-acts">
                     {e.by === 'yo' && <button type="button" className="tk-link" onClick={() => setEditing({ id: e.id, text: e.text })}>Editar</button>}
                     {asking === e.id

@@ -25,13 +25,17 @@
 .jn-feed { padding: 6px 18px 12px; }
 .tk-root .jn-day { margin: 14px 0 2px; }
 .jn-empty { color: var(--tk-muted); }
-.jn-entry { padding: 10px 0; border-top: 1px solid var(--tk-edge); }
+.jn-entry { padding: 10px 14px; margin-top: 8px; border-radius: 12px; border: 1px solid rgba(var(--who), 0.4); border-left-width: 4px; background: rgba(var(--who), 0.13); }
+/* one colour per author */
+.jn-who.yo { --who: 245, 185, 66; }
+.jn-who.conversacion { --who: 78, 168, 255; }
+.jn-who.iris { --who: 181, 140, 255; }
+.jn-entry .jn-meta b { color: rgb(var(--who)); font-weight: 700; }
+.jn-readers .jn-who b { color: rgb(var(--who)); font-weight: 700; }
+.tk-root .jn-chip.jn-who { color: rgb(var(--who)); border-color: rgba(var(--who), 0.45); }
+.tk-root .jn-chip.jn-who[aria-pressed='true'] { background: rgba(var(--who), 0.25); color: var(--tk-ink); border-color: rgb(var(--who)); }
 .jn-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--tk-muted); }
-.jn-meta b { color: var(--tk-ink); font-weight: 500; }
 .jn-tag { padding: 1px 9px; border-radius: 999px; background: var(--tk-glass2); font-size: 12px; }
-.jn-tag.decision { color: #8fc1ff; }
-.jn-tag.cambio { color: var(--tk-orange); }
-.jn-tag.avance { color: var(--tk-green); }
 .jn-code { font-family: ui-monospace, monospace; }
 .jn-acts { margin-left: auto; display: flex; gap: 10px; }
 .tk-root .jn-del { color: var(--tk-red); }

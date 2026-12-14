@@ -35,3 +35,17 @@ check('a new rule reaches an open conversation', J.digest(ruled, 'm', cursor).in
 let big = J.setRules(plan, 'm', 'r'.repeat(4000), 'yo', at(61));
 for (let i = 0; i < 20; i += 1) big = J.addEntry(big, 'm', { text: 'z'.repeat(700) }, `big${i}`, at(70 + i));
 check('the first read stays under the hook limit', J.digest(big, 'm', null).length < 10000);
+
+const base = J.cursorOf(ruled, 'm');
+const mine = J.addEntry(ruled, 'm', { text: 'la escribo yo', by: 'iris' }, 'own1', at(90));
+const log = `{"text":"Anotado. (${J.ack.entry(mine.journal.entries.at(-1))})"}`;
+check('its own entry does not come back', J.digest(mine, 'm', J.applyAcks(base, log, mine, 'm')) === '');
+const theirs = J.addEntry(mine, 'm', { text: 'de otro' }, 'oth1', at(91));
+check('what others wrote still arrives', J.digest(theirs, 'm', J.applyAcks(base, log, theirs, 'm')).includes('de otro'));
+const gone = J.removeEntry(mine, 'own1');
+check('a removed entry is not resurrected by its mark', J.digest(gone, 'm', J.applyAcks(J.cursorOf(gone, 'm'), log, gone, 'm')) === '');
+const noted = J.setState(ruled, 'm', { now: ['mío'] }, 'iris', at(92));
+check('its own note does not come back', J.digest(noted, 'm', J.applyAcks(base, J.ack.state(ruled, noted, 'm'), noted, 'm')) === '');
+const other = J.setState(ruled, 'm', { done: ['de otro'] }, 'yo', at(93));
+const over = J.setState(other, 'm', { now: ['mío'] }, 'iris', at(94));
+check('a note written over an unseen change is still shown', J.digest(over, 'm', J.applyAcks(base, J.ack.state(other, over, 'm'), over, 'm')).includes('de otro'));
