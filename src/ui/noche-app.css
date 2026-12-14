@@ -68,12 +68,16 @@
 :root[data-theme="dark"] .dock-icon-btn.active { background: linear-gradient(160deg, #6fb1ff, #2f6bf0); color: #05080f; border-color: transparent; }
 :root[data-theme="dark"] .dock-icon-btn.active * { color: #05080f; }
 
-/* computer, dark: the planner gets the same side bar as the other screens */
-.dk-nav.dk-planner { display: none; }
+/* computer: planner, canvas and notes get the same side bar as the other screens; its brand replaces the floating one */
 @media (min-width: 900px) {
-  :root[data-theme="dark"] .dk-nav.dk-planner { display: flex; z-index: 1100; }
-  :root[data-theme="dark"] .dk-planview { left: 216px !important; }
-  :root[data-theme="dark"] .dk-app[data-view="planner"] .brand-header-top-left { display: none; }
+  .dk-nav.dk-appnav { z-index: 1100; }
+  .dk-view { left: 216px !important; }
+  .dk-app .brand-header-top-left { display: none; }
+  html.dk-hidden .dk-view { left: 0 !important; }
+  html.dk-hidden .dk-app .brand-header-top-left { display: flex; left: 62px; }
+  /* the button that brings the bar back sits in the same corner: titles move over */
+  html.dk-hidden .dk-app[data-view="planner"] .brand-header-top-left { display: none; }
+  html.dk-hidden .dk-app[data-view="planner"] .dk-view { padding-left: 52px; box-sizing: border-box; }
 }
 
 /* no italic serif leftovers in dark (week headings, brand, page titles) */
