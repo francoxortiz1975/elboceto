@@ -149,6 +149,9 @@ export function defaultAreaPlan(today = isoOf(new Date())) {
   };
 }
 
+// A block that opens a Claude conversation by itself: it runs without the person, so it is not their to-do and takes none of their time.
+export const isAuto = (i) => !!(i && i.iris && i.iris.launch === true);
+
 export function loadAreaPlan() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));

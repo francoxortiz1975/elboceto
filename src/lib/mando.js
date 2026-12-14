@@ -1,5 +1,5 @@
 // The numbers behind the home map: one node per area, today's blocks, and where each node leads.
-import { isoOf, durOf, completePastClasses, isClass, addDays } from './areaPlan';
+import { isoOf, durOf, completePastClasses, isClass, isAuto, addDays } from './areaPlan';
 import { areaSummary } from './iris';
 import { medilyftArea, sumayArea } from './panels';
 import { openGoals } from './goals';
@@ -37,7 +37,7 @@ export function todayBlocks(raw, now = new Date()) {
   const list = all.filter((i) => !isClass(i));
   const classes = all.filter((i) => isClass(i));
   const min = now.getHours() * 60 + now.getMinutes();
-  const current = list.find((i) => !i.done && typeof i.at === 'number' && i.at + durOf(i) > min) || null;
+  const current = list.find((i) => !i.done && !isAuto(i) && typeof i.at === 'number' && i.at + durOf(i) > min) || null;
   const timed = classes.filter((i) => typeof i.at === 'number');
   return {
     list, done: list.filter((i) => i.done).length, current: current ? current.id : null,
@@ -72,7 +72,7 @@ export function nowNext(raw, now = new Date()) {
   const plan = completePastClasses(raw, now);
   const today = isoOf(now);
   const min = now.getHours() * 60 + now.getMinutes();
-  const open = plan.items.filter((i) => i.day === today && !i.done && typeof i.at === 'number').sort((a, b) => a.at - b.at);
+  const open = plan.items.filter((i) => i.day === today && !i.done && !isAuto(i) && typeof i.at === 'number').sort((a, b) => a.at - b.at);
   const current = open.filter((i) => i.at <= min && min < i.at + durOf(i)).pop() || null;
   const next = open.find((i) => i.at > min && (!current || i.id !== current.id)) || null;
   const past = open.filter((i) => i.at + durOf(i) <= min);

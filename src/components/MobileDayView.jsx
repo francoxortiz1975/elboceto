@@ -207,7 +207,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
         <button type="button" className="md-body" onClick={() => setSheet({ kind: 'item', id: it.id })} aria-label={`Abrir: ${it.text || 'sin título'}`}>
           <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}</span>
           <span className="md-title">{it.text || '(sin título)'}</span>
-          <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}</span>
+          <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
         </button>
         <button type="button" className="md-more" aria-label="Opciones del bloque" onClick={() => setSheet({ kind: 'item', id: it.id })}>⋯</button>
       </li>

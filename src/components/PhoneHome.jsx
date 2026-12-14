@@ -14,7 +14,7 @@ import { GoalRing } from './GoalRing';
 import { WeekGlance } from './WeekGlance';
 import { GoalTimeline } from './GoalTimeline';
 import { AreaGoals } from './AreaGoals';
-import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone, uid } from '../lib/areaPlan';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone, uid, isAuto } from '../lib/areaPlan';
 import { WhenPicker, slotFor } from './WhenPicker';
 import { addInbox, inboxOf } from '../lib/inbox';
 import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
@@ -153,7 +153,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
             {shown.map((i) => (
               <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
                 <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="mo-check" onClick={() => toggle(i)}><Check size={14} /></button>
-                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}</span>
+                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}{isAuto(i) && <em className="mo-auto">automática</em>}</span>
               </li>
             ))}
           </ul>

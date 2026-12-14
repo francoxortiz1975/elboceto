@@ -15,6 +15,8 @@
 // GET /api/rollover?force=1    (manual) -> work now, same authorization; handy to test
 
 import { rollover } from '../src/lib/scheduler/rollover';
+import { applyOffPeak, withTempo } from '../src/lib/offPeak';
+import { fetchTempoDays } from '../src/lib/tempo';
 
 // Calendar date and hour in a time zone (en-CA gives YYYY-MM-DD).
 export function localParts(date, tz) {
@@ -34,7 +36,7 @@ const rest = (env, path, init = {}, fetchFn = fetch) => {
 };
 
 // Does the whole job. `fetchFn`, `now` and `env` are parameters so it can be tested without a network.
-export async function runRollover({ env, now = new Date(), force = false, fetchFn = fetch }) {
+export async function runRollover({ env, now = new Date(), force = false, fetchFn = fetch, tempo = {} }) {
   if (!(env.SUPABASE_URL || env.VITE_SUPABASE_URL) || !env.SUPABASE_SERVICE_ROLE_KEY) return { status: 500, body: { error: 'Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en Vercel.' } };
   const tz = env.BOCETO_TZ || 'Europe/Paris';
   const { day, hour } = localParts(now, tz);
@@ -48,11 +50,11 @@ export async function runRollover({ env, now = new Date(), force = false, fetchF
     let cur = row;
     let result = null;
     for (let attempt = 0; attempt < 2 && !result; attempt++) {
-      const r = rollover(cur.plan, day, { nowMin: 0, by: 'auto', now: now.toISOString(), force: false });
+      const r = rollover(withTempo(cur.plan, tempo), day, { nowMin: 0, by: 'auto', now: now.toISOString(), force: false });
       if (!r.ran) { result = { user: row.user_id, ran: false }; break; }
       // Write only if the plan has not changed since it was read (the app may be saving at the same time).
       const res = await rest(env, `area_plans?user_id=eq.${row.user_id}&updated_at=eq.${encodeURIComponent(cur.updated_at)}`, {
-        method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ plan: r.plan })
+        method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ plan: applyOffPeak(r.plan, new Date(`${day}T00:00:00`)) })
       }, fetchFn);
       const written = res.ok ? await res.json() : null;
       if (written && written.length) { result = { user: row.user_id, ran: true, moved: r.summary.moves.length, left: r.summary.left.length, habitsAdded: r.summary.habitsAdded, habitsMissed: r.summary.habitsMissed }; break; }
@@ -72,7 +74,7 @@ export default async function handler(req, res) {
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) { res.status(401).json({ error: 'No autorizado.' }); return; }
   try {
     const force = String((req.query && req.query.force) || '') === '1';
-    const r = await runRollover({ env: process.env, force });
+    const r = await runRollover({ env: process.env, force, tempo: await fetchTempoDays() });
     res.status(r.status).json(r.body);
   } catch (e) {
     console.error('rollover failed', e);

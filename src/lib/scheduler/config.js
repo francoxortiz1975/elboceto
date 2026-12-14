@@ -2,7 +2,7 @@
 //   profile (sleep, meals, work window, energy, caps, buffers, places), fixed (recurring events, with rotating weeks),
 //   areaOrder (priority stack of area ids), weights, attrs (per-item attributes, only what differs from the defaults).
 
-import { addDays, durOf, isoOf, isLocked } from '../areaPlan';
+import { addDays, durOf, isoOf, isLocked, isAuto } from '../areaPlan';
 import { WEIGHTS, HORIZON, toMin, fmtMin } from './engine';
 
 export const DEFAULT_PROFILE = {
@@ -88,7 +88,7 @@ export function buildEngineInput(plan, today, { includeLater = false } = {}) {
     if (it.done) return;
     const a = attrsOf(cfg, it.id);
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(it.day || '') ? it.day : null;
-    const asBlock = () => { if (iso && iso >= today && iso <= end && typeof it.at === 'number') blocks.push({ day: iso, from: it.at, to: it.at + durOf(it), name: it.text, area: it.area, place: a.place === 'Casa' ? '' : a.place }); };
+    const asBlock = () => { if (!isAuto(it) && iso && iso >= today && iso <= end && typeof it.at === 'number') blocks.push({ day: iso, from: it.at, to: it.at + durOf(it), name: it.text, area: it.area, place: a.place === 'Casa' ? '' : a.place }); };
     if (it.reel && it.stackId) { asBlock(); return; }
     // Locked: always a fixed block (even if it was moved by the engine before), and never a task, not even when late.
     if (isLocked(it)) { asBlock(); return; }
@@ -100,7 +100,8 @@ export function buildEngineInput(plan, today, { includeLater = false } = {}) {
     tasks.push({
       id: it.id, title: it.text, area: it.area, kind, win, winLabel: windowLabel(win),
       prio: a.prio, effort: a.effort, dur: a.dur || kindDur(cfg, it.area, kind) || it.dur || 60,
-      orig: iso || today, dl: a.dl || '', dlHard: !!a.dlHard, place: a.place, notBefore: a.notBefore || ''
+      orig: iso || today, place: a.place, notBefore: a.notBefore || '',
+      ...(it.goalAction && iso ? { dl: addDays(mondayOfIso(iso), 6), dlHard: true } : { dl: a.dl || '', dlHard: !!a.dlHard })
     });
   });
   return { cfg, tasks, blocks };

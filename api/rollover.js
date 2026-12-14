@@ -37,6 +37,7 @@ var SLOTS = (() => {
   for (let m = DAY_FROM; m < DAY_TO; m += SLOT_STEP) out.push(m);
   return out;
 })();
+var isAuto = (i) => !!(i && i.iris && i.iris.launch === true);
 var daysBetween = (isoA, isoB) => Math.round((fromIso(isoB) - fromIso(isoA)) / 864e5);
 
 // src/lib/scheduler/engine.js
@@ -279,6 +280,10 @@ function areaWindow(cfg, areaId, kind) {
 }
 var windowLabel = (w) => w ? `${fmtMin2(w[0])}\u2013${fmtMin2(w[1])}` : "";
 var attrsOf = (cfg, itemId) => ({ ...DEFAULT_ATTRS, ...cfg.attrs[itemId] || {} });
+var mondayOfIso = (iso) => {
+  const d = /* @__PURE__ */ new Date(`${iso}T00:00:00`);
+  return addDays(iso, -((d.getDay() + 6) % 7));
+};
 function buildEngineInput(plan, today, { includeLater = false } = {}) {
   const cfg = getScheduler(plan);
   const end = addDays(today, HORIZON - 1);
@@ -289,7 +294,7 @@ function buildEngineInput(plan, today, { includeLater = false } = {}) {
     const a = attrsOf(cfg, it.id);
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(it.day || "") ? it.day : null;
     const asBlock = () => {
-      if (iso && iso >= today && iso <= end && typeof it.at === "number") blocks.push({ day: iso, from: it.at, to: it.at + durOf(it), name: it.text, area: it.area, place: a.place === "Casa" ? "" : a.place });
+      if (!isAuto(it) && iso && iso >= today && iso <= end && typeof it.at === "number") blocks.push({ day: iso, from: it.at, to: it.at + durOf(it), name: it.text, area: it.area, place: a.place === "Casa" ? "" : a.place });
     };
     if (it.reel && it.stackId) {
       asBlock();
@@ -318,10 +323,9 @@ function buildEngineInput(plan, today, { includeLater = false } = {}) {
       effort: a.effort,
       dur: a.dur || kindDur(cfg, it.area, kind) || it.dur || 60,
       orig: iso || today,
-      dl: a.dl || "",
-      dlHard: !!a.dlHard,
       place: a.place,
-      notBefore: a.notBefore || ""
+      notBefore: a.notBefore || "",
+      ...it.goalAction && iso ? { dl: addDays(mondayOfIso(iso), 6), dlHard: true } : { dl: a.dl || "", dlHard: !!a.dlHard }
     });
   });
   return { cfg, tasks, blocks };
@@ -398,7 +402,7 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
   let removed = 0;
   let renamed = 0;
   const live = new Set((cfg0.habits || []).filter((h) => h.on !== false && h.perWeek > 0 && plan.areas.some((a) => a.id === h.area)).map((h) => `hb:${h.id}`));
-  const orphans = new Set(cur.items.filter((i) => i.gen && i.gen.startsWith("hb:") && !i.done && i.day >= today && !live.has(i.gen)).map((i) => i.id));
+  const orphans = new Set(cur.items.filter((i) => i.gen && i.gen.startsWith("hb:") && !i.done && isoRe.test(i.day || "") && !live.has(i.gen)).map((i) => i.id));
   if (orphans.size) {
     cur = { ...cur, items: cur.items.filter((i) => !orphans.has(i.id)) };
     removed += orphans.size;
@@ -409,7 +413,7 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
     const pr = periodOf(today, h.period);
     const mine = cur.items.filter((i) => i.gen === gen && inPeriod(i.day, pr));
     const done = mine.filter((i) => i.done);
-    const pastPending = mine.filter((i) => !i.done && i.day < today);
+    const pastPending = cur.items.filter((i) => i.gen === gen && !i.done && isoRe.test(i.day || "") && i.day < today);
     let future = mine.filter((i) => !i.done && i.day >= today).sort((a, b) => a.day < b.day ? -1 : 1);
     const remaining = Math.max(0, h.perWeek - done.length);
     const drop = new Set(pastPending.map((i) => i.id));
@@ -485,8 +489,13 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
   const cfg = getScheduler(cur);
   return { plan: withScheduler(cur, cfg, { history: logEntries(cfg, history) }), added, missed, removed };
 }
+function expireActions(plan, today) {
+  const { mon } = weekOf(today);
+  const items = plan.items.filter((i) => !(i.goalAction && !i.done && isoRe.test(i.day || "") && i.day < mon));
+  return items.length === plan.items.length ? plan : { ...plan, items };
+}
 function runGenerators(plan, today = isoOf(/* @__PURE__ */ new Date()), opts = {}) {
-  const a = generateFixed(plan, today);
+  const a = generateFixed(expireActions(plan, today), today);
   const b = planHabits(a.plan, today, opts);
   return { plan: b.plan, changed: b.plan !== plan, fixedAdded: a.added, fixedRemoved: a.removed, habitsAdded: b.added, habitsMissed: b.missed };
 }
@@ -494,7 +503,7 @@ function runGenerators(plan, today = isoOf(/* @__PURE__ */ new Date()), opts = {
 // src/lib/scheduler/overdue.js
 var MAX_HISTORY2 = 500;
 function overdueItems(plan, today) {
-  return plan.items.filter((it) => !it.done && /^\d{4}-\d{2}-\d{2}$/.test(it.day || "") && it.day < today && !(it.reel && it.stackId) && !(it.gen && it.gen.startsWith("fx:")) && !it.deploy && !(it.iris && it.iris.launch && (it.iris.state === "launched" || it.iris.notified === true))).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
+  return plan.items.filter((it) => !it.done && /^\d{4}-\d{2}-\d{2}$/.test(it.day || "") && it.day < today && !(it.gen && it.gen.startsWith("hb:")) && !(it.goalAction && it.day < addDays(today, -(((/* @__PURE__ */ new Date(`${today}T00:00:00`)).getDay() + 6) % 7))) && !(it.reel && it.stackId) && !(it.gen && it.gen.startsWith("fx:")) && !it.deploy && !(it.iris && it.iris.launch && (it.iris.state === "launched" || it.iris.notified === true))).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
 }
 var withHistory = (plan, cfg, entries) => ({ ...plan, scheduler: { ...cfg, history: [...cfg.history, ...entries].slice(-MAX_HISTORY2) } });
 function resolveItem(plan, id, { action, target, via, today, by, now = (/* @__PURE__ */ new Date()).toISOString() }) {
@@ -636,6 +645,141 @@ function rollover(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/* @
   return { plan: addNotes(withLast(cur, last, [entry]), notes, now), ran: true, summary: last };
 }
 
+// src/lib/settle.js
+var BAND_WIN = { am: [8 * 60, 13 * 60], pm: [13 * 60, 19 * 60], ev: [19 * 60, 23 * 60] };
+var daysFrom = (from, n) => Array.from({ length: n }, (_, i) => addDays(from, i));
+var durFor = (cfg, item) => {
+  const kind = isMeeting(item) ? "meeting" : "task";
+  return attrsOf(cfg, item.id).dur || kindDur(cfg, item.area, kind) || item.dur || (item.dev ? 30 : 60);
+};
+var blocksFor = (plan, days, skipId) => {
+  const set = new Set(days);
+  const cfg = getScheduler(plan);
+  return plan.items.filter((i) => i.id !== skipId && set.has(i.day) && typeof i.at === "number" && !isAuto(i)).map((i) => {
+    const place = attrsOf(cfg, i.id).place;
+    return { day: i.day, from: i.at, to: i.at + durOf(i), name: i.text, area: i.area, place: place === "Casa" ? "" : place };
+  });
+};
+function tryDays(plan, cfg, item, dur, days, now, win) {
+  const today = isoOf(now);
+  for (let start = 0; start < days.length; start += HORIZON) {
+    const slice = days.slice(start, start + HORIZON);
+    const first = slice[0];
+    const a = attrsOf(cfg, item.id);
+    const task = {
+      id: item.id,
+      title: item.text,
+      area: item.area,
+      kind: isMeeting(item) ? "meeting" : "task",
+      prio: a.prio,
+      effort: a.effort,
+      dur,
+      orig: first,
+      dl: a.dl || "",
+      dlHard: false,
+      place: a.place,
+      notBefore: a.notBefore && a.notBefore <= first ? a.notBefore : "",
+      win: win || null,
+      winLabel: "",
+      onlyDays: slice
+    };
+    const res = runEngine(cfg, [task], { today: first, nowMin: first === today ? nowMinutes(now) : 0, blocks: blocksFor(plan, daysFrom(first, HORIZON), item.id) });
+    if (res.placed.length) return { day: res.G.days[res.placed[0].choice.d], at: res.placed[0].choice.start, dur };
+  }
+  return null;
+}
+function findSlot(plan, item, days, now = /* @__PURE__ */ new Date(), { band } = {}) {
+  const today = isoOf(now);
+  const list = days.filter((d) => d >= today);
+  if (!list.length) return null;
+  const cfg = getScheduler(plan);
+  const dur = durFor(cfg, item);
+  const areaWin = areaWindow(cfg, item.area, isMeeting(item) ? "meeting" : "task");
+  const bandWin = BAND_WIN[band] || null;
+  const strict = tryDays(plan, cfg, item, dur, list, now, bandWin || areaWin);
+  if (strict) return strict;
+  const open = { ...cfg, profile: { ...cfg.profile, open: [true, true, true, true, true, true, true], window: { from: "08:00", to: "23:00" } } };
+  return tryDays(plan, open, item, dur, list, now, bandWin) || (bandWin ? tryDays(plan, open, item, dur, list, now, null) : null);
+}
+
+// src/lib/offPeak.js
+var PEAK = [6 * 60, 22 * 60];
+var OFF = [22 * 60, 22 * 60 + 30];
+var EXPENSIVE = ["rojo", "blanco"];
+var WORDS = /(lavadora|lavavajillas|secadora|\bhorno\b|\bplanchar?\b|aspirador|\baspirar\b|\bcolada\b|lavar\b.*\b(ropa|sabanas|toallas|cortinas|cobijas|edredon))/;
+var plain = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+var looksPowered = (text) => WORDS.test(plain(text));
+function usesPower(plan, item) {
+  const set = attrsOf(getScheduler(plan), item.id).power;
+  if (typeof set === "boolean") return set;
+  const habit = item.gen && item.gen.startsWith("hb:") ? getScheduler(plan).habits.find((h) => `hb:${h.id}` === item.gen) : null;
+  if (habit && typeof habit.power === "boolean") return habit.power;
+  return looksPowered(item.text);
+}
+function peakItems(plan, now = /* @__PURE__ */ new Date()) {
+  const colors = plan.tempo || {};
+  const today = isoOf(now);
+  const days = [today, addDays(today, 1)].filter((d) => EXPENSIVE.includes(colors[d]));
+  if (!days.length) return [];
+  const min = now.getHours() * 60 + now.getMinutes();
+  const attrs = plan.scheduler && plan.scheduler.attrs || {};
+  return (plan.items || []).filter((i) => !i.done && days.includes(i.day) && typeof i.at === "number" && i.at >= PEAK[0] && i.at < PEAK[1] && !(i.day === today && i.at + durOf(i) <= min) && !isLocked(i) && !isMeeting(i) && !isAuto(i) && !(i.reel && i.stackId) && (attrs[i.id] || {}).offPeak !== i.day && usesPower(plan, i));
+}
+function applyOffPeak(plan, now = /* @__PURE__ */ new Date()) {
+  const list = peakItems(plan, now);
+  if (!list.length) return plan;
+  const colors = plan.tempo || {};
+  let cur = plan;
+  const moves = [];
+  for (const it of list) {
+    const dur = durOf(it);
+    const free = (day, at) => !cur.items.some((i) => i.id !== it.id && !isAuto(i) && i.day === day && typeof i.at === "number" && i.at < at + dur && at < i.at + durOf(i));
+    const next = addDays(it.day, 1);
+    let to = null;
+    const tonight = OFF.find((at) => free(it.day, at));
+    if (tonight !== void 0) to = { day: it.day, at: tonight };
+    else if (EXPENSIVE.includes(colors[next])) {
+      const at = OFF.find((a) => free(next, a));
+      if (at !== void 0) to = { day: next, at };
+    } else if (free(next, it.at)) to = { day: next, at: it.at };
+    else {
+      const s = findSlot(cur, it, [next], now);
+      if (s) to = { day: s.day, at: s.at };
+    }
+    if (!to) continue;
+    moves.push({ it, to });
+    cur = { ...cur, items: cur.items.map((i) => i.id === it.id ? { ...i, day: to.day, at: to.at } : i) };
+  }
+  if (!moves.length) return plan;
+  const scheduler = cur.scheduler || {};
+  const attrs = { ...scheduler.attrs || {} };
+  moves.forEach(({ it }) => {
+    attrs[it.id] = { ...attrs[it.id] || {}, offPeak: it.day };
+  });
+  const history = [...scheduler.history || [], ...moves.map(({ it, to }) => ({ t: now.toISOString(), kind: "offpeak", id: it.id, title: it.text, from: { day: it.day, at: it.at }, to }))].slice(-500);
+  return { ...cur, scheduler: { ...scheduler, attrs, history } };
+}
+var withTempo = (plan, days) => !days || !Object.keys(days).length || JSON.stringify(plan.tempo || {}) === JSON.stringify(days) ? plan : { ...plan, tempo: days };
+
+// src/lib/tempo.js
+var BASE = "https://www.api-couleur-tempo.fr/api";
+var TEMPO_COLORS = { 1: "azul", 2: "blanco", 3: "rojo" };
+var colorOf = (day) => day && TEMPO_COLORS[day.codeJour] || null;
+async function fetchTempoDays(get = fetch, now = /* @__PURE__ */ new Date()) {
+  const iso = (n) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const one = (p) => get(`${BASE}/${p}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const [a, b] = await Promise.all([one("jourTempo/today"), one("jourTempo/tomorrow")]);
+  const out = {};
+  [[a, 0], [b, 1]].forEach(([day, n]) => {
+    const c = colorOf(day);
+    if (c) out[day.dateJour || iso(n)] = c;
+  });
+  return out;
+}
+
 // server/rollover.mjs
 function localParts(date, tz) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(date).map((p) => [p.type, p.value]));
@@ -648,7 +792,7 @@ var rest = (env, path, init = {}, fetchFn = fetch) => {
     headers: { apikey: key, ...key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}, "Content-Type": "application/json", ...init.headers || {} }
   });
 };
-async function runRollover({ env, now = /* @__PURE__ */ new Date(), force = false, fetchFn = fetch }) {
+async function runRollover({ env, now = /* @__PURE__ */ new Date(), force = false, fetchFn = fetch, tempo = {} }) {
   if (!(env.SUPABASE_URL || env.VITE_SUPABASE_URL) || !env.SUPABASE_SERVICE_ROLE_KEY) return { status: 500, body: { error: "Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en Vercel." } };
   const tz = env.BOCETO_TZ || "Europe/Paris";
   const { day, hour } = localParts(now, tz);
@@ -661,7 +805,7 @@ async function runRollover({ env, now = /* @__PURE__ */ new Date(), force = fals
     let cur = row;
     let result = null;
     for (let attempt = 0; attempt < 2 && !result; attempt++) {
-      const r = rollover(cur.plan, day, { nowMin: 0, by: "auto", now: now.toISOString(), force: false });
+      const r = rollover(withTempo(cur.plan, tempo), day, { nowMin: 0, by: "auto", now: now.toISOString(), force: false });
       if (!r.ran) {
         result = { user: row.user_id, ran: false };
         break;
@@ -669,7 +813,7 @@ async function runRollover({ env, now = /* @__PURE__ */ new Date(), force = fals
       const res = await rest(env, `area_plans?user_id=eq.${row.user_id}&updated_at=eq.${encodeURIComponent(cur.updated_at)}`, {
         method: "PATCH",
         headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ plan: r.plan })
+        body: JSON.stringify({ plan: applyOffPeak(r.plan, /* @__PURE__ */ new Date(`${day}T00:00:00`)) })
       }, fetchFn);
       const written = res.ok ? await res.json() : null;
       if (written && written.length) {
@@ -693,7 +837,7 @@ async function handler(req, res) {
   }
   try {
     const force = String(req.query && req.query.force || "") === "1";
-    const r = await runRollover({ env: process.env, force });
+    const r = await runRollover({ env: process.env, force, tempo: await fetchTempoDays() });
     res.status(r.status).json(r.body);
   } catch (e) {
     console.error("rollover failed", e);

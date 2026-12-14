@@ -347,6 +347,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
               </button>
             )}
             {(ghost || locked || it.reel) && it.kind === 'meeting' ? ' · reunión' : ''}
+            {it.iris && it.iris.launch ? ' · automática' : ''}
           </div>
           {!ghost && !locked && (
             <div className="ap-rs" title="Estirar para cambiar la duración" onPointerDown={(ev) => startResize(ev, it, eff)} />

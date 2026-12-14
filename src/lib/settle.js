@@ -1,7 +1,7 @@
 // Every task has a time. Whatever arrives without one ("cuando sea", a band, "más adelante") is placed by the
 // scheduling engine with the person's own rules (meals, fixed events, area hours, what is already in the calendar).
 // Pure functions: the app, the phone sheets and the MCP all use these.
-import { addDays, durOf, isoOf, fromIso } from './areaPlan';
+import { addDays, durOf, isoOf, fromIso, isAuto } from './areaPlan';
 import { getScheduler, attrsOf, areaWindow, kindDur, isMeeting, nowMinutes } from './scheduler/config';
 import { runEngine, HORIZON } from './scheduler/engine';
 
@@ -36,7 +36,7 @@ const blocksFor = (plan, days, skipId) => {
   const set = new Set(days);
   const cfg = getScheduler(plan);
   return plan.items
-    .filter((i) => i.id !== skipId && set.has(i.day) && typeof i.at === 'number')
+    .filter((i) => i.id !== skipId && set.has(i.day) && typeof i.at === 'number' && !isAuto(i))
     .map((i) => { const place = attrsOf(cfg, i.id).place; return { day: i.day, from: i.at, to: i.at + durOf(i), name: i.text, area: i.area, place: place === 'Casa' ? '' : place }; });
 };
 
@@ -78,7 +78,7 @@ export function findSlot(plan, item, days, now = new Date(), { band } = {}) {
 export function atTime(plan, item, days, at) {
   const cfg = getScheduler(plan);
   const dur = durFor(cfg, item);
-  const free = (day) => !plan.items.some((i) => i.id !== item.id && i.day === day && typeof i.at === 'number' && i.at < at + dur && at < i.at + durOf(i));
+  const free = (day) => !plan.items.some((i) => i.id !== item.id && !isAuto(i) && i.day === day && typeof i.at === 'number' && i.at < at + dur && at < i.at + durOf(i));
   return { day: days.find(free) || days[0], at, dur };
 }
 

@@ -8,7 +8,7 @@ import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
 import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
-import { AREA_COLORS, isoOf, fmtMin, dayLabel } from '../lib/areaPlan';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel, isAuto } from '../lib/areaPlan';
 import { addInbox, inboxSorted } from '../lib/inbox';
 import { upcoming, hasSchool } from '../lib/school';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
@@ -108,7 +108,7 @@ export function DeskHome({ plan, onChange }) {
             {shown.map((i) => (
               <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
                 <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="mo-check" onClick={() => toggle(i)}><Check size={12} /></button>
-                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}</span>
+                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}{isAuto(i) && <em className="mo-auto">automática</em>}</span>
               </li>
             ))}
           </ul>

@@ -28,6 +28,8 @@ import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
 import { settleTimes, needsTime } from './lib/settle';
+import { applyOffPeak, peakItems, withTempo } from './lib/offPeak';
+import { fetchTempoDays } from './lib/tempo';
 import { useGcalSync } from './lib/useGcalSync';
 import { useTheme, useTopExtra } from './lib/theme';
 import { validateContentPlan, importContentPlan, pinMovedPieces } from './lib/contentPlan';
@@ -679,16 +681,24 @@ function parseTextToBlocks(rawText) {
   // No task stays without an hour: a few seconds after the last change, the engine places the ones that have none
   // (waiting while something is being typed, so a row never jumps away from under the cursor).
   useEffect(() => {
-    if (!areaPlan.items.some(needsTime)) return undefined;
+    if (!areaPlan.items.some(needsTime) && !peakItems(areaPlan).length) return undefined;
     let t;
     const run = () => {
       const el = document.activeElement;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) { t = setTimeout(run, 3000); return; }
-      setAreaPlan((p) => settleTimes(p));
+      setAreaPlan((p) => applyOffPeak(settleTimes(p)));
     };
     t = setTimeout(run, 5000);
     return () => clearTimeout(t);
   }, [areaPlan]);
+  // The EDF Tempo colours of today and tomorrow, for the electricity rule (tomorrow is published late in the morning).
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetchTempoDays().then((days) => { if (alive) setAreaPlan((p) => withTempo(p, days)); });
+    load();
+    const t = setInterval(load, 30 * 60000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
   const gcal = useGcalSync(user, areaPlan, setAreaPlan);
   const reconcileStartedForRef = useRef(null);
   const [reconciledUserId, setReconciledUserId] = useState(null);

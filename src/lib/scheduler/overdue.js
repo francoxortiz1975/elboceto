@@ -1,7 +1,7 @@
 // "Pendientes de ayer": what was planned for a past day and is not done, with one action each.
 // Every action is logged in plan.scheduler.history (kind: accept | alt | done | later | skip | undo).
 
-import { daysBetween } from '../areaPlan';
+import { addDays, daysBetween } from '../areaPlan';
 import { getScheduler } from './config';
 
 const MAX_HISTORY = 500;
@@ -14,7 +14,8 @@ export const whyPlaced = (parts) => parts.filter((p) => p.contrib > 0.5).sort((a
 export function overdueItems(plan, today) {
   return plan.items
     // IRIS+ blocks that are running or waiting in the queue keep their place (the launcher runs them; moving them to another day would lose them)
-    .filter((it) => !it.done && /^\d{4}-\d{2}-\d{2}$/.test(it.day || '') && it.day < today && !(it.reel && it.stackId) && !(it.gen && it.gen.startsWith('fx:')) && !it.deploy && !(it.iris && it.iris.launch && (it.iris.state === 'launched' || it.iris.notified === true)))
+    // habit blocks are never overdue work, nor the weekly actions of a week that is over (generate.js removes them)
+    .filter((it) => !it.done && /^\d{4}-\d{2}-\d{2}$/.test(it.day || '') && it.day < today && !(it.gen && it.gen.startsWith('hb:')) && !(it.goalAction && it.day < addDays(today, -((new Date(`${today}T00:00:00`).getDay() + 6) % 7))) && !(it.reel && it.stackId) && !(it.gen && it.gen.startsWith('fx:')) && !it.deploy && !(it.iris && it.iris.launch && (it.iris.state === 'launched' || it.iris.notified === true)))
     .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }
 

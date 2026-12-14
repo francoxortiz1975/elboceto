@@ -27,3 +27,13 @@ export async function fetchTempo(get = fetch) {
   const [a, b, c] = await Promise.all([one('jourTempo/today'), one('jourTempo/tomorrow'), one('stats')]);
   return a || b || c ? readTempo(a, b, c) : null;
 }
+
+// The colours of today and tomorrow by date, to keep in the plan. Tomorrow is missing until it is published (late morning).
+export async function fetchTempoDays(get = fetch, now = new Date()) {
+  const iso = (n) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const one = (p) => get(`${BASE}/${p}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [a, b] = await Promise.all([one('jourTempo/today'), one('jourTempo/tomorrow')]);
+  const out = {};
+  [[a, 0], [b, 1]].forEach(([day, n]) => { const c = colorOf(day); if (c) out[day.dateJour || iso(n)] = c; });
+  return out;
+}

@@ -12,6 +12,7 @@ import { undoRollover } from '../lib/scheduler/rollover';
 import { examFor } from '../lib/studyExam';
 import { notesOf, markRead, unreadFor } from '../lib/iris';
 import { isAutoStart, stateOf, LAUNCH_STATE_ES } from '../lib/irisLaunch';
+import { looksPowered } from '../lib/offPeak';
 import './SchedulerPage.css';
 
 const DAYN = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -532,6 +533,7 @@ function HabitsSection({ plan, cfg, patch, update, today, onChange }) {
                     </select>
                   )}
                 </Field>
+                <Field label="Gasta luz" tag="on"><span className="sc-chk"><input type="checkbox" checked={typeof h.power === 'boolean' ? h.power : looksPowered(h.name)} onChange={(e) => update((c) => { c.habits[i].power = e.target.checked; return c; })} /> Rojo o blanco: a las 22:00</span></Field>
                 <Field label="Desde (opcional)" tag="on"><In cfg={cfg} patch={patch} path={`${p}.from`} type="time" /></Field>
                 <Field label="Hasta (opcional)" tag="on"><In cfg={cfg} patch={patch} path={`${p}.to`} type="time" /></Field>
               </div>

@@ -243,3 +243,4 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
   .mo-map.compact { height: auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .nx-root .mo-map.compact .mo-pillnode { position: static; transform: none; }
 }
+.mo-auto { display: inline-block; margin-left: 6px; font: 500 .62rem var(--mo-m); font-style: normal; color: var(--mo-cy); border: 1px solid color-mix(in srgb, var(--mo-cy) 45%, transparent); border-radius: 999px; padding: 0 6px; vertical-align: middle; }

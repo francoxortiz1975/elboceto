@@ -1,6 +1,7 @@
 // Reads and writes the plan through the two functions of supabase/mcp_access.sql, using a personal
 // token. The settings come from env vars or from ~/.config/boceto-mcp/config.json.
 
+import { applyOffPeak } from '../../src/lib/offPeak.js';
 import { settleTimes, needsTime } from '../../src/lib/settle.js';
 import { fmtMin } from '../../src/lib/areaPlan.js';
 import fs from 'node:fs';
@@ -59,13 +60,16 @@ export async function mutatePlan(cfg, fn) {
     const out = fn(plan);
     const { result } = out;
     if (out.plan === plan) return result;
-    const next = settleTimes(out.plan);
+    const timed = settleTimes(out.plan);
+    const next = applyOffPeak(timed);
     // What got an hour just now is said in the answer, so IRIS never reports a task as dateless.
+    const offPeak = next === timed ? [] : next.items.filter((i) => timed.items.some((t) => t.id === i.id && (t.day !== i.day || t.at !== i.at)));
     const placed = next === out.plan ? [] : out.plan.items.filter(needsTime).map((i) => next.items.find((x) => x.id === i.id)).filter((i) => typeof i.at === 'number');
     const said = placed.length && typeof result === 'string' ? `${result}\nCon hora según las reglas: ${placed.slice(0, 5).map((i) => `“${i.text}” ${i.day} ${fmtMin(i.at)}`).join('; ')}${placed.length > 5 ? ` y ${placed.length - 5} más` : ''}.` : result;
+    const told = offPeak.length && typeof said === 'string' ? `${said}\nPor la tarifa de luz (día rojo o blanco): ${offPeak.map((i) => `“${i.text}” pasa a ${i.day} ${fmtMin(i.at)}`).join('; ')}.` : said;
     try {
       await writePlan(cfg, next, stamp);
-      return said;
+      return told;
     } catch (e) {
       if (!e.conflict || attempt === 2) throw e;
     }

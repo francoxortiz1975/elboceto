@@ -5,6 +5,7 @@
 //
 // Habit rule (hybrid): each week (Monday to Sunday) the target is N. Missed ones are re-placed later in the SAME
 // week; if the days left cannot hold what is missing, only what fits is planned; nothing carries into next week.
+// A block of a past day that was not done is removed, never moved as overdue work. The same for the weekly actions of an objective.
 
 import { addDays, isoOf } from '../areaPlan';
 import { activeOn, runEngine, toMin, dowOf } from './engine';
@@ -84,7 +85,7 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
 
   // Blocks of a habit that was removed, switched off or lost its area disappear (the ones still ahead and not done).
   const live = new Set((cfg0.habits || []).filter((h) => h.on !== false && h.perWeek > 0 && plan.areas.some((a) => a.id === h.area)).map((h) => `hb:${h.id}`));
-  const orphans = new Set(cur.items.filter((i) => i.gen && i.gen.startsWith('hb:') && !i.done && i.day >= today && !live.has(i.gen)).map((i) => i.id));
+  const orphans = new Set(cur.items.filter((i) => i.gen && i.gen.startsWith('hb:') && !i.done && isoRe.test(i.day || '') && !live.has(i.gen)).map((i) => i.id));
   if (orphans.size) { cur = { ...cur, items: cur.items.filter((i) => !orphans.has(i.id)) }; removed += orphans.size; }
 
   (cfg0.habits || []).filter((h) => h.on !== false && h.perWeek > 0 && plan.areas.some((a) => a.id === h.area)).forEach((h) => {
@@ -93,7 +94,8 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
     const pr = periodOf(today, h.period);
     const mine = cur.items.filter((i) => i.gen === gen && inPeriod(i.day, pr));
     const done = mine.filter((i) => i.done);
-    const pastPending = mine.filter((i) => !i.done && i.day < today);       // not done: counts as missed
+    // not done: counts as missed, also when its week is already over
+    const pastPending = cur.items.filter((i) => i.gen === gen && !i.done && isoRe.test(i.day || '') && i.day < today);
     let future = mine.filter((i) => !i.done && i.day >= today).sort((a, b) => (a.day < b.day ? -1 : 1));
     const remaining = Math.max(0, h.perWeek - done.length);
     const drop = new Set(pastPending.map((i) => i.id));
@@ -150,9 +152,16 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
   return { plan: withScheduler(cur, cfg, { history: logEntries(cfg, history) }), added, missed, removed };
 }
 
+// A weekly action of an objective that was not done in its week is over: it does not pile up on the next one.
+export function expireActions(plan, today) {
+  const { mon } = weekOf(today);
+  const items = plan.items.filter((i) => !(i.goalAction && !i.done && isoRe.test(i.day || '') && i.day < mon));
+  return items.length === plan.items.length ? plan : { ...plan, items };
+}
+
 // Everything the scheduler generates, in one call (used when the app opens, when the day changes and when rules change).
 export function runGenerators(plan, today = isoOf(new Date()), opts = {}) {
-  const a = generateFixed(plan, today);
+  const a = generateFixed(expireActions(plan, today), today);
   const b = planHabits(a.plan, today, opts);
   return { plan: b.plan, changed: b.plan !== plan, fixedAdded: a.added, fixedRemoved: a.removed, habitsAdded: b.added, habitsMissed: b.missed };
 }
