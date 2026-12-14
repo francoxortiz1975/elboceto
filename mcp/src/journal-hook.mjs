@@ -14,7 +14,12 @@ import * as J from '../../src/lib/journal';
 const DIR = path.join(os.homedir(), '.config', 'boceto-mcp');
 const areaRef = String(process.argv[2] || '').trim().toLowerCase();
 const done = (out) => { if (out) process.stdout.write(`${out}\n`); process.exit(0); };
-setTimeout(() => process.exit(0), 8000).unref(); // the hook's own limit is 10 s
+let told = false;
+// The hook's own limit is 15 s. A slow cloud must not be silent: say it, and the next message tries again.
+setTimeout(() => {
+  if (!told) process.stdout.write('[Journal] No se pudo leer a tiempo (nube lenta). Si lo necesitas ahora, usa journal_read.\n');
+  process.exit(0);
+}, 12000).unref();
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const readInput = () => new Promise((resolve) => {
@@ -54,13 +59,14 @@ const readInput = () => new Promise((resolve) => {
     const md = J.toMarkdown(plan, area.id, area.name);
     try { if (!fs.existsSync(copy) || fs.readFileSync(copy, 'utf8') !== md) fs.writeFileSync(copy, md); } catch { /* the copy is a convenience */ }
   }
-  if (!body) return done('');
+  if (!body) { told = true; return done(''); }
 
   const head = cursor
     ? `[Journal ${area.name} · novedades]`
     : `[Journal ${area.name}] Bitácora compartida entre el usuario, su conversación de trabajo y la de IRIS. Tu firma: ${me}.\nCuando se decida o cambie algo, anótalo (corto) con journal_add; una regla permanente del usuario, con journal_add_rule. Al cerrar un bloque de trabajo, reescribe «En qué estamos» con journal_set_state. Sin datos de pacientes ni claves. Si no tienes esas herramientas, dilo.`;
   // The text goes out first: the marks below must never cost the conversation its news.
   process.stdout.write(`${head}\n\n${body}\n`);
+  told = true;
   fs.mkdirSync(store, { recursive: true, mode: 0o700 });
   fs.writeFileSync(file, JSON.stringify(J.cursorOf(plan, area.id)), { mode: 0o600 });
   try { await mutatePlan(cfg, (p) => ({ plan: J.markRead(p, area.id, me), result: null })); } catch { /* only the "last read" mark */ }
