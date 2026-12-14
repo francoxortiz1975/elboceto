@@ -205,9 +205,9 @@ export default function App() {
   const [planTab, setPlanTab] = useState(() => {
     try {
       const asked = new URLSearchParams(window.location.search).get('tab');
-      if (['day', 'board', 'week', 'month', 'social', 'motor'].includes(asked)) return asked;
+      if (['day', 'board', 'week', 'month', 'grid30', 'social', 'motor'].includes(asked)) return asked;
       const saved = localStorage.getItem(STORAGE_KEY_PLAN_TAB);
-      if (saved === 'day' || saved === 'board' || saved === 'week' || saved === 'month' || saved === 'social' || saved === 'motor') return saved;
+      if (saved === 'day' || saved === 'board' || saved === 'week' || saved === 'month' || saved === 'grid30' || saved === 'social' || saved === 'motor') return saved;
     } catch { /* storage unavailable */ }
     // First time on a phone: open on the day checklist, the view that is useful there.
     return typeof window !== 'undefined' && window.innerWidth <= 768 ? 'day' : 'board';

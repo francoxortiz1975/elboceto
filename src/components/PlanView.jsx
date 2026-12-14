@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AreaPlanner } from './AreaPlanner';
+import { MonthGrid } from './MonthGrid';
 import { WeeklyPlanner } from './WeeklyPlanner';
 import { SocialManager } from './SocialManager';
 import { SchedulerPage } from './SchedulerPage';
@@ -46,6 +47,9 @@ function PlanViewBody({ tab, onTabChange, areaPlan, onChangeAreaPlan, onBack, co
         onTabChange={onTabChange}
       />
     );
+  }
+  if (tab === 'grid30') {
+    return <MonthGrid plan={areaPlan} onChange={onChangeAreaPlan} compact={compact} tab={tab} onTabChange={onTabChange} />;
   }
   if (tab === 'social') {
     return <SocialManager plan={areaPlan} onChange={onChangeAreaPlan} onBack={onBack} compact={compact} tab={tab} onTabChange={onTabChange} />;

@@ -6,6 +6,7 @@ const TABS = [
   ['board', 'Tablero'],
   ['week', 'Semana'],
   ['month', 'Mes'],
+  ['grid30', '30 días'],
   ['motor', 'Motor']
 ];
 
