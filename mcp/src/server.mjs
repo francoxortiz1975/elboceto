@@ -19,6 +19,7 @@ import { inboxOf, inboxSorted, addInbox, placeInbox, removeInbox, staleNotes, ag
 import * as Fin from '../../src/lib/finance';
 import * as Sav from '../../src/lib/savings';
 import { weekBrief, todayStatus } from '../../src/lib/weekBrief';
+import { isAutoStart } from '../../src/lib/irisLaunch';
 import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
 import * as Gs from '../../src/lib/goalSystems';
 import { allGoals } from '../../src/lib/goals';
@@ -65,7 +66,7 @@ const when = (it) => {
 };
 const lineOf = (plan, it) => {
   const a = plan.areas.find((x) => x.id === it.area);
-  return `${it.done ? '[x]' : '[ ]'}${it.dev && it.dev.code ? ` [${it.dev.code}]` : ''}${it.lock ? ' [candado]' : ''}${it.iris && it.iris.launch ? ` [abre sola: ${({ pending: 'pendiente', launched: 'abierta', missed: 'perdida', skipped: 'omitida' })[it.iris.state] || it.iris.state}]` : ''}${it.kind === 'meeting' ? ' [reunión]' : ''}${it.course ? ` [curso: ${(Sch.schoolOf(plan).courses.find((c) => c.id === it.course) || {}).code || it.course}]` : ''} ${it.text} · ${a ? a.name : '?'} · ${when(it)} · id ${it.id}${it.note ? `\n      nota: ${it.note.split('\n')[0].slice(0, 120)}` : ''}`;
+  return `${it.done ? '[x]' : '[ ]'}${it.dev && it.dev.code ? ` [${it.dev.code}]` : ''}${it.lock ? ' [candado]' : ''}${it.iris && it.iris.launch ? ` [AUTOMÁTICA, la hace IRIS sola: ${({ pending: 'pendiente', launched: 'abierta', missed: 'perdida', skipped: 'omitida' })[it.iris.state] || it.iris.state}]` : ''}${it.kind === 'meeting' ? ' [reunión]' : ''}${it.course ? ` [curso: ${(Sch.schoolOf(plan).courses.find((c) => c.id === it.course) || {}).code || it.course}]` : ''} ${it.text} · ${a ? a.name : '?'} · ${when(it)} · id ${it.id}${it.note ? `\n      nota: ${it.note.split('\n')[0].slice(0, 120)}` : ''}`;
 };
 const sortKey = (it) => `${it.day}${typeof it.at === 'number' ? String(it.at).padStart(5, '0') : '99999'}`;
 const list = (plan, items, empty) => (items.length ? [...items].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1)).map((it) => lineOf(plan, it)).join('\n') : empty);
@@ -135,7 +136,7 @@ server.registerTool('get_today', {
   const t = today();
   const now = plan.items.filter((it) => it.day === t);
   const late = plan.items.filter((it) => dated(it) && it.day < t && !it.done);
-  return text(`Hoy es ${t}.\n${todayStatus(plan)}\n\nHOY (${now.length})\n${list(plan, now, '(nada)')}\n\nATRASADO (${late.length})\n${list(plan, late, '(nada)')}`);
+  return text(`Hoy es ${t}.\n${todayStatus(plan)}\n\nHOY, DEL USUARIO (${now.filter((it) => !isAutoStart(it)).length})\n${list(plan, now.filter((it) => !isAutoStart(it)), '(nada)')}\n\nHOY, AUTOMÁTICAS: las hace IRIS sola, no son tareas suyas (${now.filter(isAutoStart).length})\n${list(plan, now.filter(isAutoStart), '(ninguna)')}\n\nATRASADO (${late.length})\n${list(plan, late, '(nada)')}`);
 }));
 
 server.registerTool('get_range', {

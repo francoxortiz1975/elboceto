@@ -20,7 +20,8 @@ export function todayStatus(raw, now = new Date()) {
   const plan = completePastClasses(raw, now);
   const today = isoOf(now);
   const min = now.getHours() * 60 + now.getMinutes();
-  const open = plan.items.filter((i) => i.day === today && !i.done);
+  const open = plan.items.filter((i) => i.day === today && !i.done && !isAutoStart(i));
+  const auto = plan.items.filter((i) => i.day === today && !i.done && isAutoStart(i));
   const name = (i) => `${i.text}${timed(i) ? ` ${fmtMin(i.at)}` : ''}`;
   const sorted = open.filter(timed).sort((a, b) => a.at - b.at);
   const gone = sorted.filter((i) => i.at + durOf(i) <= min);
@@ -33,7 +34,8 @@ export function todayStatus(raw, now = new Date()) {
     `De hoy, YA PASÓ y sigue sin marcar (está atrasado; pregunta si se hizo): ${join(gone)}.`,
     `En marcha ahora: ${join(running)}.`,
     `Todavía por delante hoy: ${join(ahead)}.`,
-    `De hoy sin hora fija: ${join(loose)}.`
+    `De hoy sin hora fija: ${join(loose)}.`,
+    ...(auto.length ? [`Automáticas pendientes hoy (las hace IRIS sola, no son tareas del usuario): ${auto.length}.`] : [])
   ].join('\n');
 }
 
@@ -59,7 +61,7 @@ export function weekBrief(raw, { now = new Date(), next = false } = {}) {
   const type = classHours >= 10 && workHours >= 20 ? 'clases y trabajo' : classHours >= 10 ? 'semana de clases' : workHours >= 20 ? 'semana de trabajo (sin clases apuntadas)' : 'sin clases ni jornada de trabajo apuntadas';
   const free = days.slice(0, 5).filter((d) => !classDays.includes(d));
   const openEvenings = days.filter((d) => d >= today && !week.some((i) => i.day === d && timed(i) && i.at < 22 * 60 && i.at + durOf(i) > 18 * 60));
-  const byArea = plan.areas.map((a) => { const mine = week.filter((i) => i.area === a.id && !isClass(i)); return { name: a.name, open: mine.filter((i) => !i.done).length, hours: hours(mine) }; }).filter((a) => a.open || a.hours);
+  const byArea = plan.areas.map((a) => { const mine = week.filter((i) => i.area === a.id && !isClass(i) && !isAutoStart(i)); return { name: a.name, open: mine.filter((i) => !i.done).length, hours: hours(mine) }; }).filter((a) => a.open || a.hours);
   const school = hasSchool(plan) ? upcoming(plan, today).filter((u) => u.deadline.date >= monday && u.deadline.date <= addDays(monday, 13)) : [];
   const dues = week.filter((i) => !i.done && DUE.test(i.text));
   const gym = week.filter((i) => GYM.test(i.text)).sort((a, b) => a.day.localeCompare(b.day));
@@ -73,6 +75,7 @@ export function weekBrief(raw, { now = new Date(), next = false } = {}) {
     `Clases: ${classDays.length ? classDays.map((d) => DAYS[days.indexOf(d)]).join(', ') : 'ninguna apuntada'}${free.length && classDays.length ? ` · sin clase: ${free.map((d) => DAYS[days.indexOf(d)]).join(', ')}` : ''}.`,
     `Noches libres que quedan (18–22 h): ${openEvenings.length ? openEvenings.map((d) => DAYS[days.indexOf(d)]).join(', ') : 'ninguna'}.`,
     `Por área (sin clases): ${byArea.map((a) => `${a.name} ${a.open} pendientes/${a.hours} h`).join(' · ') || 'nada'}.`,
+    ...(week.some((i) => !i.done && isAutoStart(i)) ? [`Aparte, automáticas de la semana (las hace IRIS sola): ${week.filter((i) => !i.done && isAutoStart(i)).length}.`] : []),
     `Entregas y evaluaciones: ${[...school.map((u) => `${u.course.name}, ${u.deadline.label} el ${dayLabel(u.deadline.date)}`), ...dues.map((i) => `${i.text} (${areaName(i.area)}) ${label(i)}`)].join(' · ') || 'ninguna apuntada'}.`,
     `Deporte: ${gym.length ? gym.map((i) => `${i.text} ${label(i)}${i.done ? ' ✓' : ''}`).join(' · ') : 'nada agendado'}.`,
     `Viajes y trenes (5 semanas): ${trips.length ? trips.map((i) => `${i.text} ${label(i)}`).join(' · ') : 'nada apuntado'}.`

@@ -14,7 +14,7 @@ button{cursor:pointer}
 #log p{max-width:640px;margin:0 auto 12px;white-space:pre-wrap;line-height:1.5}
 #log .yo{color:#e0b15a} #log .err{color:#e5604f}
 </style></head><body>
-<header><h1>IRIS</h1><select id="con" aria-label="Conversación"></select></header>
+<header><h1>IRIS</h1><select id="voz" aria-label="Voz" hidden></select><select id="con" aria-label="Conversación"></select></header>
 <div style="display:grid"><button id="call" type="button" disabled>Llamar</button><span id="state" role="status">Cargando…</span></div>
 <div id="log" aria-live="polite"></div>
 <form id="write"><input id="text" placeholder="O escríbele…" autocomplete="off"><button>Enviar</button></form>
@@ -94,5 +94,6 @@ call.onclick=async()=>{
   ctx=ctx||new AudioContext();await ctx.resume();
   inCall=true;call.textContent='Colgar';call.classList.add('on');listen();
 };
+fetch('/voces').then(r=>r.json()).then(s=>{if(!s.list.length)return;const v=$('voz');s.list.forEach(x=>v.add(new Option(x.name,x.id)));v.value=s.current;v.hidden=false;v.onchange=()=>fetch('/voz?id='+encodeURIComponent(v.value),{method:'POST',headers:{'x-iris':'1'}})});
 $('write').onsubmit=(e)=>{e.preventDefault();const t=$('text').value.trim();if(!t||busy)return;$('text').value='';if(rec&&rec.state==='recording'){inCall&&(rec.onstop=()=>{clearInterval(tick)},rec.stop())}turn(t,'text/plain')};
 </script></body></html>`;

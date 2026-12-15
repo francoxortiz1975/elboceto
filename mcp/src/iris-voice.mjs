@@ -43,22 +43,31 @@ async function eleven(route, init) {
   if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r;
 }
+// The voices that speak Spanish and that the free plan may use through the API (library voices answer 402). Sarah first.
+async function voices() {
+  const all = (await (await eleven('/v1/voices')).json()).voices || [];
+  return all
+    .filter((v) => v.category !== 'professional' && (v.verified_languages || []).some((l) => l.language === 'es'))
+    .map((v) => ({ id: v.voice_id, name: v.name.split(' - ')[0] }))
+    .sort((x, y) => (y.name === 'Sarah') - (x.name === 'Sarah'));
+}
 async function voiceId() {
   const c = readConf();
-  if (c.voiceId) return c.voiceId;
-  const list = (await (await eleven('/v1/voices')).json()).voices || [];
+  const list = await voices();
+  if (c.spanishVoice && list.some((v) => v.id === c.spanishVoice)) return c.spanishVoice;
   if (!list.length) throw new Error('Tu cuenta de ElevenLabs no tiene voces.');
-  saveConf({ voiceId: list[0].voice_id });
-  return list[0].voice_id;
+  saveConf({ spanishVoice: list[0].id });
+  return list[0].id;
 }
 async function hear(audio, type) {
   const form = new FormData();
   form.append('model_id', 'scribe_v2');
+  form.append('language_code', 'es');
   form.append('file', new Blob([audio], { type }), type.includes('mp4') ? 'voz.mp4' : 'voz.webm');
   return ((await (await eleven('/v1/speech-to-text', { method: 'POST', body: form })).json()).text || '').trim();
 }
 async function say(text) {
-  const r = await eleven(`/v1/text-to-speech/${await voiceId()}?output_format=mp3_22050_32`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5' }) });
+  const r = await eleven(`/v1/text-to-speech/${await voiceId()}?output_format=mp3_22050_32`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5', language_code: 'es' }) });
   return Buffer.from(await r.arrayBuffer()).toString('base64');
 }
 
@@ -173,9 +182,15 @@ function start() {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (req.method === 'GET' && url.pathname === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE); return; }
     if (req.method === 'GET' && url.pathname === '/estado') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ voice: !!readConf().apiKey, targets: targets(loadAreas()) })); return; }
+    if (req.method === 'GET' && url.pathname === '/voces') {
+      let list = []; let current = '';
+      try { if (readConf().apiKey) { list = await voices(); current = await voiceId(); } } catch { /* the page keeps the default */ }
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ list, current })); return;
+    }
     const origin = req.headers.origin;
     if (req.method !== 'POST' || req.headers['x-iris'] !== '1' || (origin && !hosts.includes(origin.replace(/^http:\/\//, '')))) { res.writeHead(403).end(); return; }
     if (url.pathname === '/colgar') { stop(); busy = false; res.writeHead(204).end(); return; }
+    if (url.pathname === '/voz') { const id = url.searchParams.get('id') || ''; if (/^[\w-]{5,40}$/.test(id)) saveConf({ spanishVoice: id }); res.writeHead(204).end(); return; }
     if (url.pathname !== '/turno') { res.writeHead(404).end(); return; }
     if (busy) { res.writeHead(409).end(); return; }
     busy = true;
