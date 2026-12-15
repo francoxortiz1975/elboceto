@@ -33,11 +33,11 @@ function playNext(){
   playing.onended=playing.onerror=()=>{playing=null;playNext()};
   playing.play().catch(()=>{playing=null;playNext()});
 }
-async function turn(body,type){
+async function turn(body,type,extra=''){
   busy=true;show(type.startsWith('audio/')?'Escuchando lo que dijiste…':'IRIS piensa…');
   let mine=null,hers=null;
   try{
-    const r=await fetch('/turno?con='+encodeURIComponent(con.value),{method:'POST',headers:{'x-iris':'1','content-type':type},body});
+    const r=await fetch('/turno?con='+encodeURIComponent(con.value)+extra,{method:'POST',headers:{'x-iris':'1','content-type':type},body});
     if(!r.ok)throw new Error(r.status===409?'Espera a que termine la respuesta anterior.':'No se pudo enviar.');
     const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){
@@ -92,7 +92,8 @@ call.onclick=async()=>{
   if(inCall)return hangUp();
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return show('Sin permiso de micrófono')}
   ctx=ctx||new AudioContext();await ctx.resume();
-  inCall=true;call.textContent='Colgar';call.classList.add('on');listen();
+  inCall=true;call.textContent='Colgar';call.classList.add('on');
+  if(con.selectedIndex===0&&!busy)turn('','text/plain','&inicio=1');else listen(); // the central one speaks first
 };
 fetch('/voces').then(r=>r.json()).then(s=>{if(!s.list.length)return;const v=$('voz');s.list.forEach(x=>v.add(new Option(x.name,x.id)));v.value=s.current;v.hidden=false;v.onchange=()=>fetch('/voz?id='+encodeURIComponent(v.value),{method:'POST',headers:{'x-iris':'1'}})});
 $('write').onsubmit=(e)=>{e.preventDefault();const t=$('text').value.trim();if(!t||busy)return;$('text').value='';if(rec&&rec.state==='recording'){inCall&&(rec.onstop=()=>{clearInterval(tick)},rec.stop())}turn(t,'text/plain')};

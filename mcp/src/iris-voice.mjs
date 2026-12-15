@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { loadAreas } from './irisAreas.mjs';
 import { pinnedSession, pinnedDir, sessionExists, sessionInUse, cleanModel, cleanEffort, cleanPermissionMode, cleanDeny, DEFAULT_DENY } from './irisResume.mjs';
-import { speakable, takeSentences, VOICE_PROMPT, SPOKEN_MAX } from './irisVoice.mjs';
+import { speakable, takeSentences, VOICE_PROMPT, PROACTIVE_PROMPT, OPENING, SPOKEN_MAX } from './irisVoice.mjs';
 import { PAGE } from './irisVoicePage.mjs';
 
 const PORT = Number(process.env.IRIS_VOZ_PORT) || 5199;
@@ -105,7 +105,7 @@ function open(name) {
   const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     fresh ? '--session-id' : '--resume', sid,
     '--model', cleanModel(conf.model), '--effort', cleanEffort(conf.effort), '--permission-mode', cleanPermissionMode(conf.permissionMode),
-    '--append-system-prompt', VOICE_PROMPT,
+    '--append-system-prompt', name === HUB ? `${VOICE_PROMPT} ${PROACTIVE_PROMPT}` : VOICE_PROMPT,
     ...(allow.length ? ['--allowedTools', allow.join(',')] : []), '--disallowedTools', deny.join(',')];
   // CLAUDE_CODE_* from a parent Claude would make this one think it is a child and not save the conversation
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDE')));
@@ -201,8 +201,9 @@ function start() {
       const raw = await body(req);
       const name = url.searchParams.get('con') || HUB;
       if (!targets(loadAreas()).includes(name)) throw new Error('No conozco esa conversación.');
-      const text = type.startsWith('audio/') ? await hear(raw, type) : raw.toString('utf8').trim().slice(0, 4000);
-      if (text) { out({ heard: text }); await ask(name, text, out); }
+      const opening = url.searchParams.has('inicio');
+      const text = opening ? (name === HUB ? OPENING : '') : type.startsWith('audio/') ? await hear(raw, type) : raw.toString('utf8').trim().slice(0, 4000);
+      if (text) { if (!opening) out({ heard: text }); await ask(name, text, out); }
     } catch (e) { out({ error: e.message }); }
     busy = false;
     res.end();
