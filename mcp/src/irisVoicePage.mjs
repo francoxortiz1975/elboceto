@@ -26,13 +26,27 @@ const show=(t)=>{state.textContent=t};
 const line=(cls)=>{const p=document.createElement('p');p.className=cls;log.append(p);return p};
 const scroll=()=>{log.scrollTop=log.scrollHeight};
 fetch('/estado').then(r=>r.json()).then(s=>{s.targets.forEach(t=>con.add(new Option(t,t)));call.disabled=!s.voice;show(s.voice?'Pulsa Llamar':'Sin clave de ElevenLabs: escribe abajo');});
-function playNext(){
-  if(playing||!queue.length){if(!playing&&!busy&&inCall)listen();return}
-  playing=new Audio('data:audio/mpeg;base64,'+queue.shift());
-  show('IRIS habla…');
-  playing.onended=playing.onerror=()=>{playing=null;playNext()};
-  playing.play().catch(()=>{playing=null;playNext()});
+// Safari only lets sound start from a click: the audio engine is woken in the click and every answer goes through it.
+function unlock(){
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+  ctx.resume();
+  const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0);
 }
+async function playNext(){
+  if(playing||!queue.length){if(!playing&&!busy&&inCall)listen();return}
+  const me=playing={src:null};
+  try{
+    const bytes=Uint8Array.from(atob(queue.shift()),c=>c.charCodeAt(0));
+    const buf=await new Promise((ok,no)=>ctx.decodeAudioData(bytes.buffer,ok,no));
+    if(playing!==me)return;
+    if(ctx.state!=='running')await ctx.resume();
+    if(ctx.state!=='running')throw new Error('el navegador lo tiene bloqueado, pulsa Llamar otra vez');
+    me.src=ctx.createBufferSource();me.src.buffer=buf;me.src.connect(ctx.destination);
+    me.src.onended=()=>{if(playing===me){playing=null;playNext()}};
+    me.src.start(0);show('IRIS habla…');
+  }catch(e){line('err').textContent='No pude reproducir la voz: '+e.message;playing=null;playNext()}
+}
+function silence(){queue=[];if(playing&&playing.src){playing.src.onended=null;playing.src.stop()}playing=null}
 async function turn(body,type,extra=''){
   busy=true;show(type.startsWith('audio/')?'Escuchando lo que dijiste…':'IRIS piensa…');
   let mine=null,hers=null;
@@ -82,7 +96,7 @@ function listen(){
   },50);
 }
 async function hangUp(){
-  inCall=false;queue=[];if(playing){playing.pause();playing=null}
+  inCall=false;silence();
   if(rec&&rec.state==='recording')rec.stop();
   if(stream)stream.getTracks().forEach(t=>t.stop());
   call.textContent='Llamar';call.classList.remove('on');show('Llamada terminada');
@@ -90,11 +104,11 @@ async function hangUp(){
 }
 call.onclick=async()=>{
   if(inCall)return hangUp();
+  unlock(); // before anything is awaited
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return show('Sin permiso de micrófono')}
-  ctx=ctx||new AudioContext();await ctx.resume();
   inCall=true;call.textContent='Colgar';call.classList.add('on');
   if(con.selectedIndex===0&&!busy)turn('','text/plain','&inicio=1');else listen(); // the central one speaks first
 };
 fetch('/voces').then(r=>r.json()).then(s=>{if(!s.list.length)return;const v=$('voz');s.list.forEach(x=>v.add(new Option(x.name,x.id)));v.value=s.current;v.hidden=false;v.onchange=()=>fetch('/voz?id='+encodeURIComponent(v.value),{method:'POST',headers:{'x-iris':'1'}})});
-$('write').onsubmit=(e)=>{e.preventDefault();const t=$('text').value.trim();if(!t||busy)return;$('text').value='';if(rec&&rec.state==='recording'){inCall&&(rec.onstop=()=>{clearInterval(tick)},rec.stop())}turn(t,'text/plain')};
+$('write').onsubmit=(e)=>{e.preventDefault();const t=$('text').value.trim();if(!t||busy)return;unlock();$('text').value='';if(rec&&rec.state==='recording'){inCall&&(rec.onstop=()=>{clearInterval(tick)},rec.stop())}turn(t,'text/plain')};
 </script></body></html>`;
