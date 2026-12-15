@@ -67,7 +67,7 @@ async function hear(audio, type) {
   return ((await (await eleven('/v1/speech-to-text', { method: 'POST', body: form })).json()).text || '').trim();
 }
 async function say(text) {
-  const r = await eleven(`/v1/text-to-speech/${await voiceId()}?output_format=mp3_22050_32`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5', language_code: 'es' }) });
+  const r = await eleven(`/v1/text-to-speech/${await voiceId()}?output_format=mp3_22050_32`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5', language_code: 'es', voice_settings: { speed: 1.2 } }) });
   return Buffer.from(await r.arrayBuffer()).toString('base64');
 }
 
