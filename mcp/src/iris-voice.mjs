@@ -26,7 +26,7 @@ const saveConf = (patch) => { fs.mkdirSync(path.dirname(CONF), { recursive: true
 
 if (process.argv.includes('--clave')) {
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  process.stdout.write('Pega tu clave de ElevenLabs y pulsa Enter (no se verá): ');
+  console.log('Pega tu clave de ElevenLabs y pulsa Enter (no se verá):'); // on its own line: readline clears the line it types on
   rl._writeToOutput = () => {};
   rl.question('', (key) => {
     rl.close();
