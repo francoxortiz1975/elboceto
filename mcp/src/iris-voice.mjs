@@ -9,6 +9,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn, execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { loadAreas } from './irisAreas.mjs';
 import { pinnedSession, pinnedDir, sessionExists, sessionInUse, cleanModel, cleanEffort, cleanPermissionMode, cleanDeny, DEFAULT_DENY } from './irisResume.mjs';
@@ -215,6 +216,12 @@ function start() {
     if (!readConf().apiKey) console.log('Sin clave de ElevenLabs todavía: solo texto. Guárdala con: npm run iris:voz -- --clave');
     if (!process.env.IRIS_VOZ_NO_OPEN) execFile('open', [`http://127.0.0.1:${PORT}`], () => {});
   });
+  // Started by the launcher: after an update it leaves (between turns) and the launcher starts the new one within a minute.
+  if (process.env.IRIS_VOZ_AUTO) {
+    let stale = false;
+    fs.watch(path.dirname(fileURLToPath(import.meta.url)), (_e, f) => { if (/^(iris-voice|irisVoice|irisResume|irisAreas)/.test(f || '')) stale = true; });
+    setInterval(() => { if (stale && !busy) { stop(); process.exit(0); } }, 5000);
+  }
   process.on('SIGINT', () => { stop(); process.exit(0); });
   process.on('SIGTERM', () => { stop(); process.exit(0); });
 }

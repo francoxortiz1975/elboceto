@@ -25,6 +25,7 @@ import { addNotes, notesOf, markRead } from '../../src/lib/iris';
 import { promptFor } from '../../src/lib/irisPrompt';
 import { parseUsage, withUsage } from '../../src/lib/macStatus';
 import { backupPlan } from './planBackup.mjs';
+import { ensureVoice } from './irisVoiceAuto.mjs';
 import { bringForward } from '../../src/lib/nightPlan';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -97,6 +98,10 @@ export function readUsage(bin) {
 
 // One pass. Returns what it did (for logs and tests).
 export async function tick({ now = new Date(), dry = false } = {}) {
+  // The voice call is kept open on this Mac (first of all: it does not need the cloud)
+  if (!dry && !process.env.IRIS_AREAS && process.platform === 'darwin') {
+    try { if (await ensureVoice()) log('voz: arrancada en http://127.0.0.1:5199'); } catch (e) { log(`voz: ${e.message}`); }
+  }
   const cfg = loadConfig();
   const conf = loadAreas();
   const { plan } = await readPlan(cfg);
