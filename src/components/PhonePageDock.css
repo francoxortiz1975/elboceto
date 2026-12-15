@@ -13,3 +13,8 @@
   /* room for the menu button in each page's title line */
   body.has-desknav .nx-top { padding-right: 46px; }
 }
+
+/* An open sheet or drawer owns the bottom of the screen: the dock and the call bubble would sit over its buttons (they float above the page's own layer). */
+@media (max-width: 768px) {
+  body:has(.nx-back, .md-back, .ad-back, .ph-back) :is(.mobile-nav-bar, .iv-bubble) { display: none !important; }
+}
