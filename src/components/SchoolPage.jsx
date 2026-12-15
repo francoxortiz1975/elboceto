@@ -211,7 +211,7 @@ function DeadlineWizard({ plan, init, onSave }) {
       {dots}
       <p className="nx-note" style={{ padding: 0 }}><b>{course ? course.name : ''}</b> · {choice && choice.part ? 'parte ' : ''}{choice ? (Sch.DEADLINE_KIND_ES[choice.kind]) : ''}</p>
       <div className="nx-row2">
-        <label className="nx-field"><span>Día</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus /></label>
+        <label className="nx-field"><span>Día</span><input className="nx-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="nx-field"><span>Hora (opcional)</span><input className="nx-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
       </div>
       <label className="nx-field"><span>Nombre</span><input className="nx-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} /></label>

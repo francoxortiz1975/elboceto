@@ -34,7 +34,10 @@
 .nx-pos { color: var(--green); } .nx-neg { color: var(--red); } .nx-warn { color: var(--amber); }
 .nx-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .nx-more { font-size: .74rem; color: var(--t2); }
-.nx-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nx-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.nx-row2 > .nx-field { min-width: 0; }
+/* iOS gives date and time fields their own width and opens a picker on focus: keep them inside their column */
+.nx-input[type="date"], .nx-input[type="time"] { display: block; width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
 .nx-stat { display: grid; gap: 2px; } .nx-stat b { font-size: 1.3rem; font-weight: 500; } .nx-stat span { font-size: .72rem; color: var(--t2); }
 
 /* top bar */
