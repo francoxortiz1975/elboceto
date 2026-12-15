@@ -20,6 +20,7 @@ import * as Fin from '../../src/lib/finance';
 import * as Sav from '../../src/lib/savings';
 import { weekBrief, todayStatus } from '../../src/lib/weekBrief';
 import { isAutoStart } from '../../src/lib/irisLaunch';
+import { reviewAgenda } from '../../src/lib/agendaReview';
 import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
 import * as Gs from '../../src/lib/goalSystems';
 import { allGoals } from '../../src/lib/goals';
@@ -1133,6 +1134,14 @@ server.registerTool('report_progress', {
     return { plan: next, result: `Avance registrado para el centro de mando (${a.name})${item_id && done ? '; bloque marcado como hecho' : ''}.` };
   });
   return text(out);
+}));
+
+server.registerTool('agenda_review', {
+  description: 'Qué se puede mejorar en los próximos días, ya calculado: choques (bloques encimados), bloques contra las reglas del usuario (horas despierto, comidas, horario de cada área), huecos libres, día más cargado y más ligero, y atrasados. Úsala antes de proponer cambios al horario.',
+  inputSchema: { days: z.number().int().min(1).max(14).optional().describe('Cuántos días desde hoy, por defecto 7') }
+}, safe(async ({ days }) => {
+  const { plan } = await readPlan(cfg);
+  return text(reviewAgenda(plan, { days: days || 7 }));
 }));
 
 server.registerTool('week_brief', {
