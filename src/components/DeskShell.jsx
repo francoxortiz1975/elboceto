@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Undo2, Redo2, Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Undo2, Redo2, Plus, Mic, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
@@ -18,6 +18,9 @@ const setSidebar = (hidden) => {
 };
 try { if (localStorage.getItem(HIDDEN_KEY) === '1') document.documentElement.classList.add('dk-hidden'); } catch { /* storage unavailable */ }
 
+// The voice call runs on the Mac itself (npm run iris:voz), so the button only makes sense on a computer of that kind.
+const onMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) && !navigator.maxTouchPoints;
+
 export function DeskNav({ path, className = '', tools }) {
   const [capture, setCapture] = useState(false);
   const item = ({ href, label, icon: Icon }) => (
@@ -34,6 +37,7 @@ export function DeskNav({ path, className = '', tools }) {
         <button type="button" className="dk-hide" onClick={() => setSidebar(true)} title="Ocultar la barra lateral" aria-label="Ocultar la barra lateral"><PanelLeftClose size={17} /></button>
       </div>
       {tools && tools.plan && <button type="button" className="dk-add" onClick={() => setCapture(true)} aria-haspopup="dialog"><Plus size={17} /> Añadir</button>}
+      {onMac && <a className="dk-item dk-call" href="http://127.0.0.1:5199" target="_blank" rel="noopener noreferrer" title="Se abre la llamada que corre en este Mac"><Mic size={18} strokeWidth={1.7} /> Llamar a IRIS</a>}
       <div className="dk-group">{DAILY.map(item)}</div>
       {GROUPS.map((g) => (
         <div key={g.title} className="dk-group">
