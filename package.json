@@ -18,7 +18,7 @@
     "iris:launcher": "node mcp/dist/iris-launcher.mjs --watch",
     "plan:restore": "node mcp/scripts/plan-restore.mjs",
     "iris:pin": "node mcp/scripts/iris-pin.mjs",
-    "iris:voz": "node mcp/src/iris-voice.mjs"
+    "iris:voz": "node mcp/dist/iris-voice.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

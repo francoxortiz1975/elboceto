@@ -1,0 +1,30 @@
+/* The bubble and the panel of the voice call. Dark like the shell, over any screen. */
+.iv-bubble { position: fixed; z-index: 1200; right: 18px; bottom: 18px; width: 52px; height: 52px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: #2f6bf0; color: #fff; box-shadow: 0 10px 28px -8px rgba(0, 0, 0, .7); }
+.iv-panel { position: fixed; z-index: 1200; top: 0; right: 0; bottom: 0; width: 340px; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #070b14; border-left: 1px solid rgba(255, 255, 255, .1); color: #eef2fa; font: 400 .92rem 'Geist Variable', system-ui, sans-serif; }
+.iv-panel header, .iv-panel form, .iv-row { display: flex; align-items: center; gap: 8px; }
+.iv-panel strong { letter-spacing: .14em; flex: 1; }
+.iv-panel select, .iv-panel input:not([type="checkbox"]), .iv-panel button { font: inherit; color: inherit; background: #0b101b; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; padding: 8px 10px; }
+.iv-panel button { display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+.iv-panel button:disabled { opacity: .4; cursor: default; }
+.iv-panel .iv-x { padding: 6px; }
+.iv-log { flex: 1; min-height: 0; overflow-y: auto; }
+.iv-log p { margin: 0 0 10px; white-space: pre-wrap; line-height: 1.45; overflow-wrap: anywhere; }
+.iv-log p.yo { color: #e0b15a; }
+.iv-log p.err { color: #e5604f; }
+.iv-state { color: #8391ad; font-size: .8rem; min-height: 1.2em; }
+.iv-panel .iv-call { background: #2f6bf0; border-color: transparent; font-weight: 600; }
+.iv-panel .iv-call.on { background: #c8473b; }
+.iv-row label { display: flex; align-items: center; gap: 6px; margin-left: auto; color: #8391ad; font-size: .75rem; }
+.iv-panel form input { flex: 1; min-width: 0; font-size: 16px !important; }
+
+/* computer: the screens make room, nothing is covered */
+@media (min-width: 900px) {
+  html.iv-open .nx-root:not(.embed):not(.ph-back), html.iv-open .dk-stage, html.iv-open .tk-root { right: 340px !important; }
+  html.iv-open .dk-view { right: 340px !important; width: auto; }
+  html.iv-open .reactive-floating-dock { right: 360px; }
+}
+/* phone: a low sheet above the dock, the app stays in view */
+@media (max-width: 768px) {
+  .iv-bubble { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .iv-panel { top: auto; left: 8px; right: 8px; width: auto; height: 46dvh; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; box-shadow: 0 -12px 40px -16px rgba(0, 0, 0, .8); }
+}

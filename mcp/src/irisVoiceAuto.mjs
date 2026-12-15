@@ -19,7 +19,7 @@ export async function ensureVoice() {
   if (!conf.apiKey || conf.auto === false) return false;
   if (await listening(Number(process.env.IRIS_VOZ_PORT) || 5199)) return false;
   const log = fs.openSync(path.join(os.homedir(), 'Library', 'Logs', 'iris-voice.log'), 'a');
-  const script = fileURLToPath(new URL('../src/iris-voice.mjs', import.meta.url)); // same place seen from src/ and from dist/
+  const script = fileURLToPath(new URL('../dist/iris-voice.mjs', import.meta.url)); // built; same place seen from src/ and from dist/
   spawn(process.execPath, [script], { detached: true, stdio: ['ignore', log, log], env: { ...process.env, IRIS_VOZ_NO_OPEN: '1', IRIS_VOZ_AUTO: '1' } }).unref();
   return true;
 }

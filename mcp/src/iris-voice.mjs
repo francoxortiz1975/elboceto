@@ -15,6 +15,7 @@ import { loadAreas } from './irisAreas.mjs';
 import { pinnedSession, pinnedDir, sessionExists, sessionInUse, cleanModel, cleanEffort, cleanPermissionMode, cleanDeny, DEFAULT_DENY } from './irisResume.mjs';
 import { speakable, takeSentences, VOICE_PROMPT, PROACTIVE_PROMPT, OPENING, SPOKEN_MAX } from './irisVoice.mjs';
 import { PAGE } from './irisVoicePage.mjs';
+import { startRelay } from './irisRelay.mjs';
 
 const PORT = Number(process.env.IRIS_VOZ_PORT) || 5199;
 const DIR = process.env.IRIS_VOZ_DIR || path.join(os.homedir(), '.config', 'boceto-mcp', 'voz');
@@ -168,9 +169,32 @@ function ask(name, text, out) {
   });
 }
 
-// ---------- the page, only for this computer ----------
+// One sentence of the person, from this page or from the app: hear it if it is sound, then ask.
+async function converse(name, opening, type, raw, out) {
+  if (!targets(loadAreas()).includes(name)) throw new Error('No conozco esa conversación.');
+  const text = opening ? (name === HUB ? OPENING : '') : type.startsWith('audio/') ? await hear(raw, type) : raw.toString('utf8').trim().slice(0, 4000);
+  if (text) { if (!opening) out({ heard: text }); await ask(name, text, out); }
+}
+
+// ---------- the page, only for this computer; the app comes in through the relay ----------
 function start() {
   let busy = false;
+  startRelay({
+    log: (m) => console.log(m),
+    hello: () => ({ voice: !!readConf().apiKey, targets: targets(loadAreas()) }),
+    quiet: () => { if (live) live.muted = true; },
+    hangUp: () => { stop(); busy = false; },
+    turn: async ({ con, kind, type, data }, out) => {
+      if (busy) { out({ error: 'Espera a que termine la respuesta anterior.' }); return; }
+      busy = true;
+      try {
+        const audio = kind === 'audio';
+        if (data.length > 6e6) throw new Error('Audio demasiado largo.');
+        await converse(con || HUB, kind === 'inicio', audio && /^audio\/[\w.+-]+$/.test(type) ? type : 'text/plain', Buffer.from(data, audio ? 'base64' : 'utf8'), out);
+      } catch (e) { out({ error: e.message }); }
+      busy = false;
+    }
+  });
   const hosts = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
   const body = (req) => new Promise((resolve, reject) => {
     const parts = [];
@@ -203,10 +227,7 @@ function start() {
       const type = String(req.headers['content-type'] || '');
       const raw = await body(req);
       const name = url.searchParams.get('con') || HUB;
-      if (!targets(loadAreas()).includes(name)) throw new Error('No conozco esa conversación.');
-      const opening = url.searchParams.has('inicio');
-      const text = opening ? (name === HUB ? OPENING : '') : type.startsWith('audio/') ? await hear(raw, type) : raw.toString('utf8').trim().slice(0, 4000);
-      if (text) { if (!opening) out({ heard: text }); await ask(name, text, out); }
+      await converse(name, url.searchParams.has('inicio'), type, raw, out);
     } catch (e) { out({ error: e.message }); }
     busy = false;
     res.end();
@@ -219,7 +240,7 @@ function start() {
   // Started by the launcher: after an update it leaves (between turns) and the launcher starts the new one within a minute.
   if (process.env.IRIS_VOZ_AUTO) {
     let stale = false;
-    fs.watch(path.dirname(fileURLToPath(import.meta.url)), (_e, f) => { if (/^(iris-voice|irisVoice|irisResume|irisAreas)/.test(f || '')) stale = true; });
+    fs.watch(path.dirname(fileURLToPath(import.meta.url)), (_e, f) => { if (f === 'iris-voice.mjs') stale = true; });
     setInterval(() => { if (stale && !busy) { stop(); process.exit(0); } }, 5000);
   }
   process.on('SIGINT', () => { stop(); process.exit(0); });
