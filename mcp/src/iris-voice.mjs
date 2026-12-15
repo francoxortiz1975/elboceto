@@ -129,15 +129,16 @@ function open(name) {
 function ask(name, text, out) {
   const conv = open(name);
   clearTimeout(conv.timer);
+  conv.muted = false;
   const voiced = !!readConf().apiKey;
   let buffer = '';
   let spoken = 0;
   let chain = Promise.resolve();
   const speak = (piece) => {
     const clean = speakable(piece);
-    if (!voiced || !clean || spoken >= SPOKEN_MAX) return;
+    if (!voiced || !clean || conv.muted || spoken >= SPOKEN_MAX) return;
     spoken += clean.length;
-    chain = chain.then(async () => out({ audio: await say(clean) })).catch((e) => { spoken = SPOKEN_MAX; out({ error: e.message }); });
+    chain = chain.then(async () => { if (!conv.muted) out({ audio: await say(clean) }); }).catch((e) => { spoken = SPOKEN_MAX; out({ error: e.message }); });
   };
   return new Promise((resolve) => {
     conv.onEvent = (e) => {
@@ -190,6 +191,7 @@ function start() {
     const origin = req.headers.origin;
     if (req.method !== 'POST' || req.headers['x-iris'] !== '1' || (origin && !hosts.includes(origin.replace(/^http:\/\//, '')))) { res.writeHead(403).end(); return; }
     if (url.pathname === '/colgar') { stop(); busy = false; res.writeHead(204).end(); return; }
+    if (url.pathname === '/callar') { if (live) live.muted = true; res.writeHead(204).end(); return; }
     if (url.pathname === '/voz') { const id = url.searchParams.get('id') || ''; if (/^[\w-]{5,40}$/.test(id)) saveConf({ spanishVoice: id }); res.writeHead(204).end(); return; }
     if (url.pathname !== '/turno') { res.writeHead(404).end(); return; }
     if (busy) { res.writeHead(409).end(); return; }
