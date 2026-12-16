@@ -26,7 +26,7 @@ const SWIPE_MAX_MS = 700;
 const sortKey = (it) => (it.urgent && !it.done ? -1 : typeof it.at === 'number' ? it.at : BAND_START[it.at] ?? 24 * 60 + 1); // urgent first
 const clampAt = (m) => Math.max(DAY_FROM, Math.min(DAY_TO - SNAP, Math.round(m / SNAP) * SNAP));
 // Work that is not the person's own to tick through the day: what IRIS opens by herself and the pieces of the development queue.
-const isBackstage = (it) => !!(it.dev || (it.iris && it.iris.launch === true));
+export const isBackstage = (it) => !!(it.dev || (it.iris && it.iris.launch === true));
 const toMin = (hhmm) => (/^\d{2}:\d{2}$/.test(hhmm || '') ? Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) : null);
 
 function relName(iso, today) {
@@ -59,6 +59,28 @@ const LockIcon = () => (
     <path d="M3.8 5.2V3.8a2.2 2.2 0 0 1 4.4 0v1.4" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
   </svg>
 );
+
+// One block as a row: tick, time and length, title, area, and "⋯" for everything else. Also used by the home screens.
+export function DayRow({ it, area, color, showDay, now, onToggle, onOpen }) {
+  const timed = typeof it.at === 'number';
+  return (
+    <li className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}`} style={{ '--c': color }}>
+      <button
+        type="button" role="checkbox" aria-checked={it.done} className="md-chk"
+        aria-label={`${it.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${it.text || 'sin título'}`}
+        onClick={onToggle}
+      >
+        <span className="md-box" aria-hidden="true" />
+      </button>
+      <button type="button" className="md-body" onClick={onOpen} aria-label={`Abrir: ${it.text || 'sin título'}`}>
+        <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}</span>
+        <span className="md-title">{it.text || '(sin título)'}</span>
+        <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
+      </button>
+      <button type="button" className="md-more" aria-label="Opciones del bloque" onClick={onOpen}>⋯</button>
+    </li>
+  );
+}
 
 export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, onSeen }) {
   const [clock, setClock] = useState(() => new Date());
@@ -197,27 +219,10 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
     if (sheet && sheet.kind === 'item' && !openItem) setSheet(null);
   }, [sheet, openItem]);
 
-  const renderRow = (it, { showDay }) => {
-    const area = areaById(it.area);
-    const timed = typeof it.at === 'number';
-    return (
-      <li key={it.id} className={`md-row${it.done ? ' done' : ''}`} style={{ '--c': colorOf(area) }}>
-        <button
-          type="button" role="checkbox" aria-checked={it.done} className="md-chk"
-          aria-label={`${it.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${it.text || 'sin título'}`}
-          onClick={() => toggleDone(it)}
-        >
-          <span className="md-box" aria-hidden="true" />
-        </button>
-        <button type="button" className="md-body" onClick={() => setSheet({ kind: 'item', id: it.id })} aria-label={`Abrir: ${it.text || 'sin título'}`}>
-          <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}</span>
-          <span className="md-title">{it.text || '(sin título)'}</span>
-          <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
-        </button>
-        <button type="button" className="md-more" aria-label="Opciones del bloque" onClick={() => setSheet({ kind: 'item', id: it.id })}>⋯</button>
-      </li>
-    );
-  };
+  const renderRow = (it, { showDay }) => (
+    <DayRow key={it.id} it={it} area={areaById(it.area)} color={colorOf(areaById(it.area))} showDay={showDay}
+      onToggle={() => toggleDone(it)} onOpen={() => setSheet({ kind: 'item', id: it.id })} />
+  );
 
   const dayName = relName(viewDay, today);
 
@@ -404,7 +409,7 @@ function AddSheet({ areas, colorOf, dayText, initialArea, onClose, onAdd }) {
   );
 }
 
-function ItemSheet({ plan, it, areas, colorOf, today, onPatch, onReschedule, onDelete, onClose }) {
+export function ItemSheet({ plan, it, areas, colorOf, today, onPatch, onReschedule, onDelete, onClose }) {
   const [view, setView] = useState('main'); // 'main' | 'move'
   const [text, setText] = useState(it.text || '');
   const [confirmDel, setConfirmDel] = useState(false);

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronRight, X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
@@ -12,9 +12,11 @@ import { TodayActions, GroceryCard } from './TodayActions';
 import { SavingsPanel } from './SavingsPanel';
 import { GoalRing } from './GoalRing';
 import { WeekGlance } from './WeekGlance';
+import { HomeDay } from './HomeDay';
+import { isBackstage } from './MobileDayView';
 import { GoalTimeline } from './GoalTimeline';
 import { AreaGoals } from './AreaGoals';
-import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone, uid, isAuto } from '../lib/areaPlan';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone, uid } from '../lib/areaPlan';
 import { WhenPicker, slotFor } from './WhenPicker';
 import { addInbox, inboxOf } from '../lib/inbox';
 import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
@@ -107,7 +109,6 @@ export function PhoneHome({ plan, onChange, onGo }) {
   const now = useNow(30000);
   const today = isoOf(now);
   const [picked, setPicked] = useState(null);
-  const [all, setAll] = useState(false);
   const nodes = useMemo(() => mapNodes(plan, now), [plan, now]);
   const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
   const sel = nodes.find((n) => n.id === picked) || null;
@@ -116,12 +117,11 @@ export function PhoneHome({ plan, onChange, onGo }) {
   const pos = ringPositions(nodes.length);
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const hide = hidesDone(plan);
+  const own = day.list.filter((i) => !isBackstage(i)); // what is counted: the person's own
   const pending = day.list.filter((i) => !(hide && i.done));
-  const shown = all ? pending : pending.slice(0, 5);
   const next = nextRun(plan);
   const unclosed = runs(plan).filter((r) => r.kind === 'open').length;
   const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
-  const toggle = (it) => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, done: !it.done } : i)) }));
   const openArea = (n) => { if (n.href.startsWith('/?')) { setPicked(null); onGo('board'); } else window.location.href = n.href; };
 
   return (
@@ -146,19 +146,11 @@ export function PhoneHome({ plan, onChange, onGo }) {
           ))}
         </div>
 
-        <Card href="/?view=planner&tab=day" onOpen={() => onGo('day')} title={`Hoy · ${day.done} de ${day.list.length}`}>
+        <Card href="/?view=planner&tab=day" onOpen={() => onGo('day')} title={`Hoy · ${own.filter((i) => i.done).length} de ${own.length}`}>
           {day.classes > 0 && <div className="mo-classes mo-mu mo-mono">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</div>}
           {pending.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
-          <ul className="mo-list mo-today ph-today">
-            {shown.map((i) => (
-              <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
-                <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="mo-check" onClick={() => toggle(i)}><Check size={14} /></button>
-                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}{isAuto(i) && <em className="mo-auto">automática</em>}</span>
-              </li>
-            ))}
-          </ul>
+          <HomeDay plan={plan} onChange={onChange} list={day.list} current={day.current} today={today} hide={hide} />
           <div className="ph-row">
-            {pending.length > 5 && <button type="button" className="mo-btn" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver las ${pending.length}`}</button>}
             <button type="button" className="mo-btn" onClick={() => onChange(toggleHideDone)}>{hide ? 'Mostrar hechas' : 'Ocultar hechas'}</button>
           </div>
         </Card>

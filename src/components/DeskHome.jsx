@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { NowStrip } from './NowStrip';
 import { TodayActions, GroceryCard } from './TodayActions';
 import { AreaDrawer } from './AreaDrawer';
@@ -8,7 +8,7 @@ import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
 import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
-import { AREA_COLORS, isoOf, fmtMin, dayLabel, isAuto } from '../lib/areaPlan';
+import { AREA_COLORS, isoOf, fmtMin, dayLabel } from '../lib/areaPlan';
 import { addInbox, inboxSorted } from '../lib/inbox';
 import { upcoming, hasSchool } from '../lib/school';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
@@ -17,6 +17,8 @@ import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { Card } from './Card';
 import { WeekGlance } from './WeekGlance';
+import { HomeDay } from './HomeDay';
+import { isBackstage } from './MobileDayView';
 import { GoalRing } from './GoalRing';
 import { GoalTimeline } from './GoalTimeline';
 import { consistency } from '../lib/goalSystems';
@@ -39,7 +41,7 @@ export function DeskHome({ plan, onChange }) {
   const sleep = sleepLeft(now);
   const pos = ringPositions(nodes.length);
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
-  const shown = day.list.filter((i) => !i.done);
+  const shown = day.list.filter((i) => !i.done && !isBackstage(i));
   const inbox = inboxSorted(plan);
   const dates = hasSchool(plan) ? upcoming(plan, today).slice(0, 5) : [];
   const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
@@ -47,7 +49,6 @@ export function DeskHome({ plan, onChange }) {
   const tk = ml ? ticketsOverview(plan, ml.id) : null;
   const next = nextRun(plan);
   const unclosed = runs(plan).filter((r) => r.kind === 'open').length;
-  const toggle = (it) => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === it.id ? { ...i, done: !it.done } : i)) }));
   const capture = (e) => { e.preventDefault(); if (!note.trim()) return; onChange((p) => addInbox(p, note)); setNote(''); };
 
   return (
@@ -104,14 +105,7 @@ export function DeskHome({ plan, onChange }) {
         <Card href="/?view=planner&tab=day" title={`Lo que queda hoy · ${shown.length}`}>
           {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
           {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
-          <ul className="mo-list mo-today">
-            {shown.map((i) => (
-              <li key={i.id} className={i.done ? 'done' : i.id === day.current ? 'now' : ''}>
-                <button type="button" role="checkbox" aria-checked={i.done} aria-label={`${i.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${i.text}`} className="mo-check" onClick={() => toggle(i)}><Check size={12} /></button>
-                <span className="mo-mono">{typeof i.at === 'number' ? fmtMin(i.at) : '—'}</span><span className="mo-t">{i.text}{isAuto(i) && <em className="mo-auto">automática</em>}</span>
-              </li>
-            ))}
-          </ul>
+          <HomeDay plan={plan} onChange={onChange} list={day.list} current={day.current} today={today} hide />
           {day.done > 0 && <div className="mo-mu mo-mono" style={{ marginTop: 6 }}>{day.done} {day.done === 1 ? 'hecha' : 'hechas'}</div>}
         </Card>
         {dates.length > 0 && (

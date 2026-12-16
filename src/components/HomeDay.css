@@ -1,0 +1,7 @@
+/* The home screens are always dark: the Day view's colours, fixed here so the rows look the same in either app theme. */
+.hd { --bg-book: #07090f; --bg-note: #0d121d; --text-ink: #eef2fa; --text-muted: #8b96ad; --text-subtle: #66708a; --ink-rgb: 238, 242, 250; --radius-md: 14px; --border-strong: 1px solid rgba(255,255,255,.14); --border-hairline: 1px solid rgba(255,255,255,.08); --font-body: 'Geist Variable', system-ui, sans-serif; --font-title: var(--font-body); --font-mono: var(--font-body); color: var(--text-ink); }
+.nx-root .hd ul, .hd ul { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.hd button { font-family: inherit; color: inherit; }
+.hd .md-area { color: var(--c); }
+.hd .md-more { color: var(--text-muted); }
+.hd .md-row.now { box-shadow: inset 0 0 0 1px var(--c); }
