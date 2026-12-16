@@ -25,7 +25,7 @@ const srv = http.createServer((req, res) => {
     const j = body ? JSON.parse(body) : {};
     const send = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (j.p_token !== 'secret') return send(400, { message: 'invalid token' });
-    if (req.url.endsWith('mcp_plan_get')) return send(200, [{ plan: db.plan, updated_at: db.stamp }]);
+    if (req.url.split('?')[0].endsWith('mcp_plan_get')) return send(200, [{ plan: db.plan, updated_at: db.stamp }]);
     if (req.url.endsWith('mcp_plan_set')) {
       if (conflictOnce) { conflictOnce = false; db.n++; db.stamp = `2026-01-01T00:00:0${db.n}.000001+00:00`; return send(400, { message: 'conflict' }); }
       if (j.p_expected !== db.stamp) return send(400, { message: 'conflict' });

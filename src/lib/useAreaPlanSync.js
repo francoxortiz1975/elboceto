@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { pullAreaPlan, pushAreaPlan } from './areaPlanCloud';
+import { pullAreaPlan, pullAreaPlanStamp, pushAreaPlan } from './areaPlanCloud';
 import { savePlan, wipedBy, restoreOver } from './areaPlanSyncCore';
 
 // Keeps the area plan the same on every device, without Realtime:
@@ -119,6 +119,9 @@ export function useAreaPlanSync(user, plan, setPlan) {
       if (busy.current) return;
       busy.current = true;
       try {
+        // Nothing new up there since this device last looked: no need to download the whole plan again.
+        const seen = meta.current.lastSeenCloud;
+        if (seen && await pullAreaPlanStamp(userId) === seen) return;
         const cloud = await pullAreaPlan(userId);
         if (cancelled) return;
         if (!cloud) {
@@ -153,8 +156,8 @@ export function useAreaPlanSync(user, plan, setPlan) {
         console.error('Error cargando el plan por áreas:', e);
       } finally {
         busy.current = false;
+        pushRef.current();
       }
-      pushRef.current();
     };
 
     const onVisibility = () => {

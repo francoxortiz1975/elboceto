@@ -5,6 +5,7 @@ import { applyOffPeak } from '../../src/lib/offPeak.js';
 import { settleTimes, needsTime } from '../../src/lib/settle.js';
 import { fmtMin } from '../../src/lib/areaPlan.js';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -42,10 +43,44 @@ async function rpc(cfg, name, body) {
   return data;
 }
 
+// The plan weighs over a megabyte and the launcher asks every minute, so only its date is asked first: the whole plan is
+// downloaded when that date changed. The copy lives in memory and, for the real cloud, on disk (the launcher is a new process each time).
+const kept = new Map();
+const cacheFile = (cfg) => (/^https:/.test(cfg.url)
+  ? path.join(os.homedir(), '.config', 'boceto-mcp', `plan-cache-${createHash('sha256').update(`${cfg.url}|${cfg.token}`).digest('hex').slice(0, 12)}.json`)
+  : null);
+const firstRow = (rows) => (Array.isArray(rows) ? rows[0] : rows);
+
+function cached(cfg, stamp) {
+  let c = kept.get(cfg.token);
+  if (!c && cacheFile(cfg)) {
+    try { c = JSON.parse(fs.readFileSync(cacheFile(cfg), 'utf8')); } catch { /* no copy yet */ }
+  }
+  return c && c.stamp === stamp ? c : null;
+}
+
+function keep(cfg, stamp, text) {
+  const c = { stamp, text };
+  kept.set(cfg.token, c);
+  const file = cacheFile(cfg);
+  if (!file) return;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(`${file}.${process.pid}`, JSON.stringify(c), { mode: 0o600 });
+    fs.renameSync(`${file}.${process.pid}`, file);
+  } catch { /* the copy only saves traffic */ }
+}
+
 export async function readPlan(cfg) {
-  const rows = await rpc(cfg, 'mcp_plan_get', { p_token: cfg.token });
-  const row = Array.isArray(rows) ? rows[0] : rows;
-  if (!row || !row.plan) throw new Error('No hay plan en la nube para este token (¿token revocado, o el plan aún no se ha guardado desde la app?).');
+  const body = { p_token: cfg.token };
+  const missing = 'No hay plan en la nube para este token (¿token revocado, o el plan aún no se ha guardado desde la app?).';
+  const head = firstRow(await rpc(cfg, 'mcp_plan_get?select=updated_at', body));
+  if (!head) throw new Error(missing);
+  const same = cached(cfg, head.updated_at);
+  if (same) return { plan: JSON.parse(same.text), stamp: same.stamp };
+  const row = firstRow(await rpc(cfg, 'mcp_plan_get', body));
+  if (!row || !row.plan) throw new Error(missing);
+  keep(cfg, row.updated_at, JSON.stringify(row.plan));
   return { plan: row.plan, stamp: row.updated_at };
 }
 

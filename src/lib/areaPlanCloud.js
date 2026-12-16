@@ -3,6 +3,14 @@ import { supabase } from './supabaseClient';
 // The whole plan lives in one row per user (see supabase/area_plans.sql).
 // updated_at is stamped by the server, so devices never compare their clocks.
 
+// Just the date of the cloud copy, to know whether it is worth downloading the whole plan.
+export async function pullAreaPlanStamp(userId) {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('area_plans').select('updated_at').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data ? data.updated_at : null;
+}
+
 export async function pullAreaPlan(userId) {
   if (!supabase) return null;
   const { data, error } = await supabase
