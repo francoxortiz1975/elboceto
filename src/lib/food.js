@@ -33,7 +33,7 @@ export const BASE_RECIPES = [
 ];
 
 // thumbnails in public/comida; a recipe without one shows its emoji
-const PHOTOS = new Set(['bolo', 'burger', 'ensalada', 'espinaca', 'huevos', 'pesto', 'salmon', 'salteado', 'tostada', 'wrap', 'yogur']);
+const PHOTOS = new Set(['atun', 'bolo', 'burger', 'ensalada', 'espinaca', 'fruta', 'huevos', 'lentejas', 'milanesa', 'patatas', 'pesto', 'salmon', 'salteado', 'tostada', 'wrap', 'wrapfrejol', 'yogur']);
 export const photoOf = (id) => (PHOTOS.has(id) ? `/comida/${id}.jpg` : null);
 
 export const foodOf = (plan) => ({ days: ((plan.food || {}).days) || {}, recipes: ((plan.food || {}).recipes) || [], cookies: ((plan.food || {}).cookies) || [] });
