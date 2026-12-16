@@ -130,6 +130,8 @@ export function mergePlans(base, local, cloud) {
       const g = (x) => x || {};
       out.grocery = { items: mergeById(g(b.grocery).items, g(local.grocery).items, g(cloud.grocery).items), trips: mergeById(g(b.grocery).trips, g(local.grocery).trips, g(cloud.grocery).trips) };
     }
+    // each train on its own: a tab left open must not drop one noted from outside
+    else if (k === 'trips') { const t = (x) => x || {}; out.trips = { ...mergeKeys(t(b.trips), t(local.trips), t(cloud.trips)), booked: mergeById(t(b.trips).booked, t(local.trips).booked, t(cloud.trips).booked) }; }
     else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];
   });
