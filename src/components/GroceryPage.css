@@ -15,3 +15,4 @@
 .gr-stats div { display: grid; gap: 2px; } .gr-stats b { font: 500 1.35rem var(--mo-m); } .gr-stats span { font-size: .7rem; color: var(--mo-mu); }
 .gr-trips li { display: grid; grid-template-columns: minmax(0,1fr) auto 30px; gap: 8px; align-items: center; min-height: 38px; border-top: 1px solid rgba(130,180,255,.1); }
 @container (max-width: 640px) { .gr-stats { grid-template-columns: 1fr 1fr; } }
+.gr-aisle { flex: none; width: 30px; background: transparent; border: 0; color: var(--mo-mu); opacity: .55; cursor: pointer; }

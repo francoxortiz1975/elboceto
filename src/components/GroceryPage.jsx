@@ -37,8 +37,8 @@ export function GroceryPage({ plan, onChange }) {
           <button type="submit" className="mo-btn go" disabled={!name.trim()}><Plus size={14} /> Añadir</button>
         </form>
         {list.length === 0 && <p className="mo-mu">La lista está vacía.</p>}
-        {Object.entries(S.KINDS).map(([k, [label]]) => {
-          const mine = list.filter((i) => (i.kind || 'otro') === k);
+        {S.AISLES.map(([k, label]) => {
+          const mine = list.filter((i) => S.aisleOf(i) === k);
           if (!mine.length) return null;
           return (
             <div key={k}>
@@ -46,6 +46,7 @@ export function GroceryPage({ plan, onChange }) {
               <ul className="gr-list">{mine.map((i) => (
                 <li key={i.id} className={i.got ? 'got' : ''}>
                   <button type="button" className="gr-tick" role="checkbox" aria-checked={!!i.got} onClick={() => onChange((p) => S.editProduct(p, i.id, { got: !i.got }))}><span className="box"><Check size={16} /></span><span className="name">{i.name}</span></button>
+                  <select className="gr-aisle" aria-label={`Sección de ${i.name}`} value={S.aisleOf(i)} onChange={(e) => onChange((p) => S.editProduct(p, i.id, { aisle: e.target.value }))}>{S.AISLES.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select>
                   <button type="button" className="gp-x" aria-label={`Quitar ${i.name} de la lista`} onClick={() => onChange((p) => ((i.bought || []).length ? S.editProduct(p, i.id, { need: false, got: false }) : S.removeProduct(p, i.id)))}><Trash2 size={15} /></button>
                 </li>
               ))}</ul>

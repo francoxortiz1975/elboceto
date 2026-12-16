@@ -5,6 +5,25 @@ import { parseAmount, round2, totals } from './finance';
 
 export const KINDS = { fresco: ['Fresco', 7], congelado: ['Congelado', 21], despensa: ['Despensa', 30], otro: ['Otro', 30] };
 export const TARGET_TRIPS = 2; // a month
+
+// The aisles in the order they are walked in the person's Lidl; what fits none goes last.
+export const AISLES = [
+  ['vegetales', 'Vegetales y fruta', 'aguacate|tomate|pepino|concombre|limon|cebolla|lechuga|rucula|pimiento|manzana|naranja|banano|platano|fruta|verdura|zanahoria|ajo|patata|brocoli|espinaca'],
+  ['carnes', 'Carnes', 'pollo|carne|jamon|pavo|salchicha|milanesa|cerdo|res|pescado'],
+  ['pastas', 'Pastas y arroz', 'pasta|arroz|pesto|quinoa'],
+  ['cereales', 'Cereales y galletas', 'cereal|galleta|cookie|avena|granola'],
+  ['enlatados', 'Enlatados', 'atun|pasta de tomate|lata|frejol|frijol|lenteja|garbanzo|maiz|conserva'],
+  ['lacteos', 'Yogures y lácteos', 'yog|leche|queso|parmesano|mantequilla|crema'],
+  ['otros', 'Otros (pan, huevos, café…)', '']
+];
+export function aisleOf(item) {
+  if (AISLES.some(([k]) => k === item.aisle)) return item.aisle;
+  const n = ` ${norm(item.name)}`;
+  // the longest word that matches wins, so "pasta de tomate" is a can and not pasta or a vegetable
+  let best = ['otros', 0];
+  AISLES.forEach(([key, , words]) => words.split('|').filter(Boolean).forEach((w) => { if (n.includes(` ${w}`) && w.length > best[1]) best = [key, w.length]; }));
+  return best[0];
+}
 export const groceryOf = (plan) => ({ items: ((plan.grocery || {}).items) || [], trips: ((plan.grocery || {}).trips) || [] });
 const put = (plan, patch) => ({ ...plan, grocery: { ...groceryOf(plan), ...patch } });
 export const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
