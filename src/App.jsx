@@ -28,6 +28,7 @@ import { TripsPage } from './components/TripsPage';
 import { FutureProjects } from './components/FutureProjects';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
+import { WeekPage } from './components/WeekPage';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
 import { settleTimes, needsTime } from './lib/settle';
 import { applyOffPeak, peakItems, withTempo } from './lib/offPeak';
@@ -179,6 +180,18 @@ export default function App() {
     return next;
   }), []);
   useEffect(() => { saveAreaPlan(areaPlan); }, [areaPlan]);
+  // The real time something was ticked (only for today's things, and only by hand): what /semana learns from.
+  const doneBefore = useRef(null);
+  useEffect(() => {
+    const prev = doneBefore.current;
+    doneBefore.current = new Map(areaPlan.items.map((i) => [i.id, !!i.done]));
+    if (!prev || Date.now() - lastInput.current > 4000) return;
+    const day = isoOf(new Date());
+    const just = new Set(areaPlan.items.filter((i) => i.done && i.day === day && prev.get(i.id) === false).map((i) => i.id));
+    if (!just.size) return;
+    const now = new Date().toISOString();
+    setAreaPlan((p) => ({ ...p, items: p.items.map((i) => (just.has(i.id) ? { ...i, doneAt: now } : i)) }));
+  }, [areaPlan]);
   // Blocks the scheduler creates by itself (fixed events marked "en el calendario", weekly habits): run when the app opens,
   // when the day changes and when their rules change. Idempotent, so it only touches the plan when something is missing.
   // todayKey follows the clock, so a tab left open across midnight notices the new day.
@@ -1038,6 +1051,7 @@ function parseTextToBlocks(rawText) {
   // objectives (all of them, and one page each) and the supermarket
   if (path === '/objetivos') return shell(<GoalsIndex plan={areaPlan} onChange={editPlan} />);
   if (path.startsWith('/objetivos/')) return shell(<GoalPage plan={areaPlan} id={path.split('/')[2]} onChange={editPlan} />);
+  if (path === '/semana') return shell(<WeekPage plan={areaPlan} />);
   if (path === '/viajes') return shell(<TripsPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/super') return shell(<GroceryPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/proyectos') return shell(<FutureProjects plan={areaPlan} onChange={editPlan} />);
