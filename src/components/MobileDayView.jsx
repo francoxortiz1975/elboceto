@@ -7,6 +7,7 @@ import { WhenPicker, slotFor } from './WhenPicker';
 import { placeFor } from '../lib/settle';
 import { openReel } from '../lib/contentPlan';
 import { PlanTabs } from './PlanTabs';
+import { DayRows, StyleToggle, useDayStyle } from './DayRows';
 import './MobileDayView.css';
 
 // The day as a phone wants it: the areas as a bar, a checklist below, and nothing that moves or creates by
@@ -61,10 +62,10 @@ const LockIcon = () => (
 );
 
 // One block as a row: tick, time and length, title, area, and "⋯" for everything else. Also used by the home screens.
-export function DayRow({ it, area, color, showDay, now, onToggle, onOpen }) {
+export function DayRow({ it, area, color, showDay, now, late, onToggle, onOpen }) {
   const timed = typeof it.at === 'number';
   return (
-    <li className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}`} style={{ '--c': color }}>
+    <li className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}${late ? ' late' : ''}`} style={{ '--c': color }}>
       <button
         type="button" role="checkbox" aria-checked={it.done} className="md-chk"
         aria-label={`${it.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${it.text || 'sin título'}`}
@@ -73,7 +74,7 @@ export function DayRow({ it, area, color, showDay, now, onToggle, onOpen }) {
         <span className="md-box" aria-hidden="true" />
       </button>
       <button type="button" className="md-body" onClick={onOpen} aria-label={`Abrir: ${it.text || 'sin título'}`}>
-        <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}</span>
+        <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}{late ? ` · ${late}` : ''}</span>
         <span className="md-title">{it.text || '(sin título)'}</span>
         <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
       </button>
@@ -219,8 +220,10 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
     if (sheet && sheet.kind === 'item' && !openItem) setSheet(null);
   }, [sheet, openItem]);
 
-  const renderRow = (it, { showDay }) => (
-    <DayRow key={it.id} it={it} area={areaById(it.area)} color={colorOf(areaById(it.area))} showDay={showDay}
+  const [dayStyle, toggleStyle] = useDayStyle();
+  const nowMin = isToday ? clock.getHours() * 60 + clock.getMinutes() : null;
+  const renderRow = (it, { showDay, late }) => (
+    <DayRow key={it.id} it={it} area={areaById(it.area)} color={colorOf(areaById(it.area))} showDay={showDay} late={late}
       onToggle={() => toggleDone(it)} onOpen={() => setSheet({ kind: 'item', id: it.id })} />
   );
 
@@ -282,7 +285,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
         {shownDay.length > 0 && (
           <section aria-label={`Tareas de ${dayName}`}>
             {shownOverdue.length > 0 && <h2 className="md-sec">{dayName}</h2>}
-            <ul>{shownDay.map((it) => renderRow(it, { showDay: false }))}</ul>
+            <DayRows style={dayStyle} items={shownDay} busy={dayItems.filter(mine)} now={nowMin} row={(it, late) => renderRow(it, { showDay: false, late })} />
           </section>
         )}
         {shown.length === 0 && hiddenDone > 0 && (
@@ -304,6 +307,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
             {showAuto && <ul>{shownAuto.map((it) => renderRow(it, { showDay: it.day !== viewDay }))}</ul>}
           </section>
         )}
+        {shownDay.length > 0 && <StyleToggle style={dayStyle} onToggle={toggleStyle} />}
       </div>
 
       <button type="button" className="md-fab" onClick={() => setSheet({ kind: 'add' })}>
