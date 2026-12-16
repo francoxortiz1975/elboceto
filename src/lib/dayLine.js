@@ -46,3 +46,13 @@ export function timeline(shown, busy, now = null) {
   shown.filter((i) => !timed(i)).forEach((it) => out.push({ type: 'item', key: it.id, it, late: '' }));
   return out;
 }
+
+// Where a block dropped between others starts: stuck to the one above; on top of everything, just before the one below.
+// afterNow: it was dropped below the "now" line, so it can't start in the past.
+export function dropTime({ above, below, dur, now = null, afterNow = false, from, to, step }) {
+  let at = above ? above.at + durOf(above) : afterNow ? now : below ? below.at - dur : null;
+  if (at === null) return null;
+  if (afterNow && now !== null) at = Math.max(at, now);
+  at = Math.ceil(at / step) * step;
+  return Math.max(from, Math.min(to - dur, at));
+}

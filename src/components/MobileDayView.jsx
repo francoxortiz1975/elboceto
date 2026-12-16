@@ -8,6 +8,7 @@ import { placeFor } from '../lib/settle';
 import { openReel } from '../lib/contentPlan';
 import { PlanTabs } from './PlanTabs';
 import { DayRows, StyleToggle, useDayStyle } from './DayRows';
+import { dropTime } from '../lib/dayLine';
 import './MobileDayView.css';
 
 // The day as a phone wants it: the areas as a bar, a checklist below, and nothing that moves or creates by
@@ -62,10 +63,14 @@ const LockIcon = () => (
 );
 
 // One block as a row: tick, time and length, title, area, and "⋯" for everything else. Also used by the home screens.
-export function DayRow({ it, area, color, showDay, now, late, onToggle, onOpen }) {
+export function DayRow({ it, area, color, showDay, now, late, grip, drag, onToggle, onOpen }) {
   const timed = typeof it.at === 'number';
   return (
-    <li className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}${late ? ' late' : ''}`} style={{ '--c': color }}>
+    <li
+      data-id={it.id}
+      className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}${grip ? ' movable' : ''}${drag && drag.id === it.id ? ' dragging' : ''}${drag && drag.over === it.id ? ` drop-${drag.side}` : ''}`}
+      style={{ '--c': color, ...(drag && drag.id === it.id ? { transform: `translateY(${drag.dy}px)` } : {}) }}
+    >
       <button
         type="button" role="checkbox" aria-checked={it.done} className="md-chk"
         aria-label={`${it.done ? 'Marcar pendiente' : 'Marcar hecho'}: ${it.text || 'sin título'}`}
@@ -78,6 +83,7 @@ export function DayRow({ it, area, color, showDay, now, late, onToggle, onOpen }
         <span className="md-title">{it.text || '(sin título)'}</span>
         <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
       </button>
+      {grip && <button type="button" className="md-grip" aria-label={`Mover: ${it.text || 'sin título'} (arrastra)`} {...grip}><span aria-hidden="true">≡</span></button>}
       <button type="button" className="md-more" aria-label="Opciones del bloque" onClick={onOpen}>⋯</button>
     </li>
   );
@@ -222,8 +228,56 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
 
   const [dayStyle, toggleStyle] = useDayStyle();
   const nowMin = isToday ? clock.getHours() * 60 + clock.getMinutes() : null;
+  // ── dragging by the handle ────────────────────────────────────────────
+  // Only the handle drags (the rest of the row still scrolls and swipes). The block takes the hour of where it lands.
+  const [drag, setDrag] = useState(null); // { id, dy, over, side }
+  const dragRef = useRef(null);
+  const listRef = useRef(null);
+  const gripFor = (it) => ({
+    onPointerDown: (e) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragRef.current = { id: it.id, y: e.clientY, scroll: listRef.current.scrollTop, over: null, side: null, afterNow: false, aboveId: null, belowId: null, moved: false };
+      setDrag({ id: it.id, dy: 0 });
+    },
+    onPointerMove: (e) => {
+      const d = dragRef.current;
+      if (!d || d.id !== it.id) return;
+      const box = listRef.current.getBoundingClientRect();
+      if (e.clientY > box.bottom - 90) listRef.current.scrollTop += 10;
+      else if (e.clientY < box.top + 50) listRef.current.scrollTop -= 10;
+      const dy = e.clientY - d.y + listRef.current.scrollTop - d.scroll;
+      d.moved = d.moved || Math.abs(dy) > 12;
+      // the rows and the "now" line in screen order, without the one in the hand
+      const marks = [...e.currentTarget.closest('ul').children]
+        .filter((li) => li.classList.contains('tl-now') || (li.dataset.id && li.dataset.id !== it.id));
+      const before = marks.filter((li) => { const r = li.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; });
+      const rows = (list) => list.filter((li) => li.dataset.id);
+      const above = rows(before).pop();
+      const below = rows(marks.slice(before.length))[0];
+      d.aboveId = above ? above.dataset.id : null;
+      d.belowId = below ? below.dataset.id : null;
+      d.afterNow = before.some((li) => li.classList.contains('tl-now'));
+      d.over = d.belowId || d.aboveId;
+      d.side = d.belowId ? 'before' : 'after';
+      setDrag({ id: d.id, dy, over: d.over, side: d.side });
+    },
+    onPointerUp: (e) => {
+      e.stopPropagation();
+      const d = dragRef.current;
+      dragRef.current = null;
+      setDrag(null);
+      if (!d || !d.moved) return;
+      const byId = (id) => { const x = plan.items.find((i) => i.id === id); return x && typeof x.at === 'number' ? x : null; };
+      const at = dropTime({ above: byId(d.aboveId), below: byId(d.belowId), dur: durOf(it), now: nowMin, afterNow: d.afterNow, from: DAY_FROM, to: DAY_TO, step: SNAP });
+      if (at !== null && at !== it.at) reschedule(it, { at }, `Movida a las ${fmtMin(at)}`);
+    },
+    onPointerCancel: () => { dragRef.current = null; setDrag(null); }
+  });
+  const canDrag = (it) => it.day === viewDay && !it.done && !it.lock && !isBackstage(it);
   const renderRow = (it, { showDay, late }) => (
     <DayRow key={it.id} it={it} area={areaById(it.area)} color={colorOf(areaById(it.area))} showDay={showDay} late={late}
+      grip={!showDay && canDrag(it) ? gripFor(it) : null} drag={drag}
       onToggle={() => toggleDone(it)} onOpen={() => setSheet({ kind: 'item', id: it.id })} />
   );
 
@@ -272,7 +326,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
       </div>
 
       <div
-        className="md-list"
+        className="md-list" ref={listRef}
         onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
         onClickCapture={swallowSwipeClick}
       >
