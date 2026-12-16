@@ -35,10 +35,13 @@ export function note(plan, args) {
   throw new Error(`No entiendo: ${args.join(' ')}`);
 }
 
-// From 48 h before the train, every 8 h, until it is confirmed or the deadline passes.
+// Two days before the train, from 7:30 every 3 h; if none worked, one last try early the day before (it closes at 17:00).
 function confirmSlot(b, now) {
-  const from = fromIso(b.date); from.setHours(Number(b.time.slice(0, 2)) - 48, Number(b.time.slice(3, 5)), 0, 0);
-  return now < from || now >= confirmDeadline(b) ? -1 : Math.floor((now - from) / (8 * 3600000));
+  if (now >= confirmDeadline(b)) return -1;
+  const day = isoOf(now);
+  const min = now.getHours() * 60 + now.getMinutes();
+  if (day === addDays(b.date, -2)) return min < SEARCH_FROM ? -1 : Math.floor((min - SEARCH_FROM) / 180);
+  return day === addDays(b.date, -1) && min >= SEARCH_FROM ? 99 : -1;
 }
 
 // Every pass: search once a day from 7:30 for the legs that are open and empty, then send Claude for one thing if it is due.
@@ -90,6 +93,7 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, s
     if (b.planned || b.confirmed || weekendPlan(trips, b.weekend).off) continue;
     const slot = confirmSlot(b, now);
     if (slot >= 0 && state.confirm[b.id] !== `${b.date} ${slot}`) { job = { kind: 'confirm', train: b }; state.confirm[b.id] = `${b.date} ${slot}`; break; }
+    if (slot === 99 && state.warned !== b.id) { state.warned = b.id; keep(); await say(`Confirma tú: ${route(b.leg)} · ${dayLabel(b.date)} ${b.time}`, 'Claude sigue sin confirmarlo. El plazo acaba hoy a las 17:00.'); }
   }
   if (!job) {
     for (const b of trips.booked) {
