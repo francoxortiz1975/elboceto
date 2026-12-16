@@ -3,35 +3,42 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { tripsOf, dueRuns, daysOf, BOOK_URL } from '../../src/lib/trips.js';
+import { tripsOf, dueRuns, daysOf, options, fetchSeats, book, confirmLeg, BOOK_URL } from '../../src/lib/trips.js';
 import { isoOf, dayLabel } from '../../src/lib/areaPlan.js';
 
 const DIR = path.join(os.homedir(), '.config', 'boceto-mcp', 'viajes');
 const HOUR = 8;
 
-export function mission(trips, due) {
-  const route = (leg) => (leg === 'out' ? `Paris (Gare de Lyon) → ${trips.toName}` : `${trips.toName} → Paris (Gare de Lyon)`);
-  const lines = [`Misión de viajes. Usa Chrome: ${BOOK_URL} (SNCF Connect, con mi abono MAX Jeune) y https://elboceto.vercel.app/viajes.`];
-  if (due.confirm.length) {
-    lines.push('', 'CONFIRMAR (sin preguntarme):');
-    for (const b of due.confirm) lines.push(`- ${route(b.leg)}, ${dayLabel(b.date)} (${b.date}) a las ${b.time}${b.train ? `, tren ${b.train}` : ''}. Solo si SNCF lo muestra confirmado, en /viajes toca "Ya confirmé" en ese trayecto.`);
+// Short and concrete: the Mac already knows the trips, so Claude opens SNCF only, and notes the result with one command.
+export function mission(trips, due, seats, cmd) {
+  const route = (leg) => (leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}` : `${trips.toName} → Paris Gare de Lyon`);
+  const train = (x) => `${dayLabel(x.date)} (${x.date}) ${x.time}${x.train ? ` tren ${x.train}` : ''}`;
+  const lines = [`Usa Chrome, solo ${BOOK_URL} (mi sesión ya está iniciada, abono MAX Jeune). No abras otras webs ni leas archivos. Sin preguntarme:`];
+  for (const x of due.confirm) lines.push('', `CONFIRMA ${route(x.leg)}, ${train(x)}. Solo si queda confirmado, ejecuta: ${cmd} confirmado ${x.id}`);
+  for (const t of due.book) {
+    const h = trips.hours;
+    const found = seats ? options(t.leg, t.weekend, seats, h) : [];
+    const list = [...(t.planned ? [t.planned] : []), ...found.filter((x) => !t.planned || x.date !== t.planned.date || x.time !== t.planned.time)].slice(0, 3);
+    const window = t.leg === 'out' ? `entre ${daysOf(t.weekend).out[0]} ${h.outFrom} y ${daysOf(t.weekend).out[1]} ${h.outTo}` : `el ${daysOf(t.weekend).back[0]} entre ${h.backFrom} y ${h.backTo}`;
+    lines.push('', `RESERVA uno a 0 €, directo, ${route(t.leg)}, ${window}.`);
+    if (list.length) lines.push(`Prueba en este orden: ${list.map(train).join('; ')}. Si ninguno está, el mejor de esa franja.`);
+    lines.push(`Si ya tengo una reserva para ese trayecto, no reserves otra. Cuando quede reservado, ejecuta (con la fecha, hora y tren reales): ${cmd} reservado ${t.weekend} ${t.leg} AAAA-MM-DD HH:MM TREN`);
   }
-  if (due.book.length) {
-    lines.push('', 'RESERVAR (sin preguntarme, solo directos a 0 €, uno por trayecto):');
-    for (const t of due.book) {
-      const days = daysOf(t.weekend)[t.leg].map((d) => `${dayLabel(d)} (${d})`).join(' o ');
-      const h = trips.hours;
-      const order = t.leg === 'out' ? `solo salidas entre el viernes ${h.outFrom} y el sábado ${h.outTo}; prioridad: sábado por la mañana, luego viernes noche, luego sábado mediodía` : `solo salidas entre las ${h.backFrom} y las ${h.backTo}; prioridad: tarde, luego mañana, luego noche`;
-      const wanted = t.planned ? ` Quiero el de las ${t.planned.time} del ${t.planned.date}${t.planned.train ? ` (tren ${t.planned.train})` : ''}; aunque esté fuera de esas horas; si no tiene plaza a 0 €, sigue las horas y la prioridad.` : '';
-      lines.push(`- Finde del ${dayLabel(t.weekend)}, ${t.leg === 'out' ? 'ida' : 'vuelta'}: ${route(t.leg)}, ${days}; ${order}.${wanted}`);
-    }
-    lines.push('Antes de reservar mira en SNCF que no tenga ya una reserva para ese trayecto. Cuando quede reservado, anótalo en /viajes en ese finde y trayecto ("Lo reservé" o "Anotar uno que ya compré").');
-  }
-  lines.push('', 'Nunca pagues, canceles ni cambies una reserva. No escribas contraseñas. Si falta una sesión, sale un captcha o algo no coincide, para y dímelo. Termina con un resumen de dos líneas.');
+  lines.push('', 'Nunca pagues, canceles ni cambies reservas, ni escribas contraseñas. Ante captcha, sesión cerrada o algo raro, para. Responde en dos líneas.');
   return lines.join('\n');
 }
 
-export async function runTrips(plan, { now = new Date(), log = () => {}, open, force = false, dir = DIR } = {}) {
+// What Claude runs after booking or confirming, so it does not have to drive the page.
+export function note(plan, args) {
+  const [what, a, leg, date, time, train] = args;
+  if (what === 'confirmado' && tripsOf(plan).booked.some((x) => x.id === a && !x.planned)) return confirmLeg(plan, a);
+  if (what === 'reservado' && ['out', 'back'].includes(leg) && /^\d{4}-\d{2}-\d{2}$/.test(a || '') && /^([01]\d|2[0-3]):[0-5]\d$/.test(time || '') && daysOf(a)[leg].includes(date)) {
+    return book(plan, a, leg, { date, time, train: /^\w{1,8}$/.test(train || '') ? train : '' });
+  }
+  throw new Error(`No entiendo: ${args.join(' ')}`);
+}
+
+export async function runTrips(plan, { now = new Date(), log = () => {}, open, force = false, dir = DIR, seats = fetchSeats, cmd = '' } = {}) {
   if (!plan.trips || (!force && now.getHours() < HOUR)) return null;
   const file = path.join(dir, 'runs.json');
   let ran = {};
@@ -41,7 +48,8 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, f
   if (!due.book.length && !due.confirm.length) return null;
   fs.mkdirSync(dir, { recursive: true });
   const prompt = path.join(dir, 'mision.txt');
-  fs.writeFileSync(prompt, mission(trips, due), { mode: 0o600 });
+  const free = due.book.length ? await seats(trips).catch(() => null) : null; // public data; without it the mission still goes
+  fs.writeFileSync(prompt, mission(trips, due, free, cmd), { mode: 0o600 });
   await open(prompt);
   for (const t of due.book) ran[`${t.weekend}_${t.leg}`] = t.mark;
   for (const b of due.confirm) ran[`c_${b.id}`] = isoOf(now);
@@ -54,6 +62,6 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, f
 export async function rehearse(open, dir = DIR) {
   fs.mkdirSync(dir, { recursive: true });
   const prompt = path.join(dir, 'prueba.txt');
-  fs.writeFileSync(prompt, `PRUEBA de viajes. Usa Chrome: abre ${BOOK_URL} y https://elboceto.vercel.app/viajes. No reserves, confirmes, cambies ni marques nada. Dime en tres líneas si tengo la sesión iniciada en los dos, cuál es el primer trayecto sin comprar y qué tren a 0 € reservarías.`, { mode: 0o600 });
+  fs.writeFileSync(prompt, `PRUEBA de viajes. Usa Chrome: abre solo ${BOOK_URL}. No reserves, confirmes ni cambies nada. Dime en una línea si tengo la sesión iniciada.`, { mode: 0o600 });
   await open(prompt);
 }

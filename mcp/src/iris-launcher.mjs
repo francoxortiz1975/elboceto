@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { loadConfig, readPlan, mutatePlan } from './cloud.mjs';
 import { loadAreas } from './irisAreas.mjs';
 import { modeFor, pinnedSession, pinnedDir, modelFlags, permissionFlags, sessionExists, sessionInUse, resumeMessage, resumeCommand, notifyArgs, toolsFor } from './irisResume.mjs';
@@ -27,7 +27,7 @@ import { parseUsage, withUsage } from '../../src/lib/macStatus';
 import { backupPlan } from './planBackup.mjs';
 import { ensureVoice } from './irisVoiceAuto.mjs';
 import { watchTrips } from './tripsWatch.mjs';
-import { runTrips, rehearse } from './tripsRun.mjs';
+import { runTrips, rehearse, note } from './tripsRun.mjs';
 import { bringForward } from '../../src/lib/nightPlan';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -130,7 +130,7 @@ export async function tick({ now = new Date(), dry = false } = {}) {
   // Trips: reminders to confirm each train and news of free seats (Apple Reminders, which reaches the iPhone)
   if (!dry && !process.env.IRIS_AREAS && process.platform === 'darwin') {
     try { await watchTrips(plan, { now, log }); } catch (e) { log(`viajes: ${e.message}`); }
-    try { await runTrips(plan, { now, log, open: (file) => openTrips(file, conf) }); } catch (e) { log(`viajes: ${e.message}`); }
+    try { await runTrips(plan, { now, log, open: (file) => openTrips(file, conf), cmd: `${q(process.execPath)} ${q(fileURLToPath(import.meta.url))} --viaje` }); } catch (e) { log(`viajes: ${e.message}`); }
   }
   // First: orders it opened that are now done but nobody reported (the conversation had no report_progress): report for them.
   const finished = findFinished(plan);
@@ -365,7 +365,8 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain) {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
-  if (args.includes('--probar-viajes')) rehearse((file) => openTrips(file, loadAreas())).then(() => process.exit(0));
+  if (args[0] === '--viaje') mutatePlan(loadConfig(), (p) => ({ plan: note(p, args.slice(1)), result: null })).then(() => { console.log('Anotado en Viajes.'); process.exit(0); }).catch((e) => { console.error(e.message); process.exit(1); });
+  else if (args.includes('--probar-viajes')) rehearse((file) => openTrips(file, loadAreas())).then(() => process.exit(0));
   else {
   const run = () => tick({ dry }).catch((e) => log(`error: ${e.message}`));
   if (args.includes('--watch')) { log('IRIS+ lanzador en marcha (Ctrl+C para parar)'); run(); setInterval(run, 30000); } else run().then(() => process.exit(0));
