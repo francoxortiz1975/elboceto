@@ -29,11 +29,12 @@ export const BASE_RECIPES = [
   R('salmon', ['almuerzo', 'cena', 'brunch'], 'Salmón a la sartén con patatas y haricot vert', 25, ['proteína', 'carbo', 'verdura'], ['Salmón', 'Patatas', 'Lata de haricot vert', 'Limón', 'Ajo']),
   R('patatas', ['almuerzo', 'cena', 'brunch'], 'Patatas al microondas y sartén con carne molida', 20, ['proteína', 'carbo', 'verdura'], ['Patatas', 'Carne', 'Cebolla', 'Tomate']),
   R('espinaca', ['cena', 'brunch'], 'Tortilla de huevo con espinaca y queso', 10, ['proteína', 'verdura'], ['Huevos', 'Espinaca', 'Queso']),
+  R('tacos', ['almuerzo', 'cena', 'brunch'], 'Tacos de pollo al chipotle', 20, ['proteína', 'carbo', 'verdura'], ['Tortillas wraps', 'Pollo', 'Salsa chipotle', 'Cebolla', 'Tomate', 'Aguacate', 'Limón', 'Yogurt']),
   R('fruta', ['cena'], 'Fruta y leche', 2, ['fruta'], ['Manzanas', 'Naranja', 'Banano', 'Leche'])
 ];
 
 // thumbnails in public/comida; a recipe without one shows its emoji
-const PHOTOS = new Set(['atun', 'bolo', 'burger', 'ensalada', 'espinaca', 'fruta', 'huevos', 'lentejas', 'milanesa', 'patatas', 'pesto', 'salmon', 'salteado', 'tostada', 'wrap', 'wrapfrejol', 'yogur']);
+const PHOTOS = new Set(['atun', 'bolo', 'burger', 'ensalada', 'espinaca', 'fruta', 'huevos', 'lentejas', 'milanesa', 'patatas', 'pesto', 'salmon', 'salteado', 'tacos', 'tostada', 'wrap', 'wrapfrejol', 'yogur']);
 export const photoOf = (id) => (PHOTOS.has(id) ? `/comida/${id}.jpg` : null);
 
 export const foodOf = (plan) => ({ days: ((plan.food || {}).days) || {}, recipes: ((plan.food || {}).recipes) || [], cookies: ((plan.food || {}).cookies) || [] });
