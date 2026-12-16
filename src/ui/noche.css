@@ -135,3 +135,6 @@
 .nx-root h1, .nx-root h2, .nx-root h3, .nx-root strong, .nx-root p, .nx-root label, .nx-root span, .nx-root small, .nx-root button, .nx-root input, .nx-root select { font-family: inherit; font-style: normal; letter-spacing: normal; }
 .nx-root h1, .nx-root h2 { font-weight: 500; color: var(--t1); }
 .nx-root .nx-h1 { letter-spacing: -.01em; }
+
+/* The save button of a sheet stays in sight, even when the phone leaves less height than the form needs. */
+.nx-sheet form > .nx-actions { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); margin: 0 -16px calc(-18px - env(safe-area-inset-bottom)); padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: #0b0f18; z-index: 2; }
