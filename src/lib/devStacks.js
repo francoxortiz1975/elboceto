@@ -65,7 +65,9 @@ export function removeDevItem(plan, id) {
 // so the tasks that were already in the backlog show up here. Returns the same plan when there is nothing to import.
 // Done blocks of the last 30 days are imported too, so what was finished shows up. Those from before yesterday count as already validated;
 // the recent ones wait for the user to look at them and validate.
-const importable = (i, areaId, since) => i.area === areaId && !isDev(i) && !i.stackId && !i.reel && !i.film && !i.gen && !i.deploy && (!i.done || (/^\d{4}/.test(i.day || '') && i.day >= since));
+// A meeting is something to attend, not work for the queue: it never becomes a ticket.
+export const isMeetingBlock = (i) => i.kind === 'meeting' || /^reuni[oó]n\b/i.test((i.text || '').trim());
+const importable = (i, areaId, since) => i.area === areaId && !isDev(i) && !isMeetingBlock(i) && !i.stackId && !i.reel && !i.film && !i.gen && !i.deploy && (!i.done || (/^\d{4}/.test(i.day || '') && i.day >= since));
 export function migrateToDev(plan, areaId, today = isoOf(new Date())) {
   const since = addDays(today, -30);
   if (!plan.items.some((i) => importable(i, areaId, since))) return plan;
