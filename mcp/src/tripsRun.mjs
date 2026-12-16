@@ -20,8 +20,9 @@ export function mission(trips, due) {
     lines.push('', 'RESERVAR (sin preguntarme, solo directos a 0 €, uno por trayecto):');
     for (const t of due.book) {
       const days = daysOf(t.weekend)[t.leg].map((d) => `${dayLabel(d)} (${d})`).join(' o ');
-      const order = t.leg === 'out' ? 'prioridad: mañana, luego viernes noche, luego otra hora' : 'prioridad: tarde, luego mañana, luego noche';
-      const wanted = t.planned ? ` Quiero el de las ${t.planned.time} del ${t.planned.date}${t.planned.train ? ` (tren ${t.planned.train})` : ''}; si no tiene plaza a 0 €, sigue la prioridad.` : '';
+      const h = trips.hours;
+      const order = t.leg === 'out' ? `solo salidas entre el viernes ${h.outFrom} y el sábado ${h.outTo}; prioridad: sábado por la mañana, luego viernes noche, luego sábado mediodía` : `solo salidas entre las ${h.backFrom} y las ${h.backTo}; prioridad: tarde, luego mañana, luego noche`;
+      const wanted = t.planned ? ` Quiero el de las ${t.planned.time} del ${t.planned.date}${t.planned.train ? ` (tren ${t.planned.train})` : ''}; aunque esté fuera de esas horas; si no tiene plaza a 0 €, sigue las horas y la prioridad.` : '';
       lines.push(`- Finde del ${dayLabel(t.weekend)}, ${t.leg === 'out' ? 'ida' : 'vuelta'}: ${route(t.leg)}, ${days}; ${order}.${wanted}`);
     }
     lines.push('Antes de reservar mira en SNCF que no tenga ya una reserva para ese trayecto. Cuando quede reservado, anótalo en /viajes en ese finde y trayecto ("Lo reservé" o "Anotar uno que ya compré").');

@@ -9,7 +9,9 @@ export const BOOK_URL = 'https://www.sncf-connect.com/';
 export const CONFIRM_URL = 'https://www.sncf-connect.com/app/trips';
 const DATASET = 'https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets/tgvmax/records';
 
-export const tripsOf = (plan) => ({ ...DEFAULTS, ...(plan.trips || {}), booked: (plan.trips && plan.trips.booked) || [] });
+// The hours that work: out from Friday `outFrom` to Saturday `outTo`; back on Sunday between `backFrom` and `backTo`.
+export const HOURS = { outFrom: '19:00', outTo: '14:00', backFrom: '07:00', backTo: '20:00' };
+export const tripsOf = (plan) => ({ ...DEFAULTS, ...(plan.trips || {}), hours: { ...HOURS, ...((plan.trips || {}).hours || {}) }, booked: (plan.trips && plan.trips.booked) || [] });
 
 // The next weekends to travel, each named by its Friday.
 export function weekends(trips, today, count = 5) {
@@ -21,13 +23,18 @@ export const daysOf = (fri) => ({ out: [fri, addDays(fri, 1)], back: [addDays(fr
 export const opensOn = (fri) => addDays(fri, -OPEN_DAYS);
 
 const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-// Smaller is better. Out: Friday or Saturday morning, then Friday night. Back: Sunday afternoon, then morning, then night.
+// Smaller is better. Out: Saturday morning, then Friday night, then Saturday midday. Back: Sunday afternoon, then morning, then night.
 export function rank(leg, fri, t) {
   const m = min(t.time);
   if (leg === 'out') return m < 12 * 60 ? (t.date === fri ? 0 : 1) : t.date === fri && m >= 18 * 60 ? 2 : 3;
   return m >= 12 * 60 && m < 19 * 60 ? 0 : m < 12 * 60 ? 1 : 2;
 }
-export const options = (leg, fri, seats) => seats[leg].filter((t) => daysOf(fri)[leg].includes(t.date))
+export function inHours(leg, fri, t, hours = HOURS) {
+  if (!daysOf(fri)[leg].includes(t.date)) return false;
+  if (leg === 'back') return t.time >= hours.backFrom && t.time <= hours.backTo;
+  return t.date === fri ? t.time >= hours.outFrom : t.time <= hours.outTo;
+}
+export const options = (leg, fri, seats, hours = HOURS) => seats[leg].filter((t) => inHours(leg, fri, t, hours))
   .sort((a, b) => rank(leg, fri, a) - rank(leg, fri, b) || (a.date + a.time).localeCompare(b.date + b.time));
 
 export async function fetchSeats(trips, fetchFn = fetch) {

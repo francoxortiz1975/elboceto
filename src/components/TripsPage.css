@@ -17,3 +17,4 @@
 .tp-runs label { display: flex; align-items: center; gap: 8px; }
 .tp-runs label .mo-in { flex: 1; min-width: 0; }
 .tp-runs p { margin: 0; }
+.tp-hours .tp-hand { align-items: center; font-size: .8rem; }

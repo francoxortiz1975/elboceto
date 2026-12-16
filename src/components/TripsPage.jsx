@@ -48,7 +48,7 @@ export function TripsPage({ plan, onChange }) {
         </div>
       );
     }
-    const list = seats ? T.options(key, fri, seats) : [];
+    const list = seats ? T.options(key, fri, seats, trips.hours) : [];
     const early = today < T.opensOn(fri);
     const shown = open[k] ? list : list.slice(0, 3);
     return (
@@ -97,6 +97,15 @@ export function TripsPage({ plan, onChange }) {
       <header className="mo-top"><a className="gp-back" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Viajes</h1><span className="mo-mu">{trips.fromName} ⇄ {trips.toName}</span></header>
       <p className="mo-mu tp-note">Trenes directos con plaza MAX Jeune según los datos públicos de SNCF (se actualizan más o menos una vez al día). Reservas tú en SNCF y aquí lo marcas.</p>
       <a className="mo-btn go tp-book" href={T.BOOK_URL} target="_blank" rel="noopener noreferrer">Reservar en SNCF <ExternalLink size={14} /></a>
+      <section className="mo-w tp-hours">
+        <h2 className="mo-h">Mis horarios</h2>
+        {[['Ida', 'outFrom', 'viernes desde', 'outTo', 'sábado hasta'], ['Vuelta', 'backFrom', 'domingo desde', 'backTo', 'hasta']].map(([name, a, la, b, lb]) => (
+          <div key={name} className="tp-hand">
+            <b>{name}</b>
+            {[[a, la], [b, lb]].map(([k, text]) => <label key={k}>{text} <input className="mo-in" type="time" value={trips.hours[k]} onChange={(e) => { const v = e.target.value; if (v) onChange((p) => ({ ...p, trips: { ...(p.trips || {}), hours: { ...T.tripsOf(p).hours, [k]: v } } })); }} /></label>)}
+          </div>
+        ))}
+      </section>
       {T.weekends(trips, today).map((fri) => (
         <section key={fri} className="mo-w">
           <h2 className="mo-h">Finde del {dayLabel(fri)}</h2>

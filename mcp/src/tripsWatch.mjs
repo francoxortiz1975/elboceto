@@ -66,7 +66,7 @@ export async function watchTrips(plan, { now = new Date(), log = () => {}, add =
     if (today < opensOn(fri)) continue;
     for (const leg of ['out', 'back']) {
       if (bookedLeg(trips, fri, leg)) continue;
-      const best = options(leg, fri, free)[0];
+      const best = options(leg, fri, free, trips.hours)[0];
       const key = `${fri}_${leg}`;
       if (!best) { delete state.seen[key]; continue; } // gone: tell again if one shows up
       if (state.seen[key]) continue;
