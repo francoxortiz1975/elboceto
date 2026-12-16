@@ -26,6 +26,7 @@ import { promptFor } from '../../src/lib/irisPrompt';
 import { parseUsage, withUsage } from '../../src/lib/macStatus';
 import { backupPlan } from './planBackup.mjs';
 import { ensureVoice } from './irisVoiceAuto.mjs';
+import { watchTrips } from './tripsWatch.mjs';
 import { bringForward } from '../../src/lib/nightPlan';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -116,6 +117,10 @@ export async function tick({ now = new Date(), dry = false } = {}) {
         if (process.platform === 'darwin') await exec('osascript', notifyArgs('FLDSMDFR · revisa tu plan', 'Perdió gran parte de su contenido. Tus copias anteriores están a salvo.', conf.notifySound)).catch(() => {});
       }
     } catch (e) { log(`copia del plan: ${e.message}`); }
+  }
+  // Trips: reminders to confirm each train and news of free seats (Apple Reminders, which reaches the iPhone)
+  if (!dry && !process.env.IRIS_AREAS && process.platform === 'darwin') {
+    try { await watchTrips(plan, { now, log }); } catch (e) { log(`viajes: ${e.message}`); }
   }
   // First: orders it opened that are now done but nobody reported (the conversation had no report_progress): report for them.
   const finished = findFinished(plan);

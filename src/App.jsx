@@ -24,6 +24,7 @@ import { IrisView } from './components/IrisView';
 import { SumayPage } from './components/AreaPanels';
 import { GoalsIndex, GoalPage } from './components/GoalPages';
 import { GroceryPage } from './components/GroceryPage';
+import { TripsPage } from './components/TripsPage';
 import { FutureProjects } from './components/FutureProjects';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
@@ -1037,6 +1038,7 @@ function parseTextToBlocks(rawText) {
   // objectives (all of them, and one page each) and the supermarket
   if (path === '/objetivos') return shell(<GoalsIndex plan={areaPlan} onChange={editPlan} />);
   if (path.startsWith('/objetivos/')) return shell(<GoalPage plan={areaPlan} id={path.split('/')[2]} onChange={editPlan} />);
+  if (path === '/viajes') return shell(<TripsPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/super') return shell(<GroceryPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/proyectos') return shell(<FutureProjects plan={areaPlan} onChange={editPlan} />);
   // /sumay: its social media pieces at a glance
