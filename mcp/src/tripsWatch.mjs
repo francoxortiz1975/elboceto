@@ -69,7 +69,7 @@ export async function watchTrips(plan, { now = new Date(), log = () => {}, add =
       const key = `${fri}_${leg}`;
       if (!best) { delete state.seen[key]; continue; } // gone: tell again if one shows up
       if (state.seen[key]) continue;
-      await add(`Hay plaza MAX: ${route(leg)} · ${dayLabel(best.date)} ${best.time}`, `Reserva en SNCF y márcalo en FLDSMDFR › Viajes.\n${BOOK_URL}\n[plaza ${key}]`, new Date(now.getTime() + 60000));
+      await add(`Hay plaza MAX: ${route(leg)} · ${dayLabel(best.date)} ${best.time}`, `Busca en SNCF: ${route(leg)} · ${dayLabel(best.date)} · salida ${best.time}, llegada ${best.arrive}${best.train ? `, tren ${best.train}` : ''}.\nLuego márcalo en FLDSMDFR › Viajes.\n${BOOK_URL}\n[plaza ${key}]`, new Date(now.getTime() + 60000));
       state.seen[key] = `${best.date} ${best.time}`;
       log(`viajes: hay plaza ${key} ${best.date} ${best.time}`);
     }
