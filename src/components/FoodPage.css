@@ -1,6 +1,5 @@
 .nx-root .fd { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); }
 .fd-slot { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
-.fd-slot select { width: 100%; min-width: 0; }
 .fd-head { display: flex; align-items: center; gap: 10px; }
 .fd-head b { font-weight: 500; }
 .fd-answer { margin-left: auto; display: flex; gap: 6px; }
@@ -18,3 +17,12 @@
 .fd-cookies b { font-size: 1.4rem; font-weight: 500; }
 .fd summary { cursor: pointer; }
 .fd-new { display: grid; gap: 8px; margin-top: 10px; }
+.fd-slot { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.fd-pick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.fd-pick button { flex: none; width: 112px; scroll-snap-align: start; background: none; color: inherit; font: inherit; border: 2px solid transparent; border-radius: 12px; padding: 3px; cursor: pointer; display: grid; gap: 4px; align-content: start; text-align: left; }
+.fd-pick button[aria-checked='true'] { border-color: #3fb984; }
+.fd-pick img, .fd-pick i { width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; }
+.fd-pick i { display: grid; place-items: center; font-style: normal; font-size: 2rem; background: rgba(140,140,150,.15); }
+.fd-pick span { font-size: .72rem; line-height: 1.3; }
+.fd-credits { font-size: .74rem; margin: 8px 0 0; padding-left: 16px; }
+.fd-credits a { color: inherit; }

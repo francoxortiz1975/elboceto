@@ -32,6 +32,10 @@ export const BASE_RECIPES = [
   R('fruta', ['cena'], 'Fruta y leche', 2, ['fruta'], ['Manzanas', 'Naranja', 'Banano', 'Leche'])
 ];
 
+// thumbnails in public/comida; a recipe without one shows its emoji
+const PHOTOS = new Set(['bolo', 'burger', 'ensalada', 'espinaca', 'huevos', 'pesto', 'salmon', 'salteado', 'tostada', 'wrap', 'yogur']);
+export const photoOf = (id) => (PHOTOS.has(id) ? `/comida/${id}.jpg` : null);
+
 export const foodOf = (plan) => ({ days: ((plan.food || {}).days) || {}, recipes: ((plan.food || {}).recipes) || [], cookies: ((plan.food || {}).cookies) || [] });
 const put = (plan, patch) => ({ ...plan, food: { ...foodOf(plan), ...patch } });
 export const recipesOf = (plan) => [...BASE_RECIPES, ...foodOf(plan).recipes];
@@ -69,7 +73,7 @@ export function mealRows(plan, day) {
   // once answered (eaten or not) a meal leaves the day; it stays in /comida, where it can be corrected
   return slotsOf(plan, day).filter(({ slot }) => { const e = entryOf(plan, day, slot); return !e.ate && !e.skipped; }).map(({ slot, at }) => {
     const r = recipeFor(plan, day, slot);
-    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: false, text: r ? r.name : SLOTS[slot][0] };
+    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: false, text: r ? r.name : SLOTS[slot][0], recipe: r ? r.id : null };
   });
 }
 // puts the meals among the day's blocks, by time

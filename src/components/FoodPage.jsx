@@ -9,6 +9,7 @@ import './FoodPage.css';
 import { isoOf, addDays, dayLabel, fmtMin, fromIso } from '../lib/areaPlan';
 import { mondayOf } from '../lib/weekStats';
 import * as F from '../lib/food';
+import credits from '../lib/foodCredits.json';
 
 export function FoodPage({ plan, onChange }) {
   const today = isoOf(new Date());
@@ -46,9 +47,14 @@ export function FoodPage({ plan, onChange }) {
                   <button type="button" className="mo-btn" aria-pressed={!!skipped} onClick={() => say('skipped')}>{skipped ? '✕ No comí' : 'No comí'}</button>
                 </span>
               </div>
-              <select className="mo-in" value={r ? r.id : ''} aria-label={`Qué como: ${F.SLOTS[slot][0]}`} onChange={(e) => onChange((p) => F.pick(p, today, slot, e.target.value))}>
-                {F.optionsFor(plan, slot).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
+              <div className="fd-pick" role="radiogroup" aria-label={`Qué como: ${F.SLOTS[slot][0]}`}>
+                {F.optionsFor(plan, slot).map((o) => (
+                  <button type="button" role="radio" aria-checked={!!r && r.id === o.id} key={o.id} onClick={() => onChange((p) => F.pick(p, today, slot, o.id))}>
+                    {F.photoOf(o.id) ? <img src={F.photoOf(o.id)} alt="" loading="lazy" /> : <i aria-hidden="true">{F.SLOTS[slot][1]}</i>}
+                    <span>{o.name}</span>
+                  </button>
+                ))}
+              </div>
               {r && <small className="mo-mu">{r.min ? `${r.min} min · ` : ''}{r.tags.join(' + ')}{r.needs.length ? ` · ${r.needs.join(', ')}` : ''}</small>}
             </div>
           );
@@ -83,6 +89,11 @@ export function FoodPage({ plan, onChange }) {
           {F.foodOf(plan).cookies.length > 0 && <button type="button" className="mo-btn" onClick={() => onChange(F.undoCookie)}>Quitar la última</button>}
         </div>
       </section>
+
+      <details className="mo-w">
+        <summary>Créditos de las fotos</summary>
+        <ul className="fd-credits">{credits.map((c) => <li key={c.id}><a href={c.page} target="_blank" rel="noopener noreferrer">{(F.BASE_RECIPES.find((x) => x.id === c.id) || {}).name}</a> · {c.author} · {c.lic}</li>)}<li>Las demás, generadas con Canva.</li></ul>
+      </details>
 
       <details className="mo-w">
         <summary>Añadir una receta mía</summary>
