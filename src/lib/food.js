@@ -22,6 +22,13 @@ export const BASE_RECIPES = [
   R('ayer', ['almuerzo'], 'Lo de ayer (hice doble)', 3, ['lo que cocinaste'], []),
   R('crous', ['almuerzo'], 'CROUS en la uni (1 €)', 0, ['menú'], []),
   R('sandwich', ['almuerzo'], 'Sándwich comprado en el trabajo', 0, ['menú'], []),
+  R('lentejas', ['almuerzo', 'cena'], 'Arroz con lentejas, cebolla y huevo frito', 15, ['proteína', 'carbo', 'verdura'], ['Arroz', 'Lata de lentejas', 'Cebolla', 'Huevos']),
+  R('wrapfrejol', ['almuerzo', 'cena'], 'Wrap de frejol, maíz, pollo y aguacate', 12, ['proteína', 'carbo', 'verdura'], ['Tortillas wraps', 'Lata de frejol', 'Lata de maíz', 'Pollo', 'Tomate', 'Aguacate']),
+  R('ensalada', ['almuerzo', 'cena'], 'Ensalada de atún, maíz y haricot vert con limón', 8, ['proteína', 'verdura'], ['Atún', 'Lata de maíz', 'Lata de haricot vert', 'Limón', 'Tomates cherry']),
+  R('salteado', ['almuerzo', 'cena'], 'Pollo salteado con brócoli, zanahoria y arroz', 20, ['proteína', 'carbo', 'verdura'], ['Pollo', 'Brócoli', 'Zanahoria', 'Ajo', 'Arroz']),
+  R('salmon', ['almuerzo', 'cena', 'brunch'], 'Salmón a la sartén con patatas y haricot vert', 25, ['proteína', 'carbo', 'verdura'], ['Salmón', 'Patatas', 'Lata de haricot vert', 'Limón', 'Ajo']),
+  R('patatas', ['almuerzo', 'cena', 'brunch'], 'Patatas al microondas y sartén con carne molida', 20, ['proteína', 'carbo', 'verdura'], ['Patatas', 'Carne', 'Cebolla', 'Tomate']),
+  R('espinaca', ['cena', 'brunch'], 'Tortilla de huevo con espinaca y queso', 10, ['proteína', 'verdura'], ['Huevos', 'Espinaca', 'Queso']),
   R('fruta', ['cena'], 'Fruta y leche', 2, ['fruta'], ['Manzanas', 'Naranja', 'Banano', 'Leche'])
 ];
 

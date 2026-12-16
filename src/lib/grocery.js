@@ -9,7 +9,7 @@ export const TARGET_TRIPS = 2; // a month
 // The aisles in the order they are walked in the person's Lidl; what fits none goes last.
 export const AISLES = [
   ['vegetales', 'Vegetales y fruta', 'aguacate|tomate|pepino|concombre|limon|cebolla|lechuga|rucula|pimiento|manzana|naranja|banano|platano|fruta|verdura|zanahoria|ajo|patata|brocoli|espinaca'],
-  ['carnes', 'Carnes', 'pollo|carne|jamon|pavo|salchicha|milanesa|cerdo|res|pescado'],
+  ['carnes', 'Carnes', 'pollo|carne|jamon|pavo|salchicha|milanesa|cerdo|res|pescado|salmon|merluza'],
   ['pastas', 'Pastas y arroz', 'pasta|arroz|pesto|quinoa'],
   ['cereales', 'Cereales, galletas, pan, huevos y café', 'cereal|galleta|cookie|avena|granola|pan|huevo|tortilla|wrap|cafe'],
   ['enlatados', 'Enlatados', 'atun|pasta de tomate|lata|frejol|frijol|lenteja|garbanzo|maiz|haricot|conserva'],
