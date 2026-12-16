@@ -12,6 +12,8 @@ import { runs, runMinutes, timeline, runNow, pause, resume, reschedule, markDone
 import { undoRollover } from '../lib/scheduler/rollover';
 import { STATE, WHO, KIND_ES, stamp, when } from '../lib/irisLabels';
 import { NightControl } from './NightControl';
+import { IrisRow, irisGroups } from './IrisRow';
+import { NIGHT_LABEL, nightModeOf } from '../lib/nightPlan';
 
 const TABS = [['queued', 'En cola', ['queued', 'paused']], ['open', 'Sin cerrar', ['open', 'missed']], ['done', 'Cerradas', ['ok', 'manual']]];
 
@@ -61,18 +63,46 @@ export function PhoneIris({ plan, onChange }) {
     </section>
   );
 
+  const { coming, failed, done } = irisGroups(all);
+  const line = (r) => <IrisRow key={r.item.id} run={r} areaName={area(r.item.area)} act={act} />;
+
   return (
     <div className="nx-root mo-root embed">
       <div className="mo-hud ph">
         <header className="ph-head"><div><div className="mo-mono" style={{ color: stale ? 'var(--mo-or)' : 'var(--mo-gr)' }}>{mac ? `Mac visto ${ago(mac.t, now)}` : 'Mac: sin señal'}</div><h1>IRIS</h1></div></header>
 
+        {(failed.length > 0 || left.length > 0) && (
+          <section className="mo-w">
+            <h2 className="mo-h">Necesita que mires</h2>
+            {failed.map(line)}
+            {left.map((l) => <div className="ph-ev" key={l.id}><span>{l.title}</span><span className="mo-mu mo-mono">{l.why}</span><span className="ph-acts">{btn('Mañana', () => act((p) => leftTomorrow(p, l.id), 'Movida a mañana.'))}{btn('Hecha', () => act((p) => leftDone(p, l.id), 'Marcada como hecha.'))}</span></div>)}
+          </section>
+        )}
+        <section className="mo-w">
+          <h2 className="mo-h">Lo que viene</h2>
+          {coming.length === 0 && <div className="mo-mu">Nada en cola.</div>}
+          {coming.map(line)}
+        </section>
+        <section className="mo-w">
+          <h2 className="mo-h">Lo que hizo</h2>
+          {done.length === 0 && moves.length === 0 && <div className="mo-mu">Todavía nada.</div>}
+          {done.map(line)}
+          {moves.map((m) => <div className="ir-line" key={m.id}><a href="/?view=planner&tab=day">{m.title}<small>movida · {when(m.from.day, m.from.at)} → {when(m.to.day, m.to.at)}</small></a>{btn('Deshacer', () => act((p) => undoMove(p, m.id), 'Volvió a su hora anterior.'))}</div>)}
+          {moves.length > 1 && btn('Deshacer todo', () => act(undoRollover, 'Todo volvió a como estaba.'), { k: 'undoall' })}
+        </section>
+
+        {fold('set', 'Ajustes', `noche: ${NIGHT_LABEL[nightModeOf(plan)]}`, (
+          <>
         <section className="mo-w ph-next">
           <div><div className="mo-mu">Próximo replanificado</div><Countdown /></div>
           {btn('Replanificar ahora', () => act((p) => replanNow(p).plan, 'Replanificado.'), { k: 'replan' })}
         </section>
 
         <NightControl plan={plan} now={now} onChange={onChange} />
-
+          </>
+        ))}
+        {fold('hist', 'Historial y detalle', all.length, (
+          <>
         <div className="ph-tabs" role="tablist">
           {TABS.map(([k, label, kinds]) => (
             <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => { setTab(k); setLimit(6); setOpen(null); }}>
@@ -111,14 +141,6 @@ export function PhoneIris({ plan, onChange }) {
         })}
         {list.length > limit && <button type="button" className="mo-btn" onClick={() => setLimit(limit + 10)}>Ver más ({list.length - limit})</button>}
 
-        {left.length > 0 && fold('left', 'Sin mover, decides tú', left.length, left.map((l) => (
-          <div className="ph-ev" key={l.id}><span>{l.title}</span><span className="mo-mu mo-mono">{l.why}</span><span className="ph-acts">{btn('Mañana', () => act((p) => leftTomorrow(p, l.id), 'Movida a mañana.'))}{btn('Hecha', () => act((p) => leftDone(p, l.id), 'Marcada como hecha.'))}</span></div>
-        )))}
-        {fold('moves', 'Lo que movió el replanificado', moves.length, (
-          <>
-            {moves.length === 0 && <div className="mo-mu">No hay movimientos.</div>}
-            {moves.map((m) => <div className="ph-ev" key={m.id}><span>{m.title}</span><span className="mo-mono"><span className="mo-from">{when(m.from.day, m.from.at)}</span> → <span className="mo-to">{when(m.to.day, m.to.at)}</span></span><span className="ph-acts">{btn('Deshacer', () => act((p) => undoMove(p, m.id), 'Volvió a su hora anterior.'))}</span></div>)}
-            {moves.length > 1 && btn('Deshacer todo', () => act(undoRollover, 'Todo volvió a como estaba.'), { k: 'undoall' })}
           </>
         ))}
         {fold('mail', 'Buzón', toHub ? `${toHub} sin ver` : 'al día', (

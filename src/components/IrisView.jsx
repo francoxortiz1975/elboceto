@@ -8,6 +8,7 @@ import { Widget, WidgetProvider } from '../ui/Widget';
 import { useNow, hhmm, ago, Countdown } from './MandoWidgets';
 import { STATE, WHO, KIND_ES, stamp, when } from '../lib/irisLabels';
 import { NightControl } from './NightControl';
+import { IrisRow, irisGroups } from './IrisRow';
 import { NIGHT_LABEL, nightModeOf } from '../lib/nightPlan';
 import './IrisView.css';
 import { AREA_COLORS, dayLabel, fmtMin, isoOf } from '../lib/areaPlan';
@@ -56,17 +57,8 @@ export function IrisView({ plan, onChange }) {
     return item.dev && item.dev.deployed ? <span className="mo-mu mo-mono">ya en main</span> : go('Repetir');
   };
 
-  // what is coming, what it did, and what needs a look
-  const sortKey = (r) => `${r.item.day} ${String(typeof r.item.at === 'number' ? r.item.at : 0).padStart(4, '0')}`;
-  const coming = all.filter((r) => r.kind === 'queued' || r.kind === 'paused').sort((a, b) => (a.kind === b.kind ? sortKey(a).localeCompare(sortKey(b)) : a.kind === 'paused' ? 1 : -1)).slice(0, 8);
-  const attention = all.filter((r) => r.kind === 'missed' || r.kind === 'open').sort((a, b) => sortKey(b).localeCompare(sortKey(a))).slice(0, 5);
-  const done = all.filter((r) => r.kind === 'ok').sort((a, b) => sortKey(b).localeCompare(sortKey(a))).slice(0, 6);
-  const line = (r) => (
-    <div key={r.item.id} className="ir-line">
-      <div>{r.item.dev && r.item.dev.code ? `${r.item.dev.code} · ` : ''}{r.item.text}<small>{name(r.item.area)} · {when(r.item.day, r.item.at)}{r.kind !== 'ok' && r.kind !== 'queued' ? ` · ${STATE[r.kind][1].toLowerCase()}` : ''}</small></div>
-      <span className="mo-acts">{actions(r)}</span>
-    </div>
-  );
+  const { coming, failed: attention, done } = irisGroups(all);
+  const line = (r) => <IrisRow key={r.item.id} run={r} areaName={name(r.item.area)} act={act} />;
 
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={false}>
