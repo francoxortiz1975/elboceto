@@ -538,6 +538,7 @@ function HabitsSection({ plan, cfg, patch, update, today, onChange }) {
                 <Field label="Hasta (opcional)" tag="on"><In cfg={cfg} patch={patch} path={`${p}.to`} type="time" /></Field>
               </div>
               <Field label="Se turnan (opcional, separados por coma)" tag="on"><input placeholder="Push, Pull, Pierna" defaultValue={(h.rotation || []).join(', ')} onBlur={(e) => { const list = e.target.value.split(',').map((x) => x.trim()).filter(Boolean); update((c) => { c.habits[i].rotation = list; return c; }); }} /></Field>
+              <Field label="Solo esos días" tag="on"><span className="sc-chk"><input type="checkbox" checked={!!h.onlyPrefer} onChange={(e) => update((c) => { c.habits[i].onlyPrefer = e.target.checked; return c; })} /> Nunca en otro día</span></Field>
               <div className="sc-stat">Días preferidos (si no caben, usa otro día):{' '}
                 <span className="sc-chips inline">
                   {DAYN.map((d, di) => (

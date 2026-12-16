@@ -410,7 +410,7 @@ function generateFixed(plan, today) {
   const items = [...plan.items.filter((i) => !drop.has(i.id)), ...add];
   return { plan: withScheduler({ ...plan, items }, cfg, { generated }), added: add.length, removed: drop.size };
 }
-var habitSig = (h) => JSON.stringify([h.area, h.dur || 60, h.from || "", h.to || "", h.prefer || [], h.period === "month" ? "month" : "week", h.perWeek, h.maxPerDay || 1]);
+var habitSig = (h) => JSON.stringify([h.area, h.dur || 60, h.from || "", h.to || "", h.prefer || [], h.period === "month" ? "month" : "week", h.perWeek, h.maxPerDay || 1, !!h.onlyPrefer]);
 function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/* @__PURE__ */ new Date()).toISOString() } = {}) {
   let cur = plan;
   const cfg0 = getScheduler(plan);
@@ -484,14 +484,15 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
         notBefore: ""
       };
       const prefCfg = { ...inp.cfg, profile: { ...inp.cfg.profile, open: inp.cfg.profile.open.map((o, d) => o || prefer.includes(d)) } };
-      const run = (extra, c = inp.cfg) => runEngine(c, [{ ...task, ...extra }], { today, nowMin, blocks: inp.blocks });
+      const own = (c) => h.from || h.to ? { ...c, profile: { ...c.profile, window: { from: h.from || c.profile.wake, to: h.to || c.profile.bed } } } : c;
+      const run = (extra, c = inp.cfg) => runEngine(own(c), [{ ...task, ...extra }], { today, nowMin, blocks: inp.blocks });
       let p = null;
       let res = null;
       if (preferredInReach.length) {
         res = run({ onlyDays: preferredInReach }, prefCfg);
         p = res.placed[0];
       }
-      if (!p) {
+      if (!p && !(h.onlyPrefer && prefer.length)) {
         res = run({});
         p = res.placed[0];
       }

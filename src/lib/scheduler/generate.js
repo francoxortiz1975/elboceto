@@ -76,7 +76,7 @@ export function habitStatus(plan, h, today) {
 
 // What decides WHERE a habit's blocks go. If any of it changes, the upcoming blocks are placed again;
 // the name is not part of it (a rename only renames the upcoming blocks).
-const habitSig = (h) => JSON.stringify([h.area, h.dur || 60, h.from || '', h.to || '', h.prefer || [], h.period === 'month' ? 'month' : 'week', h.perWeek, h.maxPerDay || 1]);
+const habitSig = (h) => JSON.stringify([h.area, h.dur || 60, h.from || '', h.to || '', h.prefer || [], h.period === 'month' ? 'month' : 'week', h.perWeek, h.maxPerDay || 1, !!h.onlyPrefer]);
 
 export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', now = new Date().toISOString() } = {}) {
   let cur = plan;
@@ -139,10 +139,13 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
       };
       // A day the user prefers for this habit counts as open even if the Perfil marks it as a rest day (Sunday chores).
       const prefCfg = { ...inp.cfg, profile: { ...inp.cfg.profile, open: inp.cfg.profile.open.map((o, d) => o || prefer.includes(d)) } };
-      const run = (extra, c = inp.cfg) => runEngine(c, [{ ...task, ...extra }], { today, nowMin, blocks: inp.blocks });
+      // A habit with its own hours uses them instead of the general free hours; classes, work and meals still block.
+      const own = (c) => (h.from || h.to ? { ...c, profile: { ...c.profile, window: { from: h.from || c.profile.wake, to: h.to || c.profile.bed } } } : c);
+      const run = (extra, c = inp.cfg) => runEngine(own(c), [{ ...task, ...extra }], { today, nowMin, blocks: inp.blocks });
       let p = null; let res = null;
       if (preferredInReach.length) { res = run({ onlyDays: preferredInReach }, prefCfg); p = res.placed[0]; }
-      if (!p) { res = run({}); p = res.placed[0]; }
+      // "only those days": better no block this week than one on another day
+      if (!p && !(h.onlyPrefer && prefer.length)) { res = run({}); p = res.placed[0]; }
       if (!p) break; // nothing else fits this period: do the most that fits
       const day = res.G.days[p.choice.d];
       const item = { id: `hb:${h.id}:${day}`, area: h.area, text: h.name, done: false, day, at: p.choice.start, dur: h.dur || 60, gen, gsig: sig, src: 'motor' };
