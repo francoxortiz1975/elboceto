@@ -11,10 +11,10 @@ export const AISLES = [
   ['vegetales', 'Vegetales y fruta', 'aguacate|tomate|pepino|concombre|limon|cebolla|lechuga|rucula|pimiento|manzana|naranja|banano|platano|fruta|verdura|zanahoria|ajo|patata|brocoli|espinaca'],
   ['carnes', 'Carnes', 'pollo|carne|jamon|pavo|salchicha|milanesa|cerdo|res|pescado'],
   ['pastas', 'Pastas y arroz', 'pasta|arroz|pesto|quinoa'],
-  ['cereales', 'Cereales y galletas', 'cereal|galleta|cookie|avena|granola'],
-  ['enlatados', 'Enlatados', 'atun|pasta de tomate|lata|frejol|frijol|lenteja|garbanzo|maiz|conserva'],
+  ['cereales', 'Cereales, galletas, pan, huevos y café', 'cereal|galleta|cookie|avena|granola|pan|huevo|tortilla|wrap|cafe'],
+  ['enlatados', 'Enlatados', 'atun|pasta de tomate|lata|frejol|frijol|lenteja|garbanzo|maiz|haricot|conserva'],
   ['lacteos', 'Yogures y lácteos', 'yog|leche|queso|parmesano|mantequilla|crema'],
-  ['otros', 'Otros (pan, huevos, café…)', '']
+  ['otros', 'Otros', '']
 ];
 export function aisleOf(item) {
   if (AISLES.some(([k]) => k === item.aisle)) return item.aisle;
