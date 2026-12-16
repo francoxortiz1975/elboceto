@@ -20,8 +20,14 @@ export function TripsPage({ plan, onChange }) {
   useEffect(() => { T.fetchSeats(trips).then(setSeats).catch(() => setSeats(null)); }, [trips.from, trips.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nowButton = (fri, key, text) => {
-    const asked = trips.now && trips.now.weekend === fri && trips.now.leg === key && Date.now() - trips.now.at < 180000;
-    return <button type="button" className="mo-btn" disabled={asked} onClick={() => onChange((p) => T.askNow(p, fri, key))}><Play size={13} /> {asked ? 'Pedido: tu Mac abre Claude en un minuto' : text}</button>;
+    const mine = trips.now && trips.now.weekend === fri && trips.now.leg === key && Date.now() - trips.now.at < 180000;
+    const waiting = mine && !trips.now.none;
+    return (
+      <>
+        <button type="button" className="mo-btn" disabled={waiting} onClick={() => onChange((p) => T.askNow(p, fri, key))}><Play size={13} /> {waiting ? 'Pedido a tu Mac…' : text}</button>
+        {mine && trips.now.none && <span className="mo-mu">Tu Mac buscó: sin plaza en tu horario.</span>}
+      </>
+    );
   };
   const leg = (fri, key, label) => {
     const b = T.bookedLeg(trips, fri, key);
@@ -61,7 +67,7 @@ export function TripsPage({ plan, onChange }) {
     return (
       <div className="tp-leg">
         <div className="tp-line"><b>{label}</b><span className="mo-mu">{early ? `aún no abre: se busca desde el ${dayLabel(T.opensOn(fri))}` : seats === undefined ? 'buscando…' : seats === null ? 'no pude leer SNCF' : list.length ? `${list.length} con plaza` : own.off ? 'sin plaza por ahora' : 'buscando cada día a las 7:30'}</span></div>
-        {!early && <div className="tp-acts">{nowButton(fri, key, 'Buscar y reservar ahora')}</div>}
+        {!early && <div className="tp-acts">{nowButton(fri, key, 'Buscar ahora')}</div>}
         {shown.map((t, i) => (
           <div key={`${t.date}${t.time}${t.train}`} className="tp-train">
             <span>{dayLabel(t.date)} · <b>{t.time}</b> <small className="mo-mu">llega {t.arrive}</small>{i === 0 && <small className="tp-best">mejor</small>}</span>

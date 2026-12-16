@@ -14,15 +14,6 @@ const GAP_MS = 20 * 60000; // one mission at a time: two would fight over Chrome
 
 // One short mission for one train: Claude opens SNCF only and notes the result with a command.
 export function mission(trips, job, cmd) {
-  const head = `Usa Chrome, solo ${BOOK_URL} (mi sesión ya está iniciada, abono MAX Jeune). No abras otras webs ni leas archivos. Sin preguntarme:`;
-  const tail = 'Nunca pagues, canceles ni cambies reservas, ni escribas contraseñas. Ante captcha, sesión cerrada o algo raro, para. Responde en dos líneas.';
-  if (job.kind === 'search') { // asked by hand with no train found yet: Claude looks in SNCF itself
-    const { weekend, leg } = job;
-    const h = weekendPlan(trips, weekend).hours;
-    const d = daysOf(weekend)[leg];
-    const way = leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}, entre el ${d[0]} a las ${h.outFrom} y el ${d[1]} a las ${h.outTo}. Prefiere el ${d[1]} por la mañana, luego el ${d[0]} por la noche` : `${trips.toName} → Paris Gare de Lyon, el ${d[0]} entre ${h.backFrom} y ${h.backTo}. Prefiere la tarde, luego la mañana`;
-    return [head, '', `Busca trenes directos ${way}. RESERVA el mejor que esté a 0 €; si no hay ninguno, no reserves nada y dilo.`, `Si ya tengo una reserva para ese trayecto, no reserves otra: anota esa. Cuando quede reservado, ejecuta (con fecha, hora y tren reales): ${cmd} reservado ${weekend} ${leg} AAAA-MM-DD HH:MM TREN`, '', tail].join('\n');
-  }
   const b = job.train;
   const route = b.leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}` : `${trips.toName} → Paris Gare de Lyon`;
   const what = `${route}, ${dayLabel(b.date)} (${b.date}) a las ${b.time}${b.train ? `, tren ${b.train}` : ''}`;
@@ -100,7 +91,18 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, s
   const ask = trips.now;
   if (ask && ask.at !== state.asked && now.getTime() - ask.at < NOW_VALID_MS) {
     const b = bookedLeg(trips, ask.weekend, ask.leg);
-    job = !b ? { kind: 'search', weekend: ask.weekend, leg: ask.leg } : b.planned ? { kind: 'book', train: b } : !b.confirmed ? { kind: 'confirm', train: b } : null;
+    if (b && !b.planned) job = b.confirmed ? null : { kind: 'confirm', train: b };
+    else { // the Mac looks in SNCF's data; Claude is only called with a train
+      const free = await seats(trips);
+      const best = options(ask.leg, ask.weekend, free, weekendPlan(trips, ask.weekend).hours).find((t) => t.date >= today);
+      if (best) {
+        await change((p) => book(p, ask.weekend, ask.leg, best, today, true));
+        job = { kind: 'book', train: bookedLeg(tripsOf(cur), ask.weekend, ask.leg) };
+      } else {
+        await change((p) => ({ ...p, trips: { ...p.trips, now: { ...ask, none: true } } }));
+        log(`viajes: pedido a mano ${ask.weekend}_${ask.leg}: sin plaza en tu horario`);
+      }
+    }
     state.asked = ask.at; keep();
   }
   if (!job && now.getTime() - (state.last || 0) < GAP_MS) return null;
@@ -126,11 +128,11 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, s
   if (!job) return null;
   fs.mkdirSync(dir, { recursive: true });
   const prompt = path.join(dir, 'mision.txt');
-  fs.writeFileSync(prompt, mission(trips, job, cmd), { mode: 0o600 });
+  fs.writeFileSync(prompt, mission(tripsOf(cur), job, cmd), { mode: 0o600 });
   await open(prompt);
   if (job.kind === 'book') await change((p) => countTry(p, job.train.id, now.getTime()));
   state.last = now.getTime(); keep();
-  log(`viajes: Claude llamado para ${{ book: 'reservar', confirm: 'confirmar', search: 'buscar y reservar' }[job.kind]} ${job.train ? job.train.id : `${job.weekend}_${job.leg}`}`);
+  log(`viajes: Claude llamado para ${job.kind === 'book' ? 'reservar' : 'confirmar'} ${job.train.id}`);
   return job;
 }
 
