@@ -75,6 +75,23 @@ export function TripsPage({ plan, onChange }) {
     );
   };
 
+  // this weekend's own program: when the Mac calls Claude to book what is missing
+  const runs = (fri) => {
+    const r = T.runPlan(trips, fri);
+    const next = [...new Set(['out', 'back'].filter((k) => { const b = T.bookedLeg(trips, fri, k); return !b || b.planned; }).flatMap((k) => T.runDates(trips, fri, k).map((x) => x.date)))].filter((d) => d >= today).sort();
+    return (
+      <div className="tp-runs">
+        <label><input type="checkbox" checked={!r.off} onChange={(e) => onChange((p) => T.setRunPlan(p, fri, { off: !e.target.checked }))} /> Claude reserva y confirma este finde</label>
+        {!r.off && (
+          <>
+            <label>Días antes <input key={r.days.join()} className="mo-in" defaultValue={r.days.join(', ')} inputMode="numeric" onBlur={(e) => { const days = T.cleanDays(e.target.value.split(/[^0-9]+/)); if (days.join() !== r.days.join()) onChange((p) => T.setRunPlan(p, fri, { days })); }} /></label>
+            <p className="mo-mu">{next.length ? `Próximas búsquedas, 8:00: ${next.slice(0, 5).map(dayLabel).join(' · ')}${next.length > 5 ? '…' : ''}` : 'No quedan búsquedas para este finde.'}</p>
+          </>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="nx-root mo-root"><div className="mo-hud mo-iris tp">
       <header className="mo-top"><a className="gp-back" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Viajes</h1><span className="mo-mu">{trips.fromName} ⇄ {trips.toName}</span></header>
@@ -85,6 +102,7 @@ export function TripsPage({ plan, onChange }) {
           <h2 className="mo-h">Finde del {dayLabel(fri)}</h2>
           {leg(fri, 'out', 'Ida')}
           {leg(fri, 'back', 'Vuelta')}
+          {runs(fri)}
         </section>
       ))}
     </div></div>

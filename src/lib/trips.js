@@ -74,3 +74,36 @@ export function confirmNudges(b) {
   return [at(2, 9), at(1, 9), at(1, 15)];
 }
 export const confirmDeadline = (b) => { const d = fromIso(addDays(b.date, -1)); d.setHours(17, 0, 0, 0); return d; };
+
+// The runs of each weekend: on which days before travelling Claude is asked to look for what is still unbooked.
+// Nothing is a fixed date: every weekend gets its own from its Friday, and can have its own list or be switched off.
+export const RUN_DAYS = [30, 20, 15, 10, 7, 5, 4, 3, 2];
+export const cleanDays = (list) => [...new Set((list || []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= OPEN_DAYS))].sort((a, b) => b - a);
+export function runPlan(trips, fri) {
+  const own = (trips.plans || {})[fri] || {};
+  return { off: !!own.off, days: own.days ? cleanDays(own.days) : RUN_DAYS };
+}
+export const setRunPlan = (plan, fri, patch) => {
+  const trips = plan.trips || {};
+  return { ...plan, trips: { ...trips, plans: { ...(trips.plans || {}), [fri]: { ...((trips.plans || {})[fri] || {}), ...patch } } } };
+};
+// Out counts to the Friday, back to the Sunday.
+export const runDates = (trips, fri, leg) => runPlan(trips, fri).days.map((n) => ({ n, date: addDays(daysOf(fri)[leg][0], -n) }));
+
+// What there is to do today: legs to look for (a run day of theirs, today or missed within the last two days and not yet done)
+// and booked trains inside the confirmation window.
+export function dueRuns(trips, now, ran = {}) {
+  const today = isoOf(now);
+  const book = [];
+  for (const fri of weekends(trips, today)) {
+    if (runPlan(trips, fri).off) continue;
+    for (const leg of ['out', 'back']) {
+      const b = bookedLeg(trips, fri, leg);
+      if ((b && !b.planned) || daysOf(fri)[leg].every((d) => d < today)) continue;
+      const hit = runDates(trips, fri, leg).filter((r) => r.date <= today && r.date >= addDays(today, -2)).pop();
+      if (hit && (ran[`${fri}_${leg}`] || '') < hit.date) book.push({ weekend: fri, leg, days: hit.n, mark: hit.date, planned: b || null });
+    }
+  }
+  const confirm = trips.booked.filter((b) => !b.planned && !b.confirmed && today >= addDays(b.date, -2) && confirmDeadline(b) > now && ran[`c_${b.id}`] !== today);
+  return { book, confirm };
+}

@@ -27,6 +27,7 @@ import { parseUsage, withUsage } from '../../src/lib/macStatus';
 import { backupPlan } from './planBackup.mjs';
 import { ensureVoice } from './irisVoiceAuto.mjs';
 import { watchTrips } from './tripsWatch.mjs';
+import { runTrips, rehearse } from './tripsRun.mjs';
 import { bringForward } from '../../src/lib/nightPlan';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -84,6 +85,14 @@ async function openFor(c, file, conf) {
   return 'app';
 }
 
+// The trips mission: a new Claude Code conversation in Terminal, connected to the user's Chrome. Its permission prompts stay as they are.
+async function openTrips(file, conf) {
+  const dir = path.dirname(file);
+  const bin = conf.claudeBin ? q(conf.claudeBin) : 'claude';
+  const withPath = conf.claudeBin ? `PATH=${q(path.dirname(conf.claudeBin))}:"$PATH" ` : '';
+  await terminalDo(`cd ${q(dir)} && ${withPath}${bin} "$(cat ${q(file)})" --chrome --model sonnet`);
+}
+
 // Claude plan usage, asked to the CLI itself (`/usage` makes no model request). safe-mode: no hooks or MCP; nothing is saved as a session.
 export function readUsage(bin) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|ANTHROPIC_)/.test(k)));
@@ -121,6 +130,7 @@ export async function tick({ now = new Date(), dry = false } = {}) {
   // Trips: reminders to confirm each train and news of free seats (Apple Reminders, which reaches the iPhone)
   if (!dry && !process.env.IRIS_AREAS && process.platform === 'darwin') {
     try { await watchTrips(plan, { now, log }); } catch (e) { log(`viajes: ${e.message}`); }
+    try { await runTrips(plan, { now, log, open: (file) => openTrips(file, conf) }); } catch (e) { log(`viajes: ${e.message}`); }
   }
   // First: orders it opened that are now done but nobody reported (the conversation had no report_progress): report for them.
   const finished = findFinished(plan);
@@ -355,6 +365,9 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain) {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
+  if (args.includes('--probar-viajes')) rehearse((file) => openTrips(file, loadAreas())).then(() => process.exit(0));
+  else {
   const run = () => tick({ dry }).catch((e) => log(`error: ${e.message}`));
   if (args.includes('--watch')) { log('IRIS+ lanzador en marcha (Ctrl+C para parar)'); run(); setInterval(run, 30000); } else run().then(() => process.exit(0));
+  }
 }
