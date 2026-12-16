@@ -332,6 +332,24 @@ function buildEngineInput(plan, today, { includeLater = false } = {}) {
 }
 var nowMinutes = (d = /* @__PURE__ */ new Date()) => Math.ceil((d.getHours() * 60 + d.getMinutes()) / 30) * 30;
 
+// src/lib/goals.js
+var allGoals = (plan) => Array.isArray(plan.goals) ? plan.goals : [];
+
+// src/lib/goalSystems.js
+var TYPES = {
+  formula: ["F\xF3rmula", "precio \xD7 cantidad, por ejemplo ingresos por consulta"],
+  funnel: ["Embudo", "cu\xE1nto hacer para que salgan tantos registros o clientes"],
+  habit: ["H\xE1bito", "algo que se repite cada semana"],
+  savings: ["Ahorro", "juntar una cantidad antes de una fecha"],
+  steps: ["Pasos", "hitos que se tachan"]
+};
+var sysOf = (goal) => goal && goal.sys && TYPES[goal.sys.type] ? goal.sys : null;
+var norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+var matches = (text, words) => String(words || "").split(",").map((w) => norm(w).trim()).filter(Boolean).some((w) => norm(text).includes(w));
+function tickedDays(plan, habit) {
+  return allGoals(plan).filter((goal) => goal.area === habit.area && sysOf(goal)).flatMap((goal) => (sysOf(goal).actions || []).filter((a) => a.words && matches(habit.name, a.words)).flatMap((a) => (sysOf(goal).log || {})[a.id] || []));
+}
+
 // src/lib/scheduler/generate.js
 var MAX_HISTORY = 500;
 var FIXED_AHEAD = 28;
@@ -401,6 +419,7 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
   let missed = 0;
   let removed = 0;
   let renamed = 0;
+  const before = plan.items.filter((i) => i.done).length;
   const live = new Set((cfg0.habits || []).filter((h) => h.on !== false && h.perWeek > 0 && plan.areas.some((a) => a.id === h.area)).map((h) => `hb:${h.id}`));
   const orphans = new Set(cur.items.filter((i) => i.gen && i.gen.startsWith("hb:") && !i.done && isoRe.test(i.day || "") && !live.has(i.gen)).map((i) => i.id));
   if (orphans.size) {
@@ -411,8 +430,11 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
     const gen = `hb:${h.id}`;
     const sig = habitSig(h);
     const pr = periodOf(today, h.period);
+    const ticked = new Set(tickedDays(cur, h).filter((d) => inPeriod(d, pr) && d <= today));
+    cur = { ...cur, items: cur.items.map((i) => i.gen === gen && !i.done && ticked.has(i.day) ? { ...i, done: true } : i) };
     const mine = cur.items.filter((i) => i.gen === gen && inPeriod(i.day, pr));
-    const done = mine.filter((i) => i.done);
+    const loose = [...ticked].filter((d) => !mine.some((i) => i.done && i.day === d)).map((d) => ({ day: d, done: true }));
+    const done = [...mine.filter((i) => i.done), ...loose];
     const pastPending = cur.items.filter((i) => i.gen === gen && !i.done && isoRe.test(i.day || "") && i.day < today);
     let future = mine.filter((i) => !i.done && i.day >= today).sort((a, b) => a.day < b.day ? -1 : 1);
     const remaining = Math.max(0, h.perWeek - done.length);
@@ -425,7 +447,7 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
     missed += pastPending.length;
     removed += drop.size;
     let items = cur.items.filter((i) => !drop.has(i.id)).map((i) => {
-      if (i.gen === gen && !i.done && i.day >= today && i.text !== h.name) {
+      if (!(h.rotation || []).length && i.gen === gen && !i.done && i.day >= today && i.text !== h.name) {
         renamed += 1;
         return { ...i, text: h.name };
       }
@@ -483,9 +505,23 @@ function planHabits(plan, today, { nowMin = nowMinutes(), by = "auto", now = (/*
       added += 1;
       history.push({ t: now, kind: "habit-add", id: item.id, title: h.name, to: { day, at: p.choice.start }, by });
     }
+    const turns = (h.rotation || []).filter(Boolean);
+    if (turns.length) {
+      const queue = Array.from({ length: h.perWeek }, (_, k) => turns[k % turns.length]);
+      done.forEach((i) => {
+        const at = queue.findIndex((t) => (i.text || "").endsWith(` \xB7 ${t}`));
+        queue.splice(at >= 0 ? at : 0, 1);
+      });
+      const names = new Map(items.filter((i) => i.gen === gen && !i.done && i.day >= today && inPeriod(i.day, pr)).sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at).map((i, k) => [i.id, queue[k] ? `${h.name} \xB7 ${queue[k]}` : h.name]));
+      items = items.map((i) => {
+        if (!names.has(i.id) || i.text === names.get(i.id)) return i;
+        renamed += 1;
+        return { ...i, text: names.get(i.id) };
+      });
+    }
     cur = { ...cur, items };
   });
-  if (!added && !removed && !renamed) return { plan, added, missed, removed };
+  if (!added && !removed && !renamed && cur.items.filter((i) => i.done).length === before) return { plan, added, missed, removed };
   const cfg = getScheduler(cur);
   return { plan: withScheduler(cur, cfg, { history: logEntries(cfg, history) }), added, missed, removed };
 }

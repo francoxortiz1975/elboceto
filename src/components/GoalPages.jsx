@@ -53,7 +53,7 @@ export function GoalsIndex({ plan, onChange }) {
                 <a key={g.id} className={`gp-item${g.done ? ' done' : ''}`} href={`/objetivos/${g.id}`}>
                   <span><b>{g.text}</b><small>{s ? G.TYPES[s.type][0] : 'sin sistema todavía'}{g.date ? ` · para ${dayLabel(g.date)}` : ''}</small></span>
                   <span className="gp-two">
-                    <span title="Constancia, últimos 7 días"><small>constancia</small><i><u style={{ width: c ? pct(c.share) : 0 }} /></i><em>{c ? pct(c.share) : '—'}</em></span>
+                    <span title="Constancia de esta semana"><small>constancia</small><i><u style={{ width: c ? pct(c.share) : 0 }} /></i><em>{c ? pct(c.share) : '—'}</em></span>
                     <span title="Resultado"><small>resultado</small><i><u className="res" style={{ width: r === null ? 0 : pct(r) }} /></i><em>{r === null ? '—' : pct(r)}</em></span>
                   </span>
                 </a>
@@ -190,7 +190,7 @@ function Actions({ plan, goal, onChange }) {
   const [slots, setSlots] = useState(null);
   const sys = G.sysOf(goal);
   const actions = (sys && sys.actions) || [];
-  const week = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6));
+  const week = Array.from({ length: 7 }, (_, k) => addDays(G.mondayOf(today), k));
   const c = G.goalConsistency(plan, goal, today);
   const history = G.consistencyHistory(plan, goal, today);
   const add = (e) => { e.preventDefault(); if (!text.trim()) return; onChange((p) => G.addAction(p, goal.id, { text, perWeek, words })); setText(''); setWords(''); };
@@ -202,8 +202,8 @@ function Actions({ plan, goal, onChange }) {
         const done = G.doneDays(plan, goal, a, week[0], today);
         return (
           <div className="gp-action" key={a.id}>
-            <div><b>{a.text}</b><small className="mo-mu">{done.length} de {a.perWeek} en los últimos 7 días{a.words ? ` · cuenta del calendario: ${a.words}` : ''}</small></div>
-            <div className="gp-days">{week.map((d) => <button type="button" key={d} aria-pressed={done.includes(d)} className={d === today ? 'today' : ''} aria-label={`${a.text}, ${dayLabel(d)}`} onClick={() => onChange((p) => G.toggleLog(p, goal.id, a.id, d))}>{dayLabel(d).slice(0, 2)}</button>)}</div>
+            <div><b>{a.text}</b><small className="mo-mu">{done.length} de {a.perWeek} esta semana{a.words ? ` · cuenta del calendario: ${a.words}` : ''}</small></div>
+            <div className="gp-days">{week.map((d) => <button type="button" key={d} disabled={d > today} aria-pressed={done.includes(d)} className={d === today ? 'today' : ''} aria-label={`${a.text}, ${dayLabel(d)}`} onClick={() => onChange((p) => G.toggleLog(p, goal.id, a.id, d))}>{dayLabel(d).slice(0, 2)}</button>)}</div>
             <button type="button" className="gp-x" aria-label={`Quitar ${a.text}`} onClick={() => onChange((p) => G.removeAction(p, goal.id, a.id))}><Trash2 size={14} /></button>
           </div>
         );

@@ -8,6 +8,7 @@
 // A block of a past day that was not done is removed, never moved as overdue work. The same for the weekly actions of an objective.
 
 import { addDays, isoOf } from '../areaPlan';
+import { tickedDays } from '../goalSystems';
 import { activeOn, runEngine, toMin, dowOf } from './engine';
 import { getScheduler, buildEngineInput, areaWindow, windowLabel, nowMinutes } from './config';
 
@@ -82,6 +83,7 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
   const cfg0 = getScheduler(plan);
   const history = [];
   let added = 0; let missed = 0; let removed = 0; let renamed = 0;
+  const before = plan.items.filter((i) => i.done).length;
 
   // Blocks of a habit that was removed, switched off or lost its area disappear (the ones still ahead and not done).
   const live = new Set((cfg0.habits || []).filter((h) => h.on !== false && h.perWeek > 0 && plan.areas.some((a) => a.id === h.area)).map((h) => `hb:${h.id}`));
@@ -92,8 +94,12 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
     const gen = `hb:${h.id}`;
     const sig = habitSig(h);
     const pr = periodOf(today, h.period);
+    // a day ticked by hand in the objective is a session done: its block is marked, or it just counts
+    const ticked = new Set(tickedDays(cur, h).filter((d) => inPeriod(d, pr) && d <= today));
+    cur = { ...cur, items: cur.items.map((i) => (i.gen === gen && !i.done && ticked.has(i.day) ? { ...i, done: true } : i)) };
     const mine = cur.items.filter((i) => i.gen === gen && inPeriod(i.day, pr));
-    const done = mine.filter((i) => i.done);
+    const loose = [...ticked].filter((d) => !mine.some((i) => i.done && i.day === d)).map((d) => ({ day: d, done: true }));
+    const done = [...mine.filter((i) => i.done), ...loose];
     // not done: counts as missed, also when its week is already over
     const pastPending = cur.items.filter((i) => i.gen === gen && !i.done && isoRe.test(i.day || '') && i.day < today);
     let future = mine.filter((i) => !i.done && i.day >= today).sort((a, b) => (a.day < b.day ? -1 : 1));
@@ -107,7 +113,7 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
     pastPending.forEach((i) => history.push({ t: now, kind: 'habit-miss', id: i.id, title: h.name, from: { day: i.day, at: i.at }, by }));
     missed += pastPending.length; removed += drop.size;
     let items = cur.items.filter((i) => !drop.has(i.id)).map((i) => {
-      if (i.gen === gen && !i.done && i.day >= today && i.text !== h.name) { renamed += 1; return { ...i, text: h.name }; }
+      if (!(h.rotation || []).length && i.gen === gen && !i.done && i.day >= today && i.text !== h.name) { renamed += 1; return { ...i, text: h.name }; }
       return i;
     });
 
@@ -144,10 +150,22 @@ export function planHabits(plan, today, { nowMin = nowMinutes(), by = 'auto', no
       items = [...items, item]; placedNow.push(item); need -= 1; added += 1;
       history.push({ t: now, kind: 'habit-add', id: item.id, title: h.name, to: { day, at: p.choice.start }, by });
     }
+    // Sessions that alternate (push, pull, legs…): the week's labels not used yet, in the order of the pending blocks.
+    const turns = (h.rotation || []).filter(Boolean);
+    if (turns.length) {
+      const queue = Array.from({ length: h.perWeek }, (_, k) => turns[k % turns.length]);
+      done.forEach((i) => {
+        const at = queue.findIndex((t) => (i.text || '').endsWith(` · ${t}`));
+        queue.splice(at >= 0 ? at : 0, 1);
+      });
+      const names = new Map(items.filter((i) => i.gen === gen && !i.done && i.day >= today && inPeriod(i.day, pr))
+        .sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at).map((i, k) => [i.id, queue[k] ? `${h.name} · ${queue[k]}` : h.name]));
+      items = items.map((i) => { if (!names.has(i.id) || i.text === names.get(i.id)) return i; renamed += 1; return { ...i, text: names.get(i.id) }; });
+    }
     cur = { ...cur, items };
   });
 
-  if (!added && !removed && !renamed) return { plan, added, missed, removed };
+  if (!added && !removed && !renamed && cur.items.filter((i) => i.done).length === before) return { plan, added, missed, removed };
   const cfg = getScheduler(cur);
   return { plan: withScheduler(cur, cfg, { history: logEntries(cfg, history) }), added, missed, removed };
 }

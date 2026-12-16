@@ -86,7 +86,7 @@ export function DeskHome({ plan, onChange }) {
             <ellipse className="mo-ring" cx="50" cy="50" rx="37" ry="40" />
             {nodes.map((n, i) => <line key={n.id} className={sel && n.id === sel.id ? 'on' : ''} stroke={color(n.area)} vectorEffect="non-scaling-stroke" x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} />)}
           </svg>
-          <button type="button" className="mo-core" aria-label={`Constancia de los últimos 7 días: ${progress.pct}%. Abrir los objetivos`} title="Constancia de los últimos 7 días. Ver los objetivos" onClick={() => window.location.assign('/objetivos')}>
+          <button type="button" className="mo-core" aria-label={`Constancia de esta semana: ${progress.pct}%. Abrir los objetivos`} title="Constancia de esta semana. Ver los objetivos" onClick={() => window.location.assign('/objetivos')}>
             <GoalRing progress={progress} />
             <strong>{progress.pct}%</strong>
           </button>

@@ -47,7 +47,16 @@ export const setType = (plan, id, type) => updateSys(plan, id, (s) => ({ ...defa
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const matches = (text, words) => String(words || '').split(',').map((w) => norm(w).trim()).filter(Boolean).some((w) => norm(text).includes(w));
 
+// The map and the weekly actions start again every Monday.
+export const mondayOf = (day) => addDays(day, -((fromIso(day).getDay() + 6) % 7));
+
 // Days (unique) on which an action was done inside [from, to]: ticked by hand, or a done block of the calendar linked to it or matching its words.
+export function tickedDays(plan, habit) {
+  // days ticked by hand in an objective of the habit's area whose action is about that habit: the Motor counts them too
+  return allGoals(plan).filter((goal) => goal.area === habit.area && sysOf(goal)).flatMap((goal) => (sysOf(goal).actions || [])
+    .filter((a) => a.words && matches(habit.name, a.words)).flatMap((a) => (sysOf(goal).log || {})[a.id] || []));
+}
+
 export function doneDays(plan, goal, action, from, to) {
   const days = new Set((((sysOf(goal) || {}).log || {})[action.id] || []).filter((d) => d >= from && d <= to));
   plan.items.forEach((i) => {
@@ -76,18 +85,19 @@ export const removeAction = (plan, goalId, actionId) => updateSys(plan, goalId, 
 export function goalConsistency(plan, goal, today) {
   const s = sysOf(goal);
   if (!s || !(s.actions || []).length) return null;
-  const rows = s.actions.map((a) => { const done = doneDays(plan, goal, a, addDays(today, -6), today).length; return { action: a, done, share: Math.min(1, done / a.perWeek) }; });
+  const rows = s.actions.map((a) => { const done = doneDays(plan, goal, a, mondayOf(today), today).length; return { action: a, done, share: Math.min(1, done / a.perWeek) }; });
   return { rows, share: rows.reduce((x, r) => x + r.share, 0) / rows.length };
 }
 // Week by week (oldest first) for the little history chart.
 export function consistencyHistory(plan, goal, today, weeks = 8) {
   return Array.from({ length: weeks }, (_, k) => {
-    const end = addDays(today, -7 * (weeks - 1 - k));
+    // past weeks are whole (up to their Sunday); the last one is the week running
+    const end = k === weeks - 1 ? today : addDays(mondayOf(today), -7 * (weeks - 1 - k) + 6);
     const c = goalConsistency(plan, goal, end);
     return { end, share: c ? c.share : 0 };
   });
 }
-// The centre of the home map: consistency of the last 7 days. Every area with actions weighs the same.
+// The centre of the home map: this week's consistency. Every area with actions weighs the same.
 export function consistency(plan, today) {
   const parts = plan.areas.map((area) => {
     const list = allGoals(plan).filter((g) => g.area === area.id && !g.done).map((g) => goalConsistency(plan, g, today)).filter(Boolean);
@@ -97,10 +107,10 @@ export function consistency(plan, today) {
   return { pct: on.length ? Math.round((on.reduce((s, p) => s + p.share, 0) / on.length) * 100) : 0, tracked: on.length, parts };
 }
 
-// Every weekly action of an open objective, with whether it was done today and how the last 7 days go: the home's daily check.
+// Every weekly action of an open objective, with whether it was done today and how the week goes: the home's daily check.
 export function todayActions(plan, today) {
   return plan.areas.flatMap((area) => allGoals(plan).filter((g) => g.area === area.id && !g.done).flatMap((goal) => ((sysOf(goal) || {}).actions || []).map((action) => {
-    const days = doneDays(plan, goal, action, addDays(today, -6), today);
+    const days = doneDays(plan, goal, action, mondayOf(today), today);
     return { area, goal, action, done: days.includes(today), week: days.length };
   }))).sort((a, b) => Number(a.week >= a.action.perWeek) - Number(b.week >= b.action.perWeek));
 }
@@ -162,7 +172,9 @@ export function proposeSlots(plan, goal, today, dur = 60) {
   const c = goalConsistency(plan, goal, today);
   if (!c) return [];
   const out = [];
+  const habits = ((plan.scheduler || {}).habits || []).filter((h) => h.on !== false && h.area === goal.area);
   c.rows.forEach(({ action, done }) => {
+    if (action.words && habits.some((h) => matches(h.name, action.words))) return;
     const planned = plan.items.filter((i) => !i.done && i.goal === goal.id && i.goalAction === action.id && i.day >= today && i.day <= addDays(today, 7)).length;
     let owed = action.perWeek - done - planned;
     for (let k = 1; k <= 7 && owed > 0; k++) {

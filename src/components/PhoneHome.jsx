@@ -138,7 +138,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
 
         <div className="ph-map">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{nodes.map((n, i) => <line key={n.id} x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} stroke={color(n.area)} vectorEffect="non-scaling-stroke" />)}</svg>
-          <button type="button" className="ph-core" aria-label={`Constancia de los últimos 7 días: ${progress.pct}%. Abrir los objetivos`} onClick={() => window.location.assign('/objetivos')}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></button>
+          <button type="button" className="ph-core" aria-label={`Constancia de esta semana: ${progress.pct}%. Abrir los objetivos`} onClick={() => window.location.assign('/objetivos')}><GoalRing progress={progress} /><strong>{progress.pct}%</strong></button>
           {nodes.map((n, i) => (
             <button type="button" key={n.id} className="ph-node" style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(n.id)} aria-label={`${n.name}: ${n.open} abiertas`}>
               <b>{n.open}</b><span>{n.name}</span>
