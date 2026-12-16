@@ -8,7 +8,7 @@ import { placeFor } from '../lib/settle';
 import { openReel } from '../lib/contentPlan';
 import { PlanTabs } from './PlanTabs';
 import { DayRows, StyleToggle, useDayStyle } from './DayRows';
-import { dropTime } from '../lib/dayLine';
+import { dragTime } from '../lib/dayLine';
 import './MobileDayView.css';
 
 // The day as a phone wants it: the areas as a bar, a checklist below, and nothing that moves or creates by
@@ -68,7 +68,7 @@ export function DayRow({ it, area, color, showDay, now, late, grip, drag, onTogg
   return (
     <li
       data-id={it.id}
-      className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}${grip ? ' movable' : ''}${drag && drag.id === it.id ? ' dragging' : ''}${drag && drag.over === it.id ? ` drop-${drag.side}` : ''}`}
+      className={`md-row${it.done ? ' done' : ''}${now && !it.done ? ' now' : ''}${grip ? ' movable' : ''}${drag && drag.id === it.id ? ' dragging' : ''}`}
       style={{ '--c': color, ...(drag && drag.id === it.id ? { transform: `translateY(${drag.dy}px)` } : {}) }}
     >
       <button
@@ -83,6 +83,7 @@ export function DayRow({ it, area, color, showDay, now, late, grip, drag, onTogg
         <span className="md-title">{it.text || '(sin título)'}</span>
         <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
       </button>
+      {drag && drag.id === it.id && <output className="md-dragtime">{fmtMin(drag.at)}</output>}
       {grip && <button type="button" className="md-grip" aria-label={`Mover: ${it.text || 'sin título'} (arrastra)`} {...grip}><span aria-hidden="true">≡</span></button>}
       <button type="button" className="md-more" aria-label="Opciones del bloque" onClick={onOpen}>⋯</button>
     </li>
@@ -229,16 +230,17 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
   const [dayStyle, toggleStyle] = useDayStyle();
   const nowMin = isToday ? clock.getHours() * 60 + clock.getMinutes() : null;
   // ── dragging by the handle ────────────────────────────────────────────
-  // Only the handle drags (the rest of the row still scrolls and swipes). The block takes the hour of where it lands.
-  const [drag, setDrag] = useState(null); // { id, dy, over, side }
+  // Only the handle drags (the rest of the row still scrolls and swipes). The distance dragged is time, in quarter hours.
+  const [drag, setDrag] = useState(null); // { id, dy, at }
   const dragRef = useRef(null);
   const listRef = useRef(null);
   const gripFor = (it) => ({
     onPointerDown: (e) => {
       e.stopPropagation();
       e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = { id: it.id, y: e.clientY, scroll: listRef.current.scrollTop, over: null, side: null, afterNow: false, aboveId: null, belowId: null, moved: false };
-      setDrag({ id: it.id, dy: 0 });
+      const start = typeof it.at === 'number' ? it.at : BAND_START[it.at] ?? 8 * 60;
+      dragRef.current = { id: it.id, y: e.clientY, scroll: listRef.current.scrollTop, start, at: start, moved: false };
+      setDrag({ id: it.id, dy: 0, at: start });
     },
     onPointerMove: (e) => {
       const d = dragRef.current;
@@ -247,30 +249,16 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
       if (e.clientY > box.bottom - 90) listRef.current.scrollTop += 10;
       else if (e.clientY < box.top + 50) listRef.current.scrollTop -= 10;
       const dy = e.clientY - d.y + listRef.current.scrollTop - d.scroll;
+      d.at = dragTime(d.start, dy, { dur: durOf(it), from: DAY_FROM, to: DAY_TO, step: SNAP });
       d.moved = d.moved || Math.abs(dy) > 12;
-      // the rows and the "now" line in screen order, without the one in the hand
-      const marks = [...e.currentTarget.closest('ul').children]
-        .filter((li) => li.classList.contains('tl-now') || (li.dataset.id && li.dataset.id !== it.id));
-      const before = marks.filter((li) => { const r = li.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; });
-      const rows = (list) => list.filter((li) => li.dataset.id);
-      const above = rows(before).pop();
-      const below = rows(marks.slice(before.length))[0];
-      d.aboveId = above ? above.dataset.id : null;
-      d.belowId = below ? below.dataset.id : null;
-      d.afterNow = before.some((li) => li.classList.contains('tl-now'));
-      d.over = d.belowId || d.aboveId;
-      d.side = d.belowId ? 'before' : 'after';
-      setDrag({ id: d.id, dy, over: d.over, side: d.side });
+      setDrag({ id: d.id, dy, at: d.at });
     },
     onPointerUp: (e) => {
       e.stopPropagation();
       const d = dragRef.current;
       dragRef.current = null;
       setDrag(null);
-      if (!d || !d.moved) return;
-      const byId = (id) => { const x = plan.items.find((i) => i.id === id); return x && typeof x.at === 'number' ? x : null; };
-      const at = dropTime({ above: byId(d.aboveId), below: byId(d.belowId), dur: durOf(it), now: nowMin, afterNow: d.afterNow, from: DAY_FROM, to: DAY_TO, step: SNAP });
-      if (at !== null && at !== it.at) reschedule(it, { at }, `Movida a las ${fmtMin(at)}`);
+      if (d && d.moved && d.at !== it.at) reschedule(it, { at: d.at }, `Movida a las ${fmtMin(d.at)}`);
     },
     onPointerCancel: () => { dragRef.current = null; setDrag(null); }
   });
