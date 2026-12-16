@@ -45,17 +45,17 @@ export const bookedLeg = (trips, fri, leg) => trips.booked.find((b) => b.weekend
 const itemIds = (b) => [`trip_${b.id}`, `trip_c_${b.id}`];
 const routeText = (trips, leg) => (leg === 'out' ? `${trips.fromName} → ${trips.toName}` : `${trips.toName} → ${trips.fromName}`);
 
-// "I booked it": keeps the leg and puts the train and the reminder to confirm it on the calendar.
-export function book(plan, fri, leg, t, today = isoOf(new Date())) {
+// Keeps a leg and puts it on the calendar: booked (with the task to confirm it) or only planned (with the task to book it).
+export function book(plan, fri, leg, t, today = isoOf(new Date()), planned = false) {
   const trips = tripsOf(plan);
-  const b = { id: `${fri}_${leg}`, weekend: fri, leg, date: t.date, time: t.time, train: t.train || '', confirmed: false };
+  const b = { id: `${fri}_${leg}`, weekend: fri, leg, date: t.date, time: t.time, train: t.train || '', confirmed: false, ...(planned ? { planned: true } : {}) };
   const area = (plan.areas.find((a) => a.id === 'life') || plan.areas[0]).id;
   const ask = addDays(t.date, -2) < today ? today : addDays(t.date, -2);
   const [ride, confirm] = itemIds(b);
   const items = [
     ...plan.items.filter((i) => !itemIds(b).includes(i.id)),
-    { id: ride, area, text: `🚄 ${routeText(trips, leg)} · ${t.time}`, day: t.date, at: min(t.time), dur: DUR, done: false, lock: true, src: 'viajes' },
-    { id: confirm, area, text: `Confirmar MAX Jeune: ${routeText(trips, leg)} del ${dayLabel(t.date)} (antes de las 17:00 de la víspera)`, day: ask, at: 9 * 60, dur: 15, done: false, src: 'viajes' }
+    { id: ride, area, text: `🚄 ${routeText(trips, leg)} · ${t.time}${planned ? ' (por reservar)' : ''}`, day: t.date, at: min(t.time), dur: DUR, done: false, lock: true, src: 'viajes' },
+    { id: confirm, area, text: planned ? `Reservar en SNCF: ${routeText(trips, leg)} del ${dayLabel(t.date)} a las ${t.time}` : `Confirmar MAX Jeune: ${routeText(trips, leg)} del ${dayLabel(t.date)} (antes de las 17:00 de la víspera)`, day: planned ? today : ask, at: 9 * 60, dur: 15, done: false, src: 'viajes' }
   ];
   return { ...plan, items, trips: { ...(plan.trips || {}), booked: [...trips.booked.filter((x) => x.id !== b.id), b] } };
 }

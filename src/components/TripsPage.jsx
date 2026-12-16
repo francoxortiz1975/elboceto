@@ -22,6 +22,18 @@ export function TripsPage({ plan, onChange }) {
   const leg = (fri, key, label) => {
     const b = T.bookedLeg(trips, fri, key);
     const k = `${fri}_${key}`;
+    if (b && b.planned) {
+      return (
+        <div className="tp-leg booked">
+          <div className="tp-line"><b>{label}</b><span>{dayLabel(b.date)} · {b.time}</span><em className="warn">Planificado, sin reservar</em></div>
+          <div className="tp-acts">
+            <a className="mo-btn go" href={T.BOOK_URL} target="_blank" rel="noopener noreferrer">Reservar en SNCF <ExternalLink size={14} /></a>
+            <button type="button" className="mo-btn" onClick={() => onChange((p) => T.book(p, fri, key, b, today))}><Check size={14} /> Lo reservé</button>
+            <button type="button" className="tp-link" onClick={() => onChange((p) => T.unbook(p, b.id))}>Quitar</button>
+          </div>
+        </div>
+      );
+    }
     if (b) {
       const canConfirm = today >= addDays(b.date, -2);
       return (
@@ -45,7 +57,10 @@ export function TripsPage({ plan, onChange }) {
         {shown.map((t, i) => (
           <div key={`${t.date}${t.time}${t.train}`} className="tp-train">
             <span>{dayLabel(t.date)} · <b>{t.time}</b> <small className="mo-mu">llega {t.arrive}</small>{i === 0 && <small className="tp-best">mejor</small>}</span>
-            <button type="button" className="mo-btn" onClick={() => onChange((p) => T.book(p, fri, key, t, today))}>Lo reservé</button>
+            <span className="tp-acts">
+              <button type="button" className="tp-link" onClick={() => onChange((p) => T.book(p, fri, key, t, today, true))}>Planificar</button>
+              <button type="button" className="mo-btn" onClick={() => onChange((p) => T.book(p, fri, key, t, today))}>Lo reservé</button>
+            </span>
           </div>
         ))}
         {list.length > 3 && <button type="button" className="tp-link" onClick={() => setOpen((o) => ({ ...o, [k]: !o[k] }))}>{open[k] ? 'Ver menos' : `Ver los ${list.length}`}</button>}

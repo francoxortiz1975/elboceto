@@ -42,7 +42,8 @@ export async function watchTrips(plan, { now = new Date(), log = () => {}, add =
   const today = isoOf(now);
   const route = (leg) => (leg === 'out' ? `${trips.fromName} → ${trips.toName}` : `${trips.toName} → ${trips.fromName}`);
   // confirmations: the three nudges are made as soon as the booking is known, so they ring even with the Mac asleep
-  for (const b of trips.booked) {
+  const bought = trips.booked.filter((b) => !b.planned);
+  for (const b of bought) {
     const key = `${b.id}:${b.date} ${b.time}`;
     const mark = `[viaje ${b.id}]`;
     if (b.confirmed) { if (state.nudged[key] === 'set') { await done(mark); state.nudged[key] = 'done'; save(); } continue; }
@@ -55,7 +56,7 @@ export async function watchTrips(plan, { now = new Date(), log = () => {}, add =
   }
   // removed bookings: their reminders are ticked off
   for (const [key, v] of Object.entries(state.nudged)) {
-    if (v === 'set' && !trips.booked.some((b) => `${b.id}:${b.date} ${b.time}` === key)) { await done(`[viaje ${key.split(':')[0]}]`); state.nudged[key] = 'done'; save(); }
+    if (v === 'set' && !bought.some((b) => `${b.id}:${b.date} ${b.time}` === key)) { await done(`[viaje ${key.split(':')[0]}]`); delete state.nudged[key]; save(); }
   }
   // free seats
   if (now.getTime() - state.seatsAt < SEATS_EVERY) return;
