@@ -36,11 +36,15 @@ export function FoodPage({ plan, onChange }) {
         <h2 className="mo-h">Hoy</h2>
         {F.slotsOf(plan, today).map(({ slot, at }) => {
           const r = F.recipeFor(plan, today, slot);
-          const ate = !!F.entryOf(plan, today, slot).ate;
+          const { ate, skipped } = F.entryOf(plan, today, slot);
+          const say = (what) => onChange((p) => F.answer(F.pick(p, today, slot, r && r.id), today, slot, what));
           return (
             <div className="fd-slot" key={slot}>
               <div className="fd-head"><b>{F.SLOTS[slot][1]} {F.SLOTS[slot][0]}</b><span className="mo-mu">{fmtMin(at)}</span>
-                <button type="button" className={`mo-btn${ate ? ' go' : ''}`} aria-pressed={ate} onClick={() => onChange((p) => F.toggleAte(F.pick(p, today, slot, r && r.id), today, slot))}>{ate ? <><Check size={14} /> Comí</> : 'Comí'}</button>
+                <span className="fd-answer">
+                  <button type="button" className={`mo-btn${ate ? ' go' : ''}`} aria-pressed={!!ate} onClick={() => say('ate')}>{ate ? <><Check size={14} /> Comí</> : 'Comí'}</button>
+                  <button type="button" className="mo-btn" aria-pressed={!!skipped} onClick={() => say('skipped')}>{skipped ? '✕ No comí' : 'No comí'}</button>
+                </span>
               </div>
               <select className="mo-in" value={r ? r.id : ''} aria-label={`Qué como: ${F.SLOTS[slot][0]}`} onChange={(e) => onChange((p) => F.pick(p, today, slot, e.target.value))}>
                 {F.optionsFor(plan, slot).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -56,11 +60,11 @@ export function FoodPage({ plan, onChange }) {
         <div className="fd-week">
           {week.map(({ day, meals }, k) => (
             <div key={day}><small>{'LMXJVSD'[k]}</small>
-              {meals.map((m) => <span key={m.slot} className={m.ate ? 'ate' : ''} title={F.SLOTS[m.slot][0]} aria-label={`${F.SLOTS[m.slot][0]} ${dayLabel(day)}: ${m.ate ? 'comí' : 'sin marcar'}`}>{F.SLOTS[m.slot][1]}</span>)}
+              {meals.map((m) => <span key={m.slot} className={m.ate ? 'ate' : m.skipped ? 'skipped' : ''} title={F.SLOTS[m.slot][0]} aria-label={`${F.SLOTS[m.slot][0]} ${dayLabel(day)}: ${m.ate ? 'comí' : m.skipped ? 'no comí' : 'sin marcar'}`}>{F.SLOTS[m.slot][1]}</span>)}
             </div>
           ))}
         </div>
-        <p className="mo-mu fd-small">En color lo que comiste; apagado lo que no se marcó.</p>
+        <p className="mo-mu fd-small">En color lo que comiste; con ✕ lo que no; apagado lo que falta marcar.</p>
       </section>
 
       <section className="mo-w">

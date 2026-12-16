@@ -3,7 +3,11 @@
 .fd-slot select { width: 100%; min-width: 0; }
 .fd-head { display: flex; align-items: center; gap: 10px; }
 .fd-head b { font-weight: 500; }
-.fd-head button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.fd-answer { margin-left: auto; display: flex; gap: 6px; }
+.fd-head button { display: inline-flex; align-items: center; gap: 6px; }
+.fd-answer [aria-pressed='true']:not(.go) { border-color: #ff5a52; color: #ff5a52; }
+.fd-week span.skipped { opacity: .7; position: relative; }
+.fd-week span.skipped::after { content: '✕'; position: absolute; inset: 0; color: #ff5a52; }
 .fd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 4px; }
 .fd-week > div { display: grid; gap: 4px; justify-items: center; align-content: start; }
 .fd-week span { filter: grayscale(1); opacity: .28; }

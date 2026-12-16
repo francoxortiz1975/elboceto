@@ -3,5 +3,4 @@
 .meal-row a { flex: 1; min-width: 0; color: inherit; text-decoration: none; font-size: .84rem; }
 .meal-row a small { display: block; font-size: .68rem; opacity: .6; }
 .meal-row button { flex: none; min-width: 52px; min-height: 32px; border-radius: 9px; border: 1px solid rgba(140,140,150,.45); background: none; color: inherit; font: inherit; font-size: .76rem; cursor: pointer; display: grid; place-items: center; }
-.meal-row button[aria-pressed='true'] { background: #3fb984; border-color: #3fb984; color: #fff; }
-.meal-row.done a { opacity: .55; }
+.meal-row button.no { border-color: transparent; opacity: .6; }

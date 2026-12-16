@@ -41,7 +41,12 @@ export function slotsOf(plan, day) {
 export const entryOf = (plan, day, slot) => foodOf(plan).days[`${day}|${slot}`] || {};
 const set = (plan, day, slot, patch) => put(plan, { days: { ...foodOf(plan).days, [`${day}|${slot}`]: { ...entryOf(plan, day, slot), ...patch } } });
 export const pick = (plan, day, slot, recipe) => set(plan, day, slot, { recipe });
-export const toggleAte = (plan, day, slot, now = new Date().toISOString()) => set(plan, day, slot, entryOf(plan, day, slot).ate ? { ate: false, at: null } : { ate: true, at: now });
+// answer: 'ate' or 'skipped'; the same answer again clears it
+export function answer(plan, day, slot, what, now = new Date().toISOString()) {
+  const e = entryOf(plan, day, slot);
+  const same = what === 'ate' ? e.ate : e.skipped;
+  return set(plan, day, slot, { ate: !same && what === 'ate', skipped: !same && what === 'skipped', at: same ? null : now });
+}
 
 export const optionsFor = (plan, slot) => recipesOf(plan).filter((r) => r.slots.includes(slot));
 // The one chosen; if none, a suggestion that changes from day to day.
@@ -54,9 +59,10 @@ export function recipeFor(plan, day, slot) {
 // The meals as rows for a day's calendar. They are not tasks: they never move, count or pile up.
 export function mealRows(plan, day) {
   if (day < FOOD_FROM) return [];
-  return slotsOf(plan, day).map(({ slot, at }) => {
+  // once answered (eaten or not) a meal leaves the day; it stays in /comida, where it can be corrected
+  return slotsOf(plan, day).filter(({ slot }) => { const e = entryOf(plan, day, slot); return !e.ate && !e.skipped; }).map(({ slot, at }) => {
     const r = recipeFor(plan, day, slot);
-    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: !!entryOf(plan, day, slot).ate, text: r ? r.name : SLOTS[slot][0] };
+    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: false, text: r ? r.name : SLOTS[slot][0] };
   });
 }
 // puts the meals among the day's blocks, by time
@@ -84,6 +90,6 @@ export const cookieCount = (plan, from, to) => foodOf(plan).cookies.filter((c) =
 
 export function weekMeals(plan, monday, today) {
   return Array.from({ length: 7 }, (_, k) => addDays(monday, k)).map((day) => ({
-    day, meals: day < FOOD_FROM || day > today ? [] : slotsOf(plan, day).map((s) => ({ ...s, ate: !!entryOf(plan, day, s.slot).ate }))
+    day, meals: day < FOOD_FROM || day > today ? [] : slotsOf(plan, day).map((s) => ({ ...s, ate: !!entryOf(plan, day, s.slot).ate, skipped: !!entryOf(plan, day, s.slot).skipped }))
   }));
 }
