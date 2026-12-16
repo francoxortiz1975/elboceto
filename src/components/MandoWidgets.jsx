@@ -91,12 +91,19 @@ export function Tempo({ now }) {
       {data === null && <p className="mo-p mo-mu">No pude consultar los colores. Reintento solo.</p>}
       {left && (
         <>
-          <div className="mo-quota">
-            {[['Rojo', left.rojo, TEMPO_TOTAL.rojo, '#ff5a52'], ['Blanco', left.blanco, TEMPO_TOTAL.blanco, '#e9eef7'], ['Azul', left.azul, left.azulTotal, '#3b82f6']].map(([n, v, max, c]) => (
-              <div key={n}><span>{n}</span><span className="mo-meter" style={{ '--c': c }}><b style={{ width: `${Math.min(100, (v / max) * 100)}%` }} /></span><span className="mo-mono">{v}/{max}</span></div>
+          {/* what matters: how many hard days are still to come; the bar fills as they go by */}
+          <div className="mo-left">
+            {[['rojos', left.rojo, TEMPO_TOTAL.rojo, '#ff5a52'], ['blancos', left.blanco, TEMPO_TOTAL.blanco, '#aab8d4']].map(([n, v, max, c]) => (
+              <div key={n} style={{ '--c': c }}>
+                <span className="mo-mu">quedan</span>
+                <strong>{v}</strong>
+                <span>días {n}</span>
+                <span className="mo-meter"><b style={{ width: `${Math.min(100, Math.max(0, ((max - v) / max) * 100))}%` }} /></span>
+                <small className="mo-mu">ya pasaron {Math.max(0, max - v)} de {max}</small>
+              </div>
             ))}
           </div>
-          <p className="mo-p mo-mu mo-mono">días que quedan en la temporada</p>
+          <p className="mo-p mo-mu mo-mono">azules: quedan {left.azul} de {left.azulTotal}</p>
         </>
       )}
     </Card>

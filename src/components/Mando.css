@@ -39,9 +39,10 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-day strong { display: block; }
 .mo-day.azul { --c: #3b82f6; } .mo-day.blanco { --c: #e9eef7; } .mo-day.rojo { --c: #ff5a52; }
 .mo-day.none { border-style: dashed; } .mo-day.none i { box-shadow: none; opacity: .5; }
-.mo-quota { display: grid; gap: 6px; margin-top: 10px; }
-.mo-quota div { display: grid; grid-template-columns: 52px 1fr 58px; gap: 8px; align-items: center; }
-.mo-quota div > span:last-child { text-align: right; }
+.mo-left { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.mo-left > div { display: grid; gap: 3px; align-content: start; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 4px; padding: 8px; }
+.mo-left strong { font-size: 2.4rem; line-height: 1; font-weight: 600; color: var(--c); font-variant-numeric: tabular-nums; }
+.mo-left small { font-size: .72rem; }
 .mo-meter { display: block; height: 5px; background: rgba(255,255,255,.08); }
 .mo-meter b { display: block; height: 100%; background: var(--c); }
 
