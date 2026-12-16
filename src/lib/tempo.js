@@ -6,7 +6,7 @@ export const TEMPO_TOTAL = { rojo: 22, blanco: 43 }; // blue: the rest of the se
 // Price per kWh in euros, all taxes, in force since 1 August 2026 (from comparison sites, not EDF's own page).
 // Day = heures pleines (6h–22h), night = heures creuses. Blue is the base.
 export const TEMPO_PRICE = { azul: { day: 0.1654, night: 0.1356 }, blanco: { day: 0.1921, night: 0.1536 }, rojo: { day: 0.7295, night: 0.1615 } };
-const extra = (x, base) => (x / base >= 2 ? `${(x / base).toFixed(1).replace('.', ',')} veces el azul` : `+${Math.round((x / base - 1) * 100)} %`);
+const extra = (x, base) => `+${Math.round((x / base - 1) * 100)} %`;
 const cents = (x) => `${(x * 100).toFixed(1).replace('.', ',')} c€`;
 export function tempoCost(color) {
   const p = TEMPO_PRICE[color]; const b = TEMPO_PRICE.azul;
