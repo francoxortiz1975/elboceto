@@ -28,6 +28,7 @@ import { TripsPage } from './components/TripsPage';
 import { FutureProjects } from './components/FutureProjects';
 import { runGenerators } from './lib/scheduler/generate';
 import { rollover } from './lib/scheduler/rollover';
+import { FoodPage } from './components/FoodPage';
 import { WeekPage } from './components/WeekPage';
 import { useAreaPlanSync } from './lib/useAreaPlanSync';
 import { settleTimes, needsTime } from './lib/settle';
@@ -1053,6 +1054,7 @@ function parseTextToBlocks(rawText) {
   if (path.startsWith('/objetivos/')) return shell(<GoalPage plan={areaPlan} id={path.split('/')[2]} onChange={editPlan} />);
   if (path === '/semana') return shell(<WeekPage plan={areaPlan} />);
   if (path === '/viajes') return shell(<TripsPage plan={areaPlan} onChange={editPlan} />);
+  if (path === '/comida') return shell(<FoodPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/super') return shell(<GroceryPage plan={areaPlan} onChange={editPlan} />);
   if (path === '/proyectos') return shell(<FutureProjects plan={areaPlan} onChange={editPlan} />);
   // /sumay: its social media pieces at a glance

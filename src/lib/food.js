@@ -1,0 +1,89 @@
+// Meals: what to eat (options from the person's own list), whether it was eaten, the Sunday prep and the cookies.
+// plan.food = { days: { 'AAAA-MM-DD|slot': { recipe?, ate?, at? } }, recipes: [own ones], cookies: [{ id, date }] }
+import { uid, addDays, fromIso } from './areaPlan';
+import { addProduct } from './grocery';
+
+export const FOOD_FROM = '2026-12-16'; // no meals are counted before the feature existed
+export const SLOTS = {
+  desayuno: ['Desayuno', '🍳'], brunch: ['Brunch', '🥞'], almuerzo: ['Almuerzo', '🍔'], cena: ['Cena', '🍎']
+};
+
+const R = (id, slots, name, min, tags, needs) => ({ id, slots, name, min, tags, needs });
+export const BASE_RECIPES = [
+  R('yogur', ['desayuno'], 'Yogurt griego, cereal y banano (para llevar)', 2, ['proteína', 'carbo', 'fruta'], ['Yogurt', 'Cereal', 'Banano']),
+  R('huevos', ['desayuno', 'brunch'], 'Huevos con jamón y queso en pan', 10, ['proteína', 'carbo'], ['Huevos', 'Jamon', 'Queso', 'Pan']),
+  R('tostada', ['desayuno', 'brunch'], 'Tostada de aguacate y huevo', 8, ['proteína', 'carbo', 'verdura'], ['Aguacate', 'Huevos', 'Pan', 'Limón']),
+  R('bolo', ['almuerzo', 'brunch', 'cena'], 'Pasta boloñesa', 30, ['proteína', 'carbo', 'verdura'], ['Pasta', 'Carne', 'Pasta de tomate', 'Cebolla', 'Parmesano']),
+  R('pesto', ['almuerzo', 'cena'], 'Pasta al pesto con pollo', 20, ['proteína', 'carbo'], ['Pasta', 'Salsa pesto', 'Pollo', 'Parmesano', 'Tomates cherry']),
+  R('milanesa', ['almuerzo', 'brunch', 'cena'], 'Arroz con milanesa de pollo y ensalada', 30, ['proteína', 'carbo', 'verdura'], ['Arroz', 'Pollo', 'Huevos', 'Pan', 'Rúcula', 'Tomates cherry']),
+  R('wrap', ['almuerzo', 'cena'], 'Wrap de pollo y vegetales', 15, ['proteína', 'carbo', 'verdura'], ['Tortillas wraps', 'Pollo', 'Lechuga', 'Tomate', 'Pepino', 'Aguacate']),
+  R('atun', ['almuerzo', 'cena'], 'Atún con tomate, cebolla y limón, con arroz', 10, ['proteína', 'carbo', 'verdura'], ['Atún', 'Tomate', 'Cebolla', 'Limón', 'Arroz']),
+  R('burger', ['brunch', 'cena'], 'Hamburguesa con tomate y lechuga', 25, ['proteína', 'carbo', 'verdura'], ['Carne', 'Pan', 'Queso', 'Tomate', 'Lechuga']),
+  R('ayer', ['almuerzo'], 'Lo de ayer (hice doble)', 3, ['lo que cocinaste'], []),
+  R('crous', ['almuerzo'], 'CROUS en la uni (1 €)', 0, ['menú'], []),
+  R('sandwich', ['almuerzo'], 'Sándwich comprado en el trabajo', 0, ['menú'], []),
+  R('fruta', ['cena'], 'Fruta y leche', 2, ['fruta'], ['Manzanas', 'Naranja', 'Banano', 'Leche'])
+];
+
+export const foodOf = (plan) => ({ days: ((plan.food || {}).days) || {}, recipes: ((plan.food || {}).recipes) || [], cookies: ((plan.food || {}).cookies) || [] });
+const put = (plan, patch) => ({ ...plan, food: { ...foodOf(plan), ...patch } });
+export const recipesOf = (plan) => [...BASE_RECIPES, ...foodOf(plan).recipes];
+export const isWeekend = (day) => [0, 6].includes(fromIso(day).getDay());
+
+// Weekdays: the three meal times of the profile. Weekends: a brunch and a dinner.
+export function slotsOf(plan, day) {
+  if (isWeekend(day)) return [{ slot: 'brunch', at: 11 * 60 }, { slot: 'cena', at: 19 * 60 }];
+  const meals = (((plan.scheduler || {}).profile || {}).meals) || [];
+  const at = (name, or) => { const m = meals.find((x) => x.name === name); const [h, min] = String((m && m.start) || or).split(':').map(Number); return h * 60 + min; };
+  return [{ slot: 'desayuno', at: at('Desayuno', '08:00') }, { slot: 'almuerzo', at: at('Almuerzo', '13:00') }, { slot: 'cena', at: at('Cena', '18:00') }];
+}
+
+export const entryOf = (plan, day, slot) => foodOf(plan).days[`${day}|${slot}`] || {};
+const set = (plan, day, slot, patch) => put(plan, { days: { ...foodOf(plan).days, [`${day}|${slot}`]: { ...entryOf(plan, day, slot), ...patch } } });
+export const pick = (plan, day, slot, recipe) => set(plan, day, slot, { recipe });
+export const toggleAte = (plan, day, slot, now = new Date().toISOString()) => set(plan, day, slot, entryOf(plan, day, slot).ate ? { ate: false, at: null } : { ate: true, at: now });
+
+export const optionsFor = (plan, slot) => recipesOf(plan).filter((r) => r.slots.includes(slot));
+// The one chosen; if none, a suggestion that changes from day to day.
+export function recipeFor(plan, day, slot) {
+  const list = optionsFor(plan, slot);
+  const chosen = list.find((r) => r.id === entryOf(plan, day, slot).recipe);
+  return chosen || list[Math.round(fromIso(day).getTime() / 86400000) % Math.max(1, list.length)] || null;
+}
+
+// The meals as rows for a day's calendar. They are not tasks: they never move, count or pile up.
+export function mealRows(plan, day) {
+  if (day < FOOD_FROM) return [];
+  return slotsOf(plan, day).map(({ slot, at }) => {
+    const r = recipeFor(plan, day, slot);
+    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: !!entryOf(plan, day, slot).ate, text: r ? r.name : SLOTS[slot][0] };
+  });
+}
+// puts the meals among the day's blocks, by time
+export function withMeals(items, meals) {
+  const out = [...items];
+  meals.forEach((m) => {
+    const k = out.findIndex((i) => typeof i.at !== 'number' || i.at > m.at);
+    out.splice(k < 0 ? out.length : k, 0, m);
+  });
+  return out;
+}
+
+export const needsToList = (plan, recipe) => recipe.needs.reduce((p, name) => addProduct(p, { name, kind: 'otro' }), plan);
+
+export function addRecipe(plan, { name, slot, needs }, id = uid()) {
+  const clean = String(name || '').trim();
+  if (!clean || !SLOTS[slot]) return plan;
+  const list = String(needs || '').split(',').map((x) => x.trim()).filter(Boolean);
+  return put(plan, { recipes: [...foodOf(plan).recipes, R(id, [slot], clean.slice(0, 80), 15, ['mía'], list)] });
+}
+
+export const addCookie = (plan, date, id = uid()) => put(plan, { cookies: [...foodOf(plan).cookies, { id, date }].slice(-200) });
+export const undoCookie = (plan) => put(plan, { cookies: foodOf(plan).cookies.slice(0, -1) });
+export const cookieCount = (plan, from, to) => foodOf(plan).cookies.filter((c) => c.date >= from && c.date <= to).length;
+
+export function weekMeals(plan, monday, today) {
+  return Array.from({ length: 7 }, (_, k) => addDays(monday, k)).map((day) => ({
+    day, meals: day < FOOD_FROM || day > today ? [] : slotsOf(plan, day).map((s) => ({ ...s, ate: !!entryOf(plan, day, s.slot).ate }))
+  }));
+}

@@ -1,0 +1,16 @@
+.nx-root .fd { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.fd-slot { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.fd-slot select { width: 100%; min-width: 0; }
+.fd-head { display: flex; align-items: center; gap: 10px; }
+.fd-head b { font-weight: 500; }
+.fd-head button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.fd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 4px; }
+.fd-week > div { display: grid; gap: 4px; justify-items: center; align-content: start; }
+.fd-week span { filter: grayscale(1); opacity: .28; }
+.fd-week span.ate { filter: none; opacity: 1; }
+.fd-small { font-size: .76rem; margin: 8px 0; }
+.fd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.fd-chips [aria-pressed='true'] { border-color: #3fb984; }
+.fd-cookies b { font-size: 1.4rem; font-weight: 500; }
+.fd summary { cursor: pointer; }
+.fd-new { display: grid; gap: 8px; margin-top: 10px; }

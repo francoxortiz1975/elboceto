@@ -1,3 +1,5 @@
+import { MealRow } from './MealRow';
+import { mealRows, withMeals } from '../lib/food';
 import { AutoSwitch } from './AutoSwitch';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -154,6 +156,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
   const shownDay = dayItems.filter(inFilter).filter(mine).filter(visible);
   const shownAuto = [...overdue, ...dayItems].filter(inFilter).filter(isBackstage).filter(visible); // apart, folded away at the bottom
   const shown = [...shownOverdue, ...shownDay];
+  const meals = activeFilter ? [] : mealRows(plan, viewDay); // food is not an area: hidden while filtering one
   const doneCount = everyOne.filter((it) => it.done).length;
   const hiddenDone = everyOne.filter((it) => it.done && !visible(it)).length;
   const pendingBy = (areaId) => [...overdue, ...dayItems].filter((it) => mine(it) && it.area === areaId && !it.done).length;
@@ -325,10 +328,10 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
             <ul>{shownOverdue.map((it) => renderRow(it, { showDay: true }))}</ul>
           </section>
         )}
-        {shownDay.length > 0 && (
+        {(shownDay.length > 0 || meals.length > 0) && (
           <section aria-label={`Tareas de ${dayName}`}>
             {shownOverdue.length > 0 && <h2 className="md-sec">{dayName}</h2>}
-            <DayRows style={dayStyle} items={shownDay} busy={dayItems.filter(mine)} now={nowMin} row={(it, late) => renderRow(it, { showDay: false, late })} />
+            <DayRows style={dayStyle} items={withMeals(shownDay, meals)} busy={[...dayItems.filter(mine), ...meals]} now={nowMin} row={(it, late) => (it.meal ? <MealRow key={it.id} it={it} onChange={onChange} /> : renderRow(it, { showDay: false, late }))} />
           </section>
         )}
         {shown.length === 0 && hiddenDone > 0 && (

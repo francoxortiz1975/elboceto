@@ -132,6 +132,7 @@ export function mergePlans(base, local, cloud) {
     }
     // each train on its own: a tab left open must not drop one noted from outside
     else if (k === 'trips') { const t = (x) => x || {}; out.trips = { ...mergeKeys(t(b.trips), t(local.trips), t(cloud.trips)), plans: mergeKeys(t(b.trips).plans, t(local.trips).plans, t(cloud.trips).plans), skip: mergeKeys(t(b.trips).skip, t(local.trips).skip, t(cloud.trips).skip), booked: mergeById(t(b.trips).booked, t(local.trips).booked, t(cloud.trips).booked) }; }
+    else if (k === 'food') { const f = (x) => x || {}; out.food = { days: mergeKeys(f(b.food).days, f(local.food).days, f(cloud.food).days), recipes: mergeById(f(b.food).recipes, f(local.food).recipes, f(cloud.food).recipes), cookies: mergeById(f(b.food).cookies, f(local.food).cookies, f(cloud.food).cookies) }; }
     else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];
   });
