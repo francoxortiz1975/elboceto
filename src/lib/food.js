@@ -29,7 +29,7 @@ export const BASE_RECIPES = [
   R('salmon', ['almuerzo', 'cena', 'brunch'], 'Salmón a la sartén con patatas y haricot vert', 25, ['proteína', 'carbo', 'verdura'], ['Salmón', 'Patatas', 'Lata de haricot vert', 'Limón', 'Ajo']),
   R('patatas', ['almuerzo', 'cena', 'brunch'], 'Patatas al microondas y sartén con carne molida', 20, ['proteína', 'carbo', 'verdura'], ['Patatas', 'Carne', 'Cebolla', 'Tomate']),
   R('espinaca', ['cena', 'brunch'], 'Tortilla de huevo con espinaca y queso', 10, ['proteína', 'verdura'], ['Huevos', 'Espinaca', 'Queso']),
-  R('tacos', ['almuerzo', 'cena', 'brunch'], 'Tacos de pollo al chipotle', 20, ['proteína', 'carbo', 'verdura'], ['Tortillas wraps', 'Pollo', 'Salsa chipotle', 'Cebolla', 'Tomate', 'Aguacate', 'Limón', 'Yogurt']),
+  R('tacos', ['almuerzo', 'cena', 'brunch'], 'Tacos estilo Chipotle: pollo, arroz, frejol y vegetales', 25, ['proteína', 'carbo', 'verdura'], ['Tortillas wraps', 'Pollo', 'Arroz', 'Lata de frejol', 'Lata de maíz', 'Pimiento', 'Cebolla', 'Lechuga', 'Tomate', 'Aguacate', 'Limón', 'Salsa chipotle']),
   R('fruta', ['cena'], 'Fruta y leche', 2, ['fruta'], ['Manzanas', 'Naranja', 'Banano', 'Leche'])
 ];
 
