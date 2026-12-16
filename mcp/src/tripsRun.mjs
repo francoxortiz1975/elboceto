@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { tripsOf, weekends, weekendPlan, daysOf, options, fetchSeats, bookedLeg, book, confirmLeg, confirmDeadline, release, skipped, countTry, TRIES, OPEN_DAYS, BOOK_URL } from '../../src/lib/trips.js';
+import { tripsOf, weekends, weekendPlan, daysOf, options, fetchSeats, bookedLeg, book, confirmLeg, confirmDeadline, release, skipped, countTry, TRIES, OPEN_DAYS, NOW_VALID_MS, BOOK_URL } from '../../src/lib/trips.js';
 import { isoOf, dayLabel, addDays, fromIso } from '../../src/lib/areaPlan.js';
 import { addReminder } from './tripsWatch.mjs';
 
@@ -14,6 +14,15 @@ const GAP_MS = 20 * 60000; // one mission at a time: two would fight over Chrome
 
 // One short mission for one train: Claude opens SNCF only and notes the result with a command.
 export function mission(trips, job, cmd) {
+  const head = `Usa Chrome, solo ${BOOK_URL} (mi sesión ya está iniciada, abono MAX Jeune). No abras otras webs ni leas archivos. Sin preguntarme:`;
+  const tail = 'Nunca pagues, canceles ni cambies reservas, ni escribas contraseñas. Ante captcha, sesión cerrada o algo raro, para. Responde en dos líneas.';
+  if (job.kind === 'search') { // asked by hand with no train found yet: Claude looks in SNCF itself
+    const { weekend, leg } = job;
+    const h = weekendPlan(trips, weekend).hours;
+    const d = daysOf(weekend)[leg];
+    const way = leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}, entre el ${d[0]} a las ${h.outFrom} y el ${d[1]} a las ${h.outTo}. Prefiere el ${d[1]} por la mañana, luego el ${d[0]} por la noche` : `${trips.toName} → Paris Gare de Lyon, el ${d[0]} entre ${h.backFrom} y ${h.backTo}. Prefiere la tarde, luego la mañana`;
+    return [head, '', `Busca trenes directos ${way}. RESERVA el mejor que esté a 0 €; si no hay ninguno, no reserves nada y dilo.`, `Si ya tengo una reserva para ese trayecto, no reserves otra: anota esa. Cuando quede reservado, ejecuta (con fecha, hora y tren reales): ${cmd} reservado ${weekend} ${leg} AAAA-MM-DD HH:MM TREN`, '', tail].join('\n');
+  }
   const b = job.train;
   const route = b.leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}` : `${trips.toName} → Paris Gare de Lyon`;
   const what = `${route}, ${dayLabel(b.date)} (${b.date}) a las ${b.time}${b.train ? `, tren ${b.train}` : ''}`;
@@ -85,11 +94,17 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, s
     state.searched = today; keep();
   }
 
-  // 2. one mission, if due
-  if (now.getTime() - (state.last || 0) < GAP_MS) return null;
+  // 2. one mission: what was asked by hand, or else what is due
   const trips = tripsOf(cur);
   let job = null;
-  for (const b of trips.booked) {
+  const ask = trips.now;
+  if (ask && ask.at !== state.asked && now.getTime() - ask.at < NOW_VALID_MS) {
+    const b = bookedLeg(trips, ask.weekend, ask.leg);
+    job = !b ? { kind: 'search', weekend: ask.weekend, leg: ask.leg } : b.planned ? { kind: 'book', train: b } : !b.confirmed ? { kind: 'confirm', train: b } : null;
+    state.asked = ask.at; keep();
+  }
+  if (!job && now.getTime() - (state.last || 0) < GAP_MS) return null;
+  if (!job) for (const b of trips.booked) {
     if (b.planned || b.confirmed || weekendPlan(trips, b.weekend).off) continue;
     const slot = confirmSlot(b, now);
     if (slot >= 0 && state.confirm[b.id] !== `${b.date} ${slot}`) { job = { kind: 'confirm', train: b }; state.confirm[b.id] = `${b.date} ${slot}`; break; }
@@ -115,7 +130,7 @@ export async function runTrips(plan, { now = new Date(), log = () => {}, open, s
   await open(prompt);
   if (job.kind === 'book') await change((p) => countTry(p, job.train.id, now.getTime()));
   state.last = now.getTime(); keep();
-  log(`viajes: Claude llamado para ${job.kind === 'book' ? 'reservar' : 'confirmar'} ${job.train.id}`);
+  log(`viajes: Claude llamado para ${{ book: 'reservar', confirm: 'confirmar', search: 'buscar y reservar' }[job.kind]} ${job.train ? job.train.id : `${job.weekend}_${job.leg}`}`);
   return job;
 }
 

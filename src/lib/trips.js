@@ -98,3 +98,6 @@ export function release(plan, id, today = isoOf(new Date())) {
   return { ...next, trips: { ...next.trips, skip: { ...(next.trips.skip || {}), [id]: { train: `${b.date} ${b.time}`, until: addDays(today, 2) } } } };
 }
 export const countTry = (plan, id, at) => ({ ...plan, trips: { ...plan.trips, booked: plan.trips.booked.map((b) => (b.id === id ? { ...b, tries: (b.tries || 0) + 1, lastTry: at } : b)) } });
+// "Run now" on a leg: the Mac sees it within a minute (an old request is ignored).
+export const askNow = (plan, weekend, leg, at = Date.now()) => ({ ...plan, trips: { ...(plan.trips || {}), now: { weekend, leg, at } } });
+export const NOW_VALID_MS = 3600000;
