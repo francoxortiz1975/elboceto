@@ -132,3 +132,7 @@
 }
 
 .md-showdone { margin-top: 10px; min-height: 44px; padding: 0 18px; border-radius: var(--radius-md); border: var(--border-strong); background: var(--bg-note); color: var(--text-ink); font: 600 .9rem var(--font-body); cursor: pointer; }
+
+/* the folded group of automatic and development-queue blocks, under the day's own */
+.md-autotoggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 6px; border: 0; background: none; cursor: pointer; font: 600 0.82rem var(--font-body); opacity: 0.65; }
+.md-autotoggle span { font-size: 1.2rem; line-height: 1; }

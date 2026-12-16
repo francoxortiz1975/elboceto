@@ -26,5 +26,6 @@
 /* phone: a low sheet above the dock, the app stays in view */
 @media (max-width: 768px) {
   .iv-bubble { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.md-fab) .iv-bubble { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); } /* above the day's own "Añadir" */
   .iv-panel { top: auto; left: 8px; right: 8px; width: auto; height: 46dvh; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; box-shadow: 0 -12px 40px -16px rgba(0, 0, 0, .8); }
 }

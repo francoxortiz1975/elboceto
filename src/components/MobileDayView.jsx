@@ -25,6 +25,8 @@ const SWIPE_MAX_MS = 700;
 
 const sortKey = (it) => (it.urgent && !it.done ? -1 : typeof it.at === 'number' ? it.at : BAND_START[it.at] ?? 24 * 60 + 1); // urgent first
 const clampAt = (m) => Math.max(DAY_FROM, Math.min(DAY_TO - SNAP, Math.round(m / SNAP) * SNAP));
+// Work that is not the person's own to tick through the day: what IRIS opens by herself and the pieces of the development queue.
+const isBackstage = (it) => !!(it.dev || (it.iris && it.iris.launch === true));
 const toMin = (hhmm) => (/^\d{2}:\d{2}$/.test(hhmm || '') ? Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) : null);
 
 function relName(iso, today) {
@@ -112,16 +114,19 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
     return { overdue: byDay(late), dayItems: order(own) };
   }, [plan.items, viewDay, today, kept, recent]);
 
+  const [showAuto, setShowAuto] = useState(false);
   const inFilter = (it) => !activeFilter || it.area === activeFilter;
+  const mine = (it) => !isBackstage(it);
   const visible = (it) => !(hide && it.done && !recent.has(it.id));
-  const everyOne = [...overdue.filter(inFilter), ...dayItems.filter(inFilter)]; // the counts include the ones that are hidden
-  const shownOverdue = overdue.filter(inFilter).filter(visible);
-  const shownDay = dayItems.filter(inFilter).filter(visible);
+  const everyOne = [...overdue, ...dayItems].filter(inFilter).filter(mine); // the counts include the ones that are hidden
+  const shownOverdue = overdue.filter(inFilter).filter(mine).filter(visible);
+  const shownDay = dayItems.filter(inFilter).filter(mine).filter(visible);
+  const shownAuto = [...overdue, ...dayItems].filter(inFilter).filter(isBackstage).filter(visible); // apart, folded away at the bottom
   const shown = [...shownOverdue, ...shownDay];
   const doneCount = everyOne.filter((it) => it.done).length;
   const hiddenDone = everyOne.filter((it) => it.done && !visible(it)).length;
-  const pendingBy = (areaId) => [...overdue, ...dayItems].filter((it) => it.area === areaId && !it.done).length;
-  const pendingAll = [...overdue, ...dayItems].filter((it) => !it.done).length;
+  const pendingBy = (areaId) => [...overdue, ...dayItems].filter((it) => mine(it) && it.area === areaId && !it.done).length;
+  const pendingAll = [...overdue, ...dayItems].filter((it) => mine(it) && !it.done).length;
 
   // ── mutations ─────────────────────────────────────────────────────────
   const patchItem = (id, patch) => onChange((p) => ({ ...p, items: p.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
@@ -287,6 +292,12 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
             <p>{activeFilter ? `Nada de ${areaById(activeFilter).name} ${isToday ? 'hoy' : 'este día'}.` : `Nada para ${isToday ? 'hoy' : 'este día'}.`}</p>
             <small>Desliza para cambiar de día o toca «+ Añadir».</small>
           </div>
+        )}
+        {shownAuto.length > 0 && (
+          <section aria-label="Automáticas">
+            <button type="button" className="md-autotoggle" aria-expanded={showAuto} onClick={() => setShowAuto((v) => !v)}>Auto <b>{shownAuto.length}</b> <span aria-hidden="true">{showAuto ? '⌄' : '›'}</span></button>
+            {showAuto && <ul>{shownAuto.map((it) => renderRow(it, { showDay: it.day !== viewDay }))}</ul>}
+          </section>
         )}
       </div>
 
