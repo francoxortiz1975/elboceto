@@ -21,7 +21,7 @@ import { WhenPicker, slotFor } from './WhenPicker';
 import { addInbox, inboxOf } from '../lib/inbox';
 import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
 import { consistency } from '../lib/goalSystems';
-import { macOf, resetDate } from '../lib/macStatus';
+import { macOf, resetDate, untilReset } from '../lib/macStatus';
 import { possibleColors } from '../lib/tempo';
 import { nextRun, runs } from '../lib/irisControl';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
@@ -90,7 +90,7 @@ function Strip({ plan, now }) {
   const use = (label, d) => {
     const reset = d ? resetDate(d.reset, now) : null;
     const pct = d && reset && reset > now ? d.pct : null;
-    return <a className="ph-c" href={USAGE_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong><i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></a>;
+    return <a className="ph-c" href={USAGE_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong>{pct !== null && <small>{untilReset(reset, now)}</small>}<i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></a>;
   };
   const day = (label, color, empty) => <a className="ph-c" href={TEMPO_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></a>;
   const usage = mac && mac.usage;

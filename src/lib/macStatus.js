@@ -30,6 +30,16 @@ export function resetDate(reset, now = new Date()) {
   return d.getTime() < now.getTime() - 180 * 86400000 ? at(now.getFullYear() + 1) : d;
 }
 
+// How long until a limit resets: "en 40 min", "en 3 h 10", "en 2 días 5 h".
+export function untilReset(reset, now = new Date()) {
+  const min = Math.max(1, Math.round((reset.getTime() - now.getTime()) / 60000));
+  if (min < 60) return `en ${min} min`;
+  if (min < 24 * 60) return `en ${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ''}`;
+  const days = Math.floor(min / 1440);
+  const hours = Math.floor((min % 1440) / 60);
+  return `en ${days} ${days === 1 ? 'día' : 'días'}${hours ? ` ${hours} h` : ''}`;
+}
+
 export const macOf = (plan) => (plan && plan.mac) || null;
 
 // Same plan object when there is nothing new worth syncing (numbers unchanged and written recently).

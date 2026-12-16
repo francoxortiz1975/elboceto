@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { macOf, resetDate } from '../lib/macStatus';
+import { macOf, resetDate, untilReset } from '../lib/macStatus';
 import { fetchTempo, possibleColors, TEMPO_TOTAL } from '../lib/tempo';
 import { nextMidnight } from '../lib/irisControl';
 import { Card } from './Card';
@@ -30,7 +30,6 @@ function Gauge({ label, data, now }) {
   const pct = data && !over ? data.pct : 0;
   const color = pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)';
   const len = 2 * Math.PI * 44;
-  const same = reset && reset.toDateString() === now.toDateString();
   return (
     <div>
       <svg viewBox="0 0 108 108" role="img" aria-label={data && !over ? `${label}: ${pct}% usado` : `${label}: sin dato`}>
@@ -39,7 +38,7 @@ function Gauge({ label, data, now }) {
         <text x="54" y="62" textAnchor="middle">{data && !over ? `${pct}%` : '—'}</text>
       </svg>
       <div>{label}</div>
-      <div className="mo-mu mo-mono">{!reset ? 'sin dato' : over ? 'ya reinició' : `reinicia ${same ? hhmm(reset) : `${DOW[reset.getDay()]} ${reset.getDate()} ${hhmm(reset)}`}`}</div>
+      <div className="mo-mu mo-mono">{!reset ? 'sin dato' : over ? 'ya reinició' : `reinicia ${untilReset(reset, now)}`}</div>
     </div>
   );
 }
