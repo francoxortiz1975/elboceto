@@ -25,7 +25,7 @@ export function TripsPage({ plan, onChange }) {
     if (b && b.planned) {
       return (
         <div className="tp-leg booked">
-          <div className="tp-line"><b>{label}</b><span>{dayLabel(b.date)} · {b.time}</span><em className="warn">Planificado, sin reservar</em></div>
+          <div className="tp-line"><b>{label}</b><span>{dayLabel(b.date)} · {b.time}</span><em className="warn">{b.tries ? `Encontrado · Claude intentando (${b.tries} de ${T.TRIES})` : 'Encontrado, sin reservar'}</em></div>
           <div className="tp-acts">
             <a className="mo-btn go" href={T.BOOK_URL} target="_blank" rel="noopener noreferrer">Reservar en SNCF <ExternalLink size={14} /></a>
             <button type="button" className="mo-btn" onClick={() => onChange((p) => T.book(p, fri, key, b, today))}><Check size={14} /> Lo reservé</button>
@@ -48,12 +48,13 @@ export function TripsPage({ plan, onChange }) {
         </div>
       );
     }
-    const list = seats ? T.options(key, fri, seats, trips.hours) : [];
+    const own = T.weekendPlan(trips, fri);
+    const list = seats ? T.options(key, fri, seats, own.hours) : [];
     const early = today < T.opensOn(fri);
     const shown = open[k] ? list : list.slice(0, 3);
     return (
       <div className="tp-leg">
-        <div className="tp-line"><b>{label}</b><span className="mo-mu">{early ? `se abre el ${dayLabel(T.opensOn(fri))}` : seats === undefined ? 'buscando…' : seats === null ? 'no pude leer SNCF' : list.length ? `${list.length} con plaza` : 'sin plaza por ahora'}</span></div>
+        <div className="tp-line"><b>{label}</b><span className="mo-mu">{early ? `aún no abre: se busca desde el ${dayLabel(T.opensOn(fri))}` : seats === undefined ? 'buscando…' : seats === null ? 'no pude leer SNCF' : list.length ? `${list.length} con plaza` : own.off ? 'sin plaza por ahora' : 'buscando cada día a las 7:30'}</span></div>
         {shown.map((t, i) => (
           <div key={`${t.date}${t.time}${t.train}`} className="tp-train">
             <span>{dayLabel(t.date)} · <b>{t.time}</b> <small className="mo-mu">llega {t.arrive}</small>{i === 0 && <small className="tp-best">mejor</small>}</span>
@@ -75,22 +76,29 @@ export function TripsPage({ plan, onChange }) {
     );
   };
 
-  // this weekend's own program: when the Mac calls Claude to book what is missing
+  // this weekend: whether the Mac searches and books it, and the hours that work for it
   const runs = (fri) => {
-    const r = T.runPlan(trips, fri);
-    const next = [...new Set(['out', 'back'].filter((k) => { const b = T.bookedLeg(trips, fri, k); return !b || b.planned; }).flatMap((k) => T.runDates(trips, fri, k).map((x) => x.date)))].filter((d) => d >= today).sort();
+    const w = T.weekendPlan(trips, fri);
     return (
       <div className="tp-runs">
-        <label><input type="checkbox" checked={!r.off} onChange={(e) => onChange((p) => T.setRunPlan(p, fri, { off: !e.target.checked }))} /> Claude reserva y confirma este finde</label>
-        {!r.off && (
-          <>
-            <label>Días antes <input key={r.days.join()} className="mo-in" defaultValue={r.days.join(', ')} inputMode="numeric" onBlur={(e) => { const days = T.cleanDays(e.target.value.split(/[^0-9]+/)); if (days.join() !== r.days.join()) onChange((p) => T.setRunPlan(p, fri, { days })); }} /></label>
-            <p className="mo-mu">{next.length ? `Próximas búsquedas, 8:00: ${next.slice(0, 5).map(dayLabel).join(' · ')}${next.length > 5 ? '…' : ''}` : 'No quedan búsquedas para este finde.'}</p>
-          </>
+        <label><input type="checkbox" checked={!w.off} onChange={(e) => onChange((p) => T.setWeekend(p, fri, { off: !e.target.checked }))} /> Buscar, reservar y confirmar solo</label>
+        {!w.off && (
+          <details>
+            <summary>Horarios de este finde</summary>
+            {hourInputs(w.hours, (k, v) => onChange((p) => T.setWeekend(p, fri, { hours: { ...((T.tripsOf(p).plans || {})[fri] || {}).hours, [k]: v } })))}
+          </details>
         )}
       </div>
     );
   };
+  function hourInputs(hours, set) {
+    return [['Ida', 'outFrom', 'viernes desde', 'outTo', 'sábado hasta'], ['Vuelta', 'backFrom', 'domingo desde', 'backTo', 'hasta']].map(([name, a, la, b, lb]) => (
+      <div key={name} className="tp-hand">
+        <b>{name}</b>
+        {[[a, la], [b, lb]].map(([k, text]) => <label key={k}>{text} <input className="mo-in" type="time" value={hours[k]} onChange={(e) => { if (e.target.value) set(k, e.target.value); }} /></label>)}
+      </div>
+    ));
+  }
 
   return (
     <div className="nx-root mo-root"><div className="mo-hud mo-iris tp">
@@ -99,12 +107,7 @@ export function TripsPage({ plan, onChange }) {
       <a className="mo-btn go tp-book" href={T.BOOK_URL} target="_blank" rel="noopener noreferrer">Reservar en SNCF <ExternalLink size={14} /></a>
       <section className="mo-w tp-hours">
         <h2 className="mo-h">Mis horarios</h2>
-        {[['Ida', 'outFrom', 'viernes desde', 'outTo', 'sábado hasta'], ['Vuelta', 'backFrom', 'domingo desde', 'backTo', 'hasta']].map(([name, a, la, b, lb]) => (
-          <div key={name} className="tp-hand">
-            <b>{name}</b>
-            {[[a, la], [b, lb]].map(([k, text]) => <label key={k}>{text} <input className="mo-in" type="time" value={trips.hours[k]} onChange={(e) => { const v = e.target.value; if (v) onChange((p) => ({ ...p, trips: { ...(p.trips || {}), hours: { ...T.tripsOf(p).hours, [k]: v } } })); }} /></label>)}
-          </div>
-        ))}
+        {hourInputs(trips.hours, (k, v) => onChange((p) => ({ ...p, trips: { ...(p.trips || {}), hours: { ...T.tripsOf(p).hours, [k]: v } } })))}
       </section>
       {T.weekends(trips, today).map((fri) => (
         <section key={fri} className="mo-w">

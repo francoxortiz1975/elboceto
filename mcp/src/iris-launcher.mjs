@@ -130,7 +130,7 @@ export async function tick({ now = new Date(), dry = false } = {}) {
   // Trips: reminders to confirm each train and news of free seats (Apple Reminders, which reaches the iPhone)
   if (!dry && !process.env.IRIS_AREAS && process.platform === 'darwin') {
     try { await watchTrips(plan, { now, log }); } catch (e) { log(`viajes: ${e.message}`); }
-    try { await runTrips(plan, { now, log, open: (file) => openTrips(file, conf), cmd: `${q(process.execPath)} ${q(fileURLToPath(import.meta.url))} --viaje` }); } catch (e) { log(`viajes: ${e.message}`); }
+    try { await runTrips(plan, { now, log, open: (file) => openTrips(file, conf), save: (fn) => mutatePlan(cfg, (p) => ({ plan: fn(p), result: null })), cmd: `${q(process.execPath)} ${q(fileURLToPath(import.meta.url))} --viaje` }); } catch (e) { log(`viajes: ${e.message}`); }
   }
   // First: orders it opened that are now done but nobody reported (the conversation had no report_progress): report for them.
   const finished = findFinished(plan);

@@ -1,29 +1,25 @@
-// Calls Claude (with Chrome) only on the days each weekend's program says, or to confirm a train. The other days cost nothing:
-// the dates are worked out here. The mission names exactly what to do, so Claude does not have to look for it.
+// The Mac searches SNCF's public data once a day, marks the train it finds and only then calls Claude (with Chrome) to book that one;
+// later to confirm it. Searching costs nothing: Claude is only called with a concrete train.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { tripsOf, dueRuns, daysOf, options, fetchSeats, book, confirmLeg, BOOK_URL } from '../../src/lib/trips.js';
-import { isoOf, dayLabel } from '../../src/lib/areaPlan.js';
+import { tripsOf, weekends, weekendPlan, daysOf, options, fetchSeats, bookedLeg, book, confirmLeg, confirmDeadline, release, skipped, countTry, TRIES, OPEN_DAYS, BOOK_URL } from '../../src/lib/trips.js';
+import { isoOf, dayLabel, addDays, fromIso } from '../../src/lib/areaPlan.js';
+import { addReminder } from './tripsWatch.mjs';
 
 const DIR = path.join(os.homedir(), '.config', 'boceto-mcp', 'viajes');
-const HOUR = 8;
+const SEARCH_FROM = 7 * 60 + 30;
+const RETRY_MS = 3 * 3600000;
+const GAP_MS = 20 * 60000; // one mission at a time: two would fight over Chrome
 
-// Short and concrete: the Mac already knows the trips, so Claude opens SNCF only, and notes the result with one command.
-export function mission(trips, due, seats, cmd) {
-  const route = (leg) => (leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}` : `${trips.toName} → Paris Gare de Lyon`);
-  const train = (x) => `${dayLabel(x.date)} (${x.date}) ${x.time}${x.train ? ` tren ${x.train}` : ''}`;
-  const lines = [`Usa Chrome, solo ${BOOK_URL} (mi sesión ya está iniciada, abono MAX Jeune). No abras otras webs ni leas archivos. Sin preguntarme:`];
-  for (const x of due.confirm) lines.push('', `CONFIRMA ${route(x.leg)}, ${train(x)}. Solo si queda confirmado, ejecuta: ${cmd} confirmado ${x.id}`);
-  for (const t of due.book) {
-    const h = trips.hours;
-    const found = seats ? options(t.leg, t.weekend, seats, h) : [];
-    const list = [...(t.planned ? [t.planned] : []), ...found.filter((x) => !t.planned || x.date !== t.planned.date || x.time !== t.planned.time)].slice(0, 3);
-    const window = t.leg === 'out' ? `entre ${daysOf(t.weekend).out[0]} ${h.outFrom} y ${daysOf(t.weekend).out[1]} ${h.outTo}` : `el ${daysOf(t.weekend).back[0]} entre ${h.backFrom} y ${h.backTo}`;
-    lines.push('', `RESERVA uno a 0 €, directo, ${route(t.leg)}, ${window}.`);
-    if (list.length) lines.push(`Prueba en este orden: ${list.map(train).join('; ')}. Si ninguno está, el mejor de esa franja.`);
-    lines.push(`Si ya tengo una reserva para ese trayecto, no reserves otra. Cuando quede reservado, ejecuta (con la fecha, hora y tren reales): ${cmd} reservado ${t.weekend} ${t.leg} AAAA-MM-DD HH:MM TREN`);
-  }
+// One short mission for one train: Claude opens SNCF only and notes the result with a command.
+export function mission(trips, job, cmd) {
+  const b = job.train;
+  const route = b.leg === 'out' ? `Paris Gare de Lyon → ${trips.toName}` : `${trips.toName} → Paris Gare de Lyon`;
+  const what = `${route}, ${dayLabel(b.date)} (${b.date}) a las ${b.time}${b.train ? `, tren ${b.train}` : ''}`;
+  const lines = [`Usa Chrome, solo ${BOOK_URL} (mi sesión ya está iniciada, abono MAX Jeune). No abras otras webs ni leas archivos. Sin preguntarme:`, ''];
+  if (job.kind === 'confirm') lines.push(`CONFIRMA mi reserva: ${what}. Solo si queda confirmada, ejecuta: ${cmd} confirmado ${b.id}`);
+  else lines.push(`RESERVA solo este tren, a 0 €: ${what}.`, `Si ya tengo una reserva para ese trayecto, no reserves otra: anota esa. Cuando quede reservado, ejecuta: ${cmd} reservado ${b.weekend} ${b.leg} ${b.date} ${b.time} ${b.train || ''}`.trim(), `Si ese tren ya no tiene plaza a 0 €, no reserves otro y ejecuta: ${cmd} sinplaza ${b.id}`);
   lines.push('', 'Nunca pagues, canceles ni cambies reservas, ni escribas contraseñas. Ante captcha, sesión cerrada o algo raro, para. Responde en dos líneas.');
   return lines.join('\n');
 }
@@ -31,6 +27,7 @@ export function mission(trips, due, seats, cmd) {
 // What Claude runs after booking or confirming, so it does not have to drive the page.
 export function note(plan, args) {
   const [what, a, leg, date, time, train] = args;
+  if (what === 'sinplaza' && tripsOf(plan).booked.some((x) => x.id === a && x.planned)) return release(plan, a);
   if (what === 'confirmado' && tripsOf(plan).booked.some((x) => x.id === a && !x.planned)) return confirmLeg(plan, a);
   if (what === 'reservado' && ['out', 'back'].includes(leg) && /^\d{4}-\d{2}-\d{2}$/.test(a || '') && /^([01]\d|2[0-3]):[0-5]\d$/.test(time || '') && daysOf(a)[leg].includes(date)) {
     return book(plan, a, leg, { date, time, train: /^\w{1,8}$/.test(train || '') ? train : '' });
@@ -38,24 +35,84 @@ export function note(plan, args) {
   throw new Error(`No entiendo: ${args.join(' ')}`);
 }
 
-export async function runTrips(plan, { now = new Date(), log = () => {}, open, force = false, dir = DIR, seats = fetchSeats, cmd = '' } = {}) {
-  if (!plan.trips || (!force && now.getHours() < HOUR)) return null;
+// From 48 h before the train, every 8 h, until it is confirmed or the deadline passes.
+function confirmSlot(b, now) {
+  const from = fromIso(b.date); from.setHours(Number(b.time.slice(0, 2)) - 48, Number(b.time.slice(3, 5)), 0, 0);
+  return now < from || now >= confirmDeadline(b) ? -1 : Math.floor((now - from) / (8 * 3600000));
+}
+
+// Every pass: search once a day from 7:30 for the legs that are open and empty, then send Claude for one thing if it is due.
+export async function runTrips(plan, { now = new Date(), log = () => {}, open, save, dir = DIR, seats = fetchSeats, notify = addReminder, cmd = '' } = {}) {
+  if (!plan.trips) return null;
   const file = path.join(dir, 'runs.json');
-  let ran = {};
-  try { ran = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first time */ }
-  const trips = tripsOf(plan);
-  const due = dueRuns(trips, now, ran);
-  if (!due.book.length && !due.confirm.length) return null;
+  let state = {};
+  try { state = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first time */ }
+  state.confirm = state.confirm || {};
+  const keep = () => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(state)); };
+  const today = isoOf(now);
+  let cur = plan;
+  const change = async (fn) => { cur = fn(cur); await save(fn); };
+  const say = (title, body) => notify(title, body, new Date(now.getTime() + 60000)).catch((e) => log(`viajes: ${e.message}`));
+  const route = (leg) => (leg === 'out' ? `${tripsOf(cur).fromName} → ${tripsOf(cur).toName}` : `${tripsOf(cur).toName} → ${tripsOf(cur).fromName}`);
+
+  // 1. search
+  if (now.getHours() * 60 + now.getMinutes() >= SEARCH_FROM && state.searched !== today && now.getTime() - (state.searchTry || 0) > 1800000) {
+    state.searchTry = now.getTime(); keep();
+    const trips = tripsOf(cur);
+    const open30 = weekends(trips, today).flatMap((fri) => ['out', 'back'].map((leg) => ({ fri, leg })))
+      .filter(({ fri, leg }) => !weekendPlan(trips, fri).off && daysOf(fri)[leg].some((d) => d >= today && addDays(d, -OPEN_DAYS) <= today));
+    const empty = open30.filter(({ fri, leg }) => { const b = bookedLeg(trips, fri, leg); return !b || b.planned; });
+    if (empty.length) {
+      const free = await seats(trips); // fails: tried again in half an hour
+      for (const { fri, leg } of empty) {
+        const id = `${fri}_${leg}`;
+        const b = bookedLeg(tripsOf(cur), fri, leg);
+        if (b) { // a found train that is gone goes back to searching
+          if (free[leg].some((t) => t.date === b.date && t.time === b.time)) continue;
+          await change((p) => release(p, id, today));
+          log(`viajes: ${id} sin plaza, vuelve a buscar`);
+        }
+        const best = options(leg, fri, free, weekendPlan(tripsOf(cur), fri).hours).find((t) => t.date >= today && !skipped(tripsOf(cur), id, t, today));
+        if (!best) continue;
+        await change((p) => (bookedLeg(tripsOf(p), fri, leg) ? p : book(p, fri, leg, best, today, true)));
+        await say(`Tren encontrado: ${route(leg)} · ${dayLabel(best.date)} ${best.time}`, 'Claude va a reservarlo en tu Chrome.');
+        log(`viajes: encontrado ${id} ${best.date} ${best.time}`);
+      }
+    }
+    state.searched = today; keep();
+  }
+
+  // 2. one mission, if due
+  if (now.getTime() - (state.last || 0) < GAP_MS) return null;
+  const trips = tripsOf(cur);
+  let job = null;
+  for (const b of trips.booked) {
+    if (b.planned || b.confirmed || weekendPlan(trips, b.weekend).off) continue;
+    const slot = confirmSlot(b, now);
+    if (slot >= 0 && state.confirm[b.id] !== `${b.date} ${slot}`) { job = { kind: 'confirm', train: b }; state.confirm[b.id] = `${b.date} ${slot}`; break; }
+  }
+  if (!job) {
+    for (const b of trips.booked) {
+      if (!b.planned || b.date < today || weekendPlan(trips, b.weekend).off || now.getTime() - (b.lastTry || 0) < RETRY_MS) continue;
+      if ((b.tries || 0) >= TRIES) {
+        await change((p) => release(p, b.id, today));
+        await say(`No pude reservar: ${route(b.leg)} · ${dayLabel(b.date)} ${b.time}`, `Fallaron ${TRIES} intentos. Vuelvo a buscar. Si quieres ese tren, resérvalo tú.`);
+        log(`viajes: ${b.id} falló ${TRIES} veces`);
+        continue;
+      }
+      job = { kind: 'book', train: b };
+      break;
+    }
+  }
+  if (!job) return null;
   fs.mkdirSync(dir, { recursive: true });
   const prompt = path.join(dir, 'mision.txt');
-  const free = due.book.length ? await seats(trips).catch(() => null) : null; // public data; without it the mission still goes
-  fs.writeFileSync(prompt, mission(trips, due, free, cmd), { mode: 0o600 });
+  fs.writeFileSync(prompt, mission(trips, job, cmd), { mode: 0o600 });
   await open(prompt);
-  for (const t of due.book) ran[`${t.weekend}_${t.leg}`] = t.mark;
-  for (const b of due.confirm) ran[`c_${b.id}`] = isoOf(now);
-  fs.writeFileSync(file, JSON.stringify(ran));
-  log(`viajes: Claude llamado (${due.book.length} por reservar, ${due.confirm.length} por confirmar)`);
-  return due;
+  if (job.kind === 'book') await change((p) => countTry(p, job.train.id, now.getTime()));
+  state.last = now.getTime(); keep();
+  log(`viajes: Claude llamado para ${job.kind === 'book' ? 'reservar' : 'confirmar'} ${job.train.id}`);
+  return job;
 }
 
 // A rehearsal the user starts by hand: it checks Claude reaches SNCF and the page, and books nothing.
