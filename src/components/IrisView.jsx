@@ -8,6 +8,8 @@ import { Widget, WidgetProvider } from '../ui/Widget';
 import { useNow, hhmm, ago, Countdown } from './MandoWidgets';
 import { STATE, WHO, KIND_ES, stamp, when } from '../lib/irisLabels';
 import { NightControl } from './NightControl';
+import { NIGHT_LABEL, nightModeOf } from '../lib/nightPlan';
+import './IrisView.css';
 import { AREA_COLORS, dayLabel, fmtMin, isoOf } from '../lib/areaPlan';
 import { notesOf, markRead, unreadFor } from '../lib/iris';
 import { macOf } from '../lib/macStatus';
@@ -54,6 +56,18 @@ export function IrisView({ plan, onChange }) {
     return item.dev && item.dev.deployed ? <span className="mo-mu mo-mono">ya en main</span> : go('Repetir');
   };
 
+  // what is coming, what it did, and what needs a look
+  const sortKey = (r) => `${r.item.day} ${String(typeof r.item.at === 'number' ? r.item.at : 0).padStart(4, '0')}`;
+  const coming = all.filter((r) => r.kind === 'queued' || r.kind === 'paused').sort((a, b) => (a.kind === b.kind ? sortKey(a).localeCompare(sortKey(b)) : a.kind === 'paused' ? 1 : -1)).slice(0, 8);
+  const attention = all.filter((r) => r.kind === 'missed' || r.kind === 'open').sort((a, b) => sortKey(b).localeCompare(sortKey(a))).slice(0, 5);
+  const done = all.filter((r) => r.kind === 'ok').sort((a, b) => sortKey(b).localeCompare(sortKey(a))).slice(0, 6);
+  const line = (r) => (
+    <div key={r.item.id} className="ir-line">
+      <div>{r.item.dev && r.item.dev.code ? `${r.item.dev.code} · ` : ''}{r.item.text}<small>{name(r.item.area)} · {when(r.item.day, r.item.at)}{r.kind !== 'ok' && r.kind !== 'queued' ? ` · ${STATE[r.kind][1].toLowerCase()}` : ''}</small></div>
+      <span className="mo-acts">{actions(r)}</span>
+    </div>
+  );
+
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={false}>
       <div className="nx-root embed mo-root">
@@ -64,6 +78,8 @@ export function IrisView({ plan, onChange }) {
             <span className="mo-clock">{hhmm(now)}</span>
           </header>
 
+          <details className="mo-w ir-fold">
+            <summary>Ajustes · noche: {NIGHT_LABEL[nightModeOf(plan)]} · replanifica hacia las 00:00</summary>
           <section className="mo-w mo-next">
             <div><div className="mo-mu">Próximo replanificado</div><Countdown /><div className="mo-mu mo-mono">hacia las 00:00</div></div>
             <div>
@@ -75,9 +91,35 @@ export function IrisView({ plan, onChange }) {
               {btn('Replanificar ahora', () => act((p) => replanNow(p).plan, 'Replanificado. Abajo ves lo que movió.'), { k: 'replan', cls: 'go' })}
             </div>
           </section>
-
           <NightControl plan={plan} now={now} onChange={onChange} />
+          </details>
 
+          {(attention.length > 0 || left.length > 0) && (
+            <section className="mo-w">
+              <h2 className="mo-h">Necesita que mires</h2>
+              {attention.map(line)}
+              {left.length > 0 && <ul className="mo-list mo-left">{left.map((l) => <li key={l.id}><span>{l.title}<div className="mo-mu mo-mono">{l.why}</div></span><span className="mo-acts">{btn('Mañana', () => act((p) => leftTomorrow(p, l.id), 'Movida a mañana.'))}{btn('Hecha', () => act((p) => leftDone(p, l.id), 'Marcada como hecha.'))}</span></li>)}</ul>}
+            </section>
+          )}
+
+          <div className="mo-two">
+            <section className="mo-w">
+              <h2 className="mo-h">Lo que viene</h2>
+              {coming.length === 0 && <div className="mo-mu">Nada en cola.</div>}
+              {coming.map(line)}
+            </section>
+            <section className="mo-w">
+              <h2 className="mo-h">Lo que hizo</h2>
+              {done.length === 0 && moves.length === 0 && <div className="mo-mu">Todavía nada.</div>}
+              {done.map(line)}
+              {moves.length > 0 && <div className="ir-sub">Movido en el último replanificado{moves.length > 1 && btn('Deshacer todo', () => act(undoRollover, 'Todo volvió a como estaba.'), { k: 'undoall' })}</div>}
+              {moves.map((m) => <div key={m.id} className="ir-line"><div>{m.title}<small>{name(m.area)} · {when(m.from.day, m.from.at)} → {when(m.to.day, m.to.at)}</small></div>{btn('Deshacer', () => act((p) => undoMove(p, m.id), 'Volvió a su hora anterior.'))}</div>)}
+              <a className="mo-a" href="/?view=planner&tab=motor">Ver todo en Motor →</a>
+            </section>
+          </div>
+
+          <details className="mo-w ir-fold">
+            <summary>Historial y detalle</summary>
           <div className="mo-stats">
             {KINDS.filter((k) => k !== 'paused' || all.some((r) => r.kind === 'paused')).map((k) => (
               <button type="button" key={k} className="mo-stat" aria-pressed={filter === k} onClick={() => { setFilter(filter === k ? null : k); setLimit(10); }}>
@@ -146,24 +188,10 @@ export function IrisView({ plan, onChange }) {
             {list.length > limit && <button type="button" className="mo-btn" style={{ marginTop: 8 }} onClick={() => setLimit(limit + 20)}>Ver más</button>}
           </section>
 
-          <div className="mo-two">
-            <section className="mo-w">
-              <div className="mo-tools"><h2 className="mo-h" style={{ margin: 0 }}>Lo que movió el último replanificado</h2>{moves.length > 1 && btn('Deshacer todo', () => act(undoRollover, 'Todo volvió a como estaba.'), { k: 'undoall' })}</div>
-              {moves.length === 0 ? <div className="mo-mu">No hay movimientos.</div> : (
-                <div className="mo-scroll"><table className="mo-table">
-                  <thead><tr><th>Tarea</th><th>Antes</th><th>Ahora</th><th /></tr></thead>
-                  <tbody>{moves.map((m) => <tr key={m.id}><td>{m.title}<div className="mo-mu mo-mono">{name(m.area)}</div></td><td className="nw mo-mono mo-from">{when(m.from.day, m.from.at)}</td><td className="nw mo-mono mo-to">{when(m.to.day, m.to.at)}</td><td>{btn('Deshacer', () => act((p) => undoMove(p, m.id), 'Volvió a su hora anterior.'))}</td></tr>)}</tbody>
-                </table></div>
-              )}
-            </section>
-            <section className="mo-w">
-              <h2 className="mo-h">Sin mover, decides tú</h2>
-              {left.length === 0 && <div className="mo-mu">Nada pendiente de decidir.</div>}
-              <ul className="mo-list mo-left">{left.map((l) => <li key={l.id}><span>{l.title}<div className="mo-mu mo-mono">{l.why}</div></span><span className="mo-acts">{btn('Mañana', () => act((p) => leftTomorrow(p, l.id), 'Movida a mañana.'))}{btn('Hecha', () => act((p) => leftDone(p, l.id), 'Marcada como hecha.'))}</span></li>)}</ul>
-              <a className="mo-a" href="/?view=planner&tab=motor">Ver todo en Motor →</a>
-            </section>
-          </div>
+          </details>
 
+          <details className="mo-w ir-fold">
+            <summary>Buzón · {toHub ? `${toHub} sin ver` : 'al día'}</summary>
           <section className="mo-w">
             <div className="mo-tools">
               <h2 className="mo-h" style={{ margin: 0 }}>Buzón · {toHub ? `${toHub} sin ver` : 'al día'}</h2>
@@ -183,6 +211,7 @@ export function IrisView({ plan, onChange }) {
             ))}
           </Widget>
           </section>
+          </details>
         </div>
         {toast && <div className="mo-toast" role="status">{toast}</div>}
       </div>

@@ -1,3 +1,4 @@
+import { AutoSwitch } from './AutoSwitch';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   AREA_COLORS, BANDS, DAY_FROM, DAY_TO, SNAP,
@@ -27,8 +28,8 @@ const SWIPE_MAX_MS = 700;
 
 const sortKey = (it) => (it.urgent && !it.done ? -1 : typeof it.at === 'number' ? it.at : BAND_START[it.at] ?? 24 * 60 + 1); // urgent first
 const clampAt = (m) => Math.max(DAY_FROM, Math.min(DAY_TO - SNAP, Math.round(m / SNAP) * SNAP));
-// Work that is not the person's own to tick through the day: what IRIS opens by herself and the pieces of the development queue.
-export const isBackstage = (it) => !!(it.dev || (it.iris && it.iris.launch === true));
+// Only what runs by itself is folded away. A development ticket the person does is one of their tasks, marked with a tag.
+export const isBackstage = (it) => !!(it.iris && it.iris.launch === true);
 const toMin = (hhmm) => (/^\d{2}:\d{2}$/.test(hhmm || '') ? Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) : null);
 
 function relName(iso, today) {
@@ -81,7 +82,7 @@ export function DayRow({ it, area, color, showDay, now, late, grip, drag, onTogg
       <button type="button" className="md-body" onClick={onOpen} aria-label={`Abrir: ${it.text || 'sin título'}`}>
         <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}{late ? ` · ${late}` : ''}</span>
         <span className="md-title">{it.text || '(sin título)'}</span>
-        <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
+        <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.dev && !isBackstage(it) ? <em className="md-tag">Ticket</em> : null}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
       </button>
       {drag && drag.id === it.id && <output className="md-dragtime">{fmtMin(drag.at)}</output>}
       {grip && <button type="button" className="md-grip" aria-label={`Mover: ${it.text || 'sin título'} (arrastra)`} {...grip}><span aria-hidden="true">≡</span></button>}
@@ -455,6 +456,8 @@ function AddSheet({ areas, colorOf, dayText, initialArea, onClose, onAdd }) {
   );
 }
 
+// The one switch for "runs by itself". Only tickets (and what already is automatic) can have it, and only with a time still to come,
+// so turning it on never starts anything at that very moment.
 export function ItemSheet({ plan, it, areas, colorOf, today, onPatch, onReschedule, onDelete, onClose }) {
   const [view, setView] = useState('main'); // 'main' | 'move'
   const [text, setText] = useState(it.text || '');
@@ -476,7 +479,7 @@ export function ItemSheet({ plan, it, areas, colorOf, today, onPatch, onReschedu
 
   if (view === 'move') {
     return (
-      <Sheet title="Reagendar" onClose={close}>
+      <Sheet title="Agendar" onClose={close}>
         <MovePanel plan={plan} it={it} today={today} onBack={() => setView('main')} onConfirm={onReschedule} />
       </Sheet>
     );
@@ -498,14 +501,16 @@ export function ItemSheet({ plan, it, areas, colorOf, today, onPatch, onReschedu
         <button type="button" className={`md-btn big${it.done ? ' on' : ''}`} onClick={() => onPatch({ done: !it.done })}>
           {it.done ? '✓ Hecha (deshacer)' : '✓ Marcar hecha'}
         </button>
-        <button type="button" className="md-btn big accent" disabled={locked} onClick={() => setView('move')}>↻ Reagendar</button>
+        <button type="button" className="md-btn big accent" disabled={locked} onClick={() => setView('move')}>↻ Agendar</button>
       </div>
       {locked && (
         <div className="md-lockbox">
-          <p className="md-note">🔒 Tiene candado: tiene que hacerse en este bloque, así que no se puede reagendar.</p>
+          <p className="md-note">🔒 Tiene candado: tiene que hacerse en este bloque, así que no se puede agendar.</p>
           <button type="button" className="md-btn" onClick={() => onPatch({ lock: undefined })}>Quitar candado</button>
         </div>
       )}
+
+      <AutoSwitch item={it} onPatch={onPatch} />
 
       <span className="md-lab">Área</span>
       <AreaPicker areas={areas} colorOf={colorOf} value={it.area} onPick={(id) => onPatch({ area: id })} />

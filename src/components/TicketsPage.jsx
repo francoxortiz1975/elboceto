@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { isoOf } from '../lib/areaPlan';
+import { isoOf, fmtMin } from '../lib/areaPlan';
+import { AutoSwitch } from './AutoSwitch';
 import {
   devStacks, addDevStack, editDevItem, moveDevStack, removeDevItem, migrateToDev, needsDeploy, toggleDevDone, setDevValid, reportOf, parseReport,
   setDevTime, setDevLaunch, ticketStatus, ticketTimeline, arrivedAt, scheduledISO, fmtWhen, whenOptions, scheduleStack, requestCorrection,
-  validateAndDeploy, launchNow, setNoDeploy, requestDeploy, applyDeploys, isUnread, needsMe, markSeen, queueOrder, closeWithoutDeploy, markDeployed
+  validateAndDeploy, launchNow, setNoDeploy, requestDeploy, applyDeploys, isUnread, needsMe, markSeen, queueOrder, closeWithoutDeploy, markDeployed, isMeetingBlock
 } from '../lib/devStacks';
 import { filesOf, fileName, docPathsIn, extOf, MIME } from '../lib/devFiles';
 import { defaultPrompt, promptFor, isEdited, setLaunchPrompt, approxTokens, hookSessionText } from '../lib/irisPrompt';
@@ -13,9 +14,7 @@ import './TicketsPage.css';
 import { Journal } from './Journal';
 
 const AREA_KEY = 'el_boceto_tickets_area_v1';
-const FILTERS = [['all', 'Activos', 'd-black'], ['pend', 'Pendiente', 'd-gray'], ['black', 'Agendado', 'd-black'], ['wait', 'Esperando', 'd-orange'], ['bad', 'Error', 'd-red'], ['ok', 'Cerrado', 'd-green']];
 const bucketOf = (tone) => ({ gray: 'pend', black: 'black', orange: 'wait', red: 'bad', green: 'ok' })[tone] || 'pend';
-const STATUS_ORDER = ['missed', 'deployfail', 'done', 'running', 'deploying', 'scheduled', 'pending', 'validated', 'deployed'];
 
 // The tickets console, which is the MediLyft screen (/medilyft; /tickets still works): the same plan as the planner, shown as a frosted-glass dashboard for supervising IRIS work.
 // Opens a ticket with /medilyft/<CODE>.
@@ -25,9 +24,8 @@ export function TicketsPage({ plan, onChange, user }) {
     try { saved = localStorage.getItem(AREA_KEY) || ''; } catch { /* storage unavailable */ }
     return plan.areas.some((a) => a.id === saved) ? saved : ((plan.areas.find((a) => /medilyft/i.test(a.name)) || plan.areas[0] || {}).id || '');
   });
-  const [filter, setFilter] = useState('all');
+  const [unfold, setUnfold] = useState({});
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState('cola');
   const [ref, setRef] = useState(() => (window.location.pathname.split('/')[2] || '').toLowerCase()); // code or id from the URL
   const [mode, setMode] = useState(null); // null | 'correct' | 'schedule'
   const [corr, setCorr] = useState('');
@@ -121,26 +119,43 @@ export function TicketsPage({ plan, onChange, user }) {
   }, [needing]);
   const [notifPerm, setNotifPerm] = useState(() => (typeof Notification !== 'undefined' ? Notification.permission : 'denied'));
 
-  const rows = useMemo(() => {
+  // One list, by whose turn it is: what you are doing, what waits for your review, what runs by itself; the rest folded.
+  const groups = (() => {
     const ql = q.trim().toLowerCase();
-    const list = all.filter((st) => {
-      const b = bucketOf(ticketStatus(plan, st).tone);
-      return (filter === 'all' ? b !== 'ok' : b === filter) && (!ql || `${codeOf(st.main)} ${st.main.text}`.toLowerCase().includes(ql));
+    const g = { mine: [], review: [], auto: [], none: [], done: [] };
+    all.filter((st) => !ql || `${codeOf(st.main)} ${st.main.text}`.toLowerCase().includes(ql)).forEach((st) => {
+      const tone = ticketStatus(plan, st).tone;
+      if (tone === 'orange' || tone === 'red') g.review.push(st);
+      else if (tone === 'green') g.done.push(st);
+      else if ((!st.main.done && st.main.iris && st.main.iris.launch === true) || qinfo.pos.has(st.id) || qinfo.running.some((r) => r.st.id === st.id)) g.auto.push(st);
+      else if (/^\d{4}/.test(st.main.day || '')) g.mine.push(st);
+      else g.none.push(st);
     });
-    const val = (st) => {
-      if (sort === 'cola') return qinfo.running.some((r) => r.st.id === st.id) ? 'a000' : qinfo.pos.has(st.id) ? `a${String(qinfo.pos.get(st.id)).padStart(3, '0')}` : (scheduledISO(st.main) ? `b${scheduledISO(st.main)}` : 'c'); // running, then the queue, then by date, then undated
-      if (sort === 'prog') return scheduledISO(st.main) || '~';
-      if (sort === 'estado') return String(STATUS_ORDER.indexOf(ticketStatus(plan, st).key)).padStart(2, '0');
-      return arrivedAt(plan, st) || '';
-    };
-    const dir = sort === 'llego' ? -1 : 1;
-    return list.slice().sort((a, b) => {
-      const x = val(a); const y = val(b);
-      const ex = !x || x === '~'; const ey = !y || y === '~';
-      if (ex !== ey) return ex ? 1 : -1;
-      return x.localeCompare(y) * dir;
-    });
-  }, [all, plan, filter, q, sort, qinfo]);
+    const by = (st) => `${st.main.day || ''} ${String(typeof st.main.at === 'number' ? st.main.at : 9999).padStart(4, '0')}`;
+    const asc = (x, y) => by(x).localeCompare(by(y));
+    return [
+      { key: 'mine', title: 'Haces tú', rows: g.mine.sort(asc) },
+      { key: 'review', title: 'Revisión', rows: g.review.sort(asc) },
+      { key: 'auto', title: 'Corre solo', rows: g.auto.sort(asc) },
+      { key: 'none', title: 'Sin agendar', rows: g.none, fold: true },
+      { key: 'done', title: 'Hecho', rows: g.done.sort((x, y) => asc(y, x)), fold: true }
+    ];
+  })();
+  const today = isoOf(new Date());
+  const meetings = plan.items.filter((i) => i.area === areaId && !i.done && isMeetingBlock(i) && /^\d{4}/.test(i.day || '') && i.day >= today)
+    .sort((a, b) => `${a.day}${a.at}`.localeCompare(`${b.day}${b.at}`)).slice(0, 3);
+  const row = (st) => {
+    const { ts, sch } = info(st);
+    const late = sch && sch.includes('T') && new Date(sch).getTime() < Date.now() && (ts.key === 'scheduled' || ts.key === 'missed');
+    const lote = st.main.iris && st.main.iris.launch && st.main.iris.batch;
+    return (
+                  <button key={st.id} className={`tk-row${unread.has(st.id) ? ' unread' : ''}`} aria-selected={sel && sel.id === st.id} onClick={() => open(sel && sel.id === st.id ? null : st)}>
+                    <span className="tk-code">{codeOf(st.main) || '—'}{(st.main.dev.rev || 1) > 1 && !parseCode(codeOf(st.main)) && <span className="tk-rev">v{st.main.dev.rev}</span>}</span>
+                    <div><div className="tk-ttl">{unread.has(st.id) && <i className="tk-newdot" aria-label="Novedad sin leer" />}{st.main.text}</div><div className="tk-sub">{st.main.dev.mod && cfg && cfg.modules[st.main.dev.mod] ? <span className="tk-tag">{cfg.modules[st.main.dev.mod]}</span> : <span className="tk-tag none">Sin producto</span>}{lote ? ' · en lote' : ''}</div></div>
+                    <div className="tk-when"><span className={`tk-pill p-${ts.tone}`}>{qinfo.pos.has(st.id) ? `En cola · ${qinfo.pos.get(st.id)}º` : ts.label}</span><small className={late ? 'late' : ''}>{sch ? `${fmtWhen(sch)}${late ? ' · atrasado' : ''}` : 'Sin agendar'}</small></div>
+                  </button>
+    );
+  };
 
   const resolveWhen = () => {
     if (whenKey === 'custom') {
@@ -284,6 +299,7 @@ export function TicketsPage({ plan, onChange, user }) {
         <input className="tk-title" value={m.text} aria-label="Título" onChange={(e) => mutate((p) => editDevItem(p, st.id, { text: e.target.value }))} />
         {msg && <div className="tk-msg" role="status">{msg}</div>}
         {actions(st, ts)}
+        <AutoSwitch item={m} onPatch={(patch) => mutate((p) => ({ ...p, items: p.items.map((i) => (i.id === m.id ? { ...i, ...patch } : i)) }))} />
         {ts.key !== 'deployed' && !m.dev.deployed && !mode && (
           <button className="tk-link tk-closeall" title="Úsalo si ya subiste este trabajo a main tú mismo: el ticket queda cerrado, validado y en main, y se cancela cualquier arranque automático pendiente." onClick={() => { if (window.confirm(`¿${codeOf(m) || m.text} ya está en main?\n\nQueda cerrado, validado y en main, y se cancela lo que tenga pendiente de ejecutarse.`)) alreadyInMain(st); }}>Ya está en main (lo subí yo)</button>
         )}
@@ -370,9 +386,6 @@ export function TicketsPage({ plan, onChange, user }) {
   const uncoded = cfg ? all.filter((st) => !codeOf(st.main)).length : 0;
   const areaName = (plan.areas.find((a) => a.id === areaId) || {}).name || 'Tickets';
 
-  // /medilyft/journal: the shared log of the project, next to its tickets
-  const journal = ref === 'journal';
-  const showTab = (r) => { window.history.pushState(null, '', r ? `/medilyft/${r}` : '/medilyft'); setRef(r); };
 
   return (
     <div className={`tk-root${refract ? ' refract' : ''}`} ref={rootRef}>
@@ -396,20 +409,12 @@ export function TicketsPage({ plan, onChange, user }) {
             </div>
             <div className="tk-tools">
               <select className="tk-glass tk-areasel" value={areaId} onChange={(e) => pickArea(e.target.value)} aria-label="Área">{plan.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-              {!journal && <label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>}
+              {<label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>}
               {notifPerm === 'default' && <button className="tk-glass tk-add" title="Avisa cuando un ticket necesite tu respuesta" onClick={() => Notification.requestPermission().then(setNotifPerm)}>Activar avisos</button>}
-              {!journal && <button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>}
+              {<button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>}
             </div>
           </header>
-          <div className="jn-tabs" role="group" aria-label="Vista">
-            <button type="button" aria-pressed={!journal} onClick={() => showTab('')}>Tickets</button>
-            <button type="button" aria-pressed={journal} onClick={() => showTab('journal')}>Journal</button>
-          </div>
           {!user && <div className="tk-glass tk-note-bar">No has iniciado sesión: ves los tickets de este navegador. <a href="/">Inicia sesión en el planificador</a> para ver los de tu cuenta.</div>}
-          {journal ? <Journal plan={plan} areaId={areaId} onChange={onChange} /> : <>
-          <section className="tk-kpis" aria-label="Filtrar por estado">
-            {FILTERS.map(([k, l, d]) => <button key={k} className="tk-glass tk-kpi" aria-pressed={filter === k} onClick={() => setFilter(k)}><b>{counts[k]}</b><span><i className={`tk-dot ${d}`} />{l}</span></button>)}
-          </section>
           {newOpen && (
             <form className="tk-glass tk-new" onSubmit={(e) => {
               e.preventDefault();
@@ -426,43 +431,27 @@ export function TicketsPage({ plan, onChange, user }) {
               <button type="submit" className="tk-btn dark">Crear</button>
             </form>
           )}
-          <div className={`tk-work${sel ? ' split' : ''}`}>
+          <div className={`tk-work split${sel ? '' : ' journal'}`}>
             <section className="tk-glass tk-list" aria-label="Tickets">
-              <div className="tk-listbar">
-                <span>{rows.length} {rows.length === 1 ? 'ticket' : 'tickets'}</span>
-                <label>Orden <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Orden"><option value="cola">Orden de ejecución</option><option value="llego">Más recientes</option><option value="estado">Por estado</option></select></label>
-                {uncoded > 0 && <button className="tk-link" title="Da a cada ticket sin código su número de pedido (M0012.1), con el producto sugerido por su título como etiqueta" onClick={() => { if (window.confirm(`Dar código a ${uncoded} tickets?\nLos códigos no cambian después; el producto es solo una etiqueta.`)) { mutate((p) => bulkAssign(p, areaId).plan); say('Códigos asignados'); } }}>Asignar {uncoded} códigos</button>}
-              </div>
-              {!rows.length && <div className="tk-empty">Nada en esta vista.</div>}
-              {(() => {
-                let lastG = null;
-                const groupOf = (st) => {
-                  if (qinfo.running.some((r) => r.st.id === st.id) || qinfo.pos.has(st.id)) return 'Ahora y en cola';
-                  const d = scheduledISO(st.main);
-                  return d ? fmtWhen(d.slice(0, 10)) : 'Sin agendar';
-                };
-                return rows.map((st) => {
-                const g = sort === 'cola' ? groupOf(st) : null;
-                const head = g && g !== lastG;
-                lastG = g;
-                const { ts, sch } = info(st);
-                const late = sch && sch.includes('T') && new Date(sch).getTime() < Date.now() && (ts.key === 'scheduled' || ts.key === 'missed');
-                const lote = st.main.iris && st.main.iris.launch && st.main.iris.batch;
+              {meetings.map((i) => (
+                <div key={i.id} className="tk-meet"><span>{i.text}</span><small>{fmtWhen(i.day)}{typeof i.at === 'number' ? ` · ${fmtMin(i.at)}` : ''}</small></div>
+              ))}
+              {uncoded > 0 && <div className="tk-listbar"><button className="tk-link" title="Da a cada ticket sin código su número de pedido (M0012.1), con el producto sugerido por su título como etiqueta" onClick={() => { if (window.confirm(`Dar código a ${uncoded} tickets?\nLos códigos no cambian después; el producto es solo una etiqueta.`)) { mutate((p) => bulkAssign(p, areaId).plan); say('Códigos asignados'); } }}>Asignar {uncoded} códigos</button></div>}
+              {!groups.some((g) => g.rows.length) && <div className="tk-empty">{q.trim() ? 'Nada con esa búsqueda.' : 'No hay tickets.'}</div>}
+              {groups.filter((g) => g.rows.length).map((g) => {
+                const shown = !g.fold || unfold[g.key] || q.trim();
                 return (
-                  <React.Fragment key={st.id}>
-                  {head && <div className="tk-group">{g}</div>}
-                  <button className={`tk-row${unread.has(st.id) ? ' unread' : ''}`} aria-selected={sel && sel.id === st.id} onClick={() => open(sel && sel.id === st.id ? null : st)}>
-                    <span className="tk-code">{codeOf(st.main) || '—'}{(st.main.dev.rev || 1) > 1 && !parseCode(codeOf(st.main)) && <span className="tk-rev">v{st.main.dev.rev}</span>}</span>
-                    <div><div className="tk-ttl">{unread.has(st.id) && <i className="tk-newdot" aria-label="Novedad sin leer" />}{st.main.text}</div><div className="tk-sub">{st.main.dev.mod && cfg && cfg.modules[st.main.dev.mod] ? <span className="tk-tag">{cfg.modules[st.main.dev.mod]}</span> : <span className="tk-tag none">Sin producto</span>}{lote ? ' · en lote' : ''}</div></div>
-                    <div className="tk-when"><span className={`tk-pill p-${ts.tone}`}>{qinfo.pos.has(st.id) ? `En cola · ${qinfo.pos.get(st.id)}º` : ts.label}</span><small className={late ? 'late' : ''}>{sch ? `${fmtWhen(sch)}${late ? ' · atrasado' : ''}` : 'Sin agendar'}</small></div>
-                  </button>
+                  <React.Fragment key={g.key}>
+                    {g.fold
+                      ? <button type="button" className="tk-group tk-fold" aria-expanded={!!shown} onClick={() => setUnfold((u) => ({ ...u, [g.key]: !u[g.key] }))}>{shown ? '▾' : '▸'} {g.title} · {g.rows.length}</button>
+                      : <div className="tk-group">{g.title} · {g.rows.length}</div>}
+                    {shown && g.rows.map(row)}
                   </React.Fragment>
                 );
-              }); })()}
+              })}
             </section>
-            {sel ? panel(sel) : <aside className="tk-glass tk-panel tk-emptypanel"><div className="tk-empty">Elige un ticket para verlo completo.</div></aside>}
+            {sel ? panel(sel) : <div className="tk-side"><Journal plan={plan} areaId={areaId} onChange={onChange} /></div>}
           </div>
-          </>}
         </div>
       </div>
       {decFor && (() => {

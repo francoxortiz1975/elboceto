@@ -147,3 +147,5 @@
 .md-grip { border: 0; background: transparent; padding: 0; min-height: 64px; font-size: 1.35rem; line-height: 1; color: var(--text-muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .md-row.dragging { position: relative; z-index: 4; opacity: 0.92; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6); }
 .md-dragtime { position: absolute; right: 8px; top: -14px; padding: 3px 10px; border-radius: 10px; background: #4f8df7; color: #fff; font: 600 1rem var(--font-body); pointer-events: none; }
+
+.md-tag { font-style: normal; font-size: .68rem; margin-left: 8px; padding: 1px 7px; border-radius: 8px; background: rgba(111,177,255,.16); color: #6fb1ff; }

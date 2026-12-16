@@ -1,0 +1,8 @@
+.au-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.au-row strong { display: block; font-weight: 500; }
+.au-row span { font-size: .78rem; opacity: .7; }
+.au-switch { flex: none; width: 46px; height: 28px; border-radius: 14px; border: 0; background: rgba(255,255,255,.16); position: relative; cursor: pointer; }
+.au-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; transition: transform .15s; }
+.au-switch[aria-checked='true'] { background: #3fb984; }
+.au-switch[aria-checked='true']::after { transform: translateX(18px); }
+.au-switch:disabled { opacity: .4; cursor: default; }
