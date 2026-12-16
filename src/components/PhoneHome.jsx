@@ -22,7 +22,7 @@ import { addInbox, inboxOf } from '../lib/inbox';
 import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
 import { consistency } from '../lib/goalSystems';
 import { macOf, resetDate, untilReset } from '../lib/macStatus';
-import { possibleColors } from '../lib/tempo';
+import { possibleColors, tempoCost } from '../lib/tempo';
 import { nextRun, runs } from '../lib/irisControl';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 
@@ -95,12 +95,17 @@ function Strip({ plan, now }) {
   const day = (label, color, empty) => <a className="ph-c" href={TEMPO_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></a>;
   const usage = mac && mac.usage;
   return (
+    <>
     <div className="ph-strip">
       {use('Claude 5 h', usage && usage.session)}
       {use('Semana', usage && usage.week)}
       {day('Tempo', tempo && tempo.today, tempo === undefined ? '…' : 'sin dato')}
       {day('Mañana', tomorrow, tempo === undefined ? '…' : 'pronto')}
     </div>
+    <div className="ph-prices">
+      {['azul', 'blanco', 'rojo'].map((c) => <span key={c} className={c}><b>{c === 'azul' ? 'azul · base' : c}</b>día {tempoCost(c).day}<br />noche {tempoCost(c).night}</span>)}
+    </div>
+    </>
   );
 }
 

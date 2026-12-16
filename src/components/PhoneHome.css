@@ -64,3 +64,9 @@
 .nx-root .ph-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; background: none; border: 0; padding: 0; cursor: pointer; }
 .ph-fold .mo-h { margin: 0; flex: 1; text-align: left; } .ph-fold svg.up { transform: rotate(180deg); }
 .ph-folded { display: grid; gap: 8px; margin-top: 10px; }
+
+.ph-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; font-size: .7rem; line-height: 1.45; }
+.ph-prices span { --c: #3b82f6; border-top: 2px solid var(--c); padding-top: 4px; }
+.ph-prices span.blanco { --c: #e9eef7; }
+.ph-prices span.rojo { --c: #ff5a52; }
+.ph-prices b { display: block; font-weight: 500; color: var(--c); text-transform: capitalize; }

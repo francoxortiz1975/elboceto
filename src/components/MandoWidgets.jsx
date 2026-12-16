@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { macOf, resetDate, untilReset } from '../lib/macStatus';
-import { fetchTempo, possibleColors, TEMPO_TOTAL } from '../lib/tempo';
+import { fetchTempo, possibleColors, tempoCost, TEMPO_TOTAL } from '../lib/tempo';
 import { nextMidnight } from '../lib/irisControl';
 import { Card } from './Card';
 
@@ -100,10 +100,11 @@ export function Tempo({ now }) {
                 <span>días {n}</span>
                 <span className="mo-meter"><b style={{ width: `${Math.min(100, Math.max(0, ((max - v) / max) * 100))}%` }} /></span>
                 <small className="mo-mu">ya pasaron {Math.max(0, max - v)} de {max}</small>
+                <small className="mo-price">día: {tempoCost(n.slice(0, -1)).day}<br />noche: {tempoCost(n.slice(0, -1)).night}</small>
               </div>
             ))}
           </div>
-          <p className="mo-p mo-mu mo-mono">azules: quedan {left.azul} de {left.azulTotal}</p>
+          <p className="mo-p mo-mu mo-mono">azules: quedan {left.azul} de {left.azulTotal}<br />base: {tempoCost('azul').day} el kWh de día · {tempoCost('azul').night} de noche (22h–6h)</p>
         </>
       )}
     </Card>
