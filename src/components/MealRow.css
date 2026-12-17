@@ -5,3 +5,4 @@
 .meal-row button { flex: none; min-width: 52px; min-height: 32px; border-radius: 9px; border: 1px solid rgba(140,140,150,.45); background: none; color: inherit; font: inherit; font-size: .76rem; cursor: pointer; display: grid; place-items: center; }
 .meal-row button.no { border-color: transparent; opacity: .6; }
 .meal-photo { flex: none; width: 46px; height: 46px; border-radius: 9px; object-fit: cover; }
+.meal-time { flex: none; width: 74px; border: 1px solid rgba(140,140,150,.45); border-radius: 8px; background: none; color: inherit; font: inherit; font-size: .74rem; padding: 4px 4px; }

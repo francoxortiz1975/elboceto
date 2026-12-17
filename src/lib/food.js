@@ -43,7 +43,12 @@ export const recipesOf = (plan) => [...BASE_RECIPES, ...foodOf(plan).recipes];
 export const isWeekend = (day) => [0, 6].includes(fromIso(day).getDay());
 
 // Weekdays: the three meal times of the profile. Weekends: a brunch and a dinner.
+// A day's own time for a meal (moved from "Hoy") wins over the usual one.
 export function slotsOf(plan, day) {
+  const own = (list) => list.map((s) => { const w = ((foodOf(plan).days[`${day}|${s.slot}`] || {}).when); return typeof w === 'number' ? { ...s, at: w } : s; }).sort((a, b) => a.at - b.at);
+  return own(usualSlots(plan, day));
+}
+function usualSlots(plan, day) {
   if (isWeekend(day)) return [{ slot: 'brunch', at: 11 * 60 }, { slot: 'cena', at: 19 * 60 }];
   const meals = (((plan.scheduler || {}).profile || {}).meals) || [];
   const at = (name, or) => { const m = meals.find((x) => x.name === name); const [h, min] = String((m && m.start) || or).split(':').map(Number); return h * 60 + min; };
@@ -53,6 +58,8 @@ export function slotsOf(plan, day) {
 export const entryOf = (plan, day, slot) => foodOf(plan).days[`${day}|${slot}`] || {};
 const set = (plan, day, slot, patch) => put(plan, { days: { ...foodOf(plan).days, [`${day}|${slot}`]: { ...entryOf(plan, day, slot), ...patch } } });
 export const pick = (plan, day, slot, recipe) => set(plan, day, slot, { recipe });
+// minutes since midnight; null goes back to the usual time
+export const setMealTime = (plan, day, slot, minutes) => set(plan, day, slot, { when: Number.isFinite(minutes) ? minutes : null });
 // answer: 'ate' or 'skipped'; the same answer again clears it
 export function answer(plan, day, slot, what, now = new Date().toISOString()) {
   const e = entryOf(plan, day, slot);
