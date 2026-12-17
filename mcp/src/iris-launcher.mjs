@@ -10,7 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { loadConfig, readPlan, mutatePlan } from './cloud.mjs';
+import { loadConfig, readPlan, mutatePlan, callWithToken } from './cloud.mjs';
+import { pendingFiles, storeFiles } from './filesStore.mjs';
 import { loadAreas } from './irisAreas.mjs';
 import { modeFor, pinnedSession, pinnedDir, modelFlags, permissionFlags, sessionExists, sessionInUse, resumeMessage, resumeCommand, notifyArgs, toolsFor } from './irisResume.mjs';
 import { findCompanions, isNight, staleLaunched, markEnded, findDue, launchPrompt, setLaunchState, deepLink, findFinished, markReported } from '../../src/lib/irisLaunch';
@@ -212,9 +213,13 @@ export async function tick({ now = new Date(), dry = false } = {}) {
       const nameOf = (id) => (plan.areas.find((a) => a.id === id) || {}).name || '';
       const dirOf = (areaId) => { const n = nameOf(areaId); const k = Object.keys(conf.areas).find((x) => x.toLowerCase() === n.toLowerCase()); return pinnedDir(conf, n) || (k ? conf.areas[k] : ''); };
       const found = collectFiles(plan, dirOf);
-      if (Object.keys(found).length) {
-        await mutatePlan(cfg, (p) => ({ plan: { ...p, devFiles: { ...(p.devFiles || {}), ...found } }, result: null }));
-        log(`archivos .md guardados para ${Object.keys(found).length} ticket(s)`);
+      const lists = pendingFiles(plan, found);
+      if (Object.keys(lists).length) {
+        const save = (await storeFiles(callWithToken(cfg), lists)) || found;
+        if (Object.keys(save).length) {
+          await mutatePlan(cfg, (p) => ({ plan: { ...p, devFiles: { ...(p.devFiles || {}), ...save } }, result: null }));
+          log(`archivos guardados para ${Object.keys(save).length} ticket(s)`);
+        }
       }
     } catch (e) { log(`archivos md: ${e.message}`); }
   }

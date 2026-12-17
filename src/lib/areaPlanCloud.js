@@ -11,6 +11,14 @@ export async function pullAreaPlanStamp(userId) {
   return data ? data.updated_at : null;
 }
 
+// The content of a ticket's files (see supabase/dev_files.sql), asked for only when the ticket is open.
+export async function pullDevFiles(itemId) {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('dev_files').select('files').eq('item_id', itemId).maybeSingle();
+  if (error) throw error;
+  return data ? data.files : [];
+}
+
 export async function pullAreaPlan(userId) {
   if (!supabase) return null;
   const { data, error } = await supabase

@@ -25,6 +25,8 @@ export function loadConfig() {
   return cfg;
 }
 
+export const callWithToken = (cfg) => (name, args) => rpc(cfg, name, { p_token: cfg.token, ...args });
+
 async function rpc(cfg, name, body) {
   const res = await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/rpc/${name}`, {
     method: 'POST',

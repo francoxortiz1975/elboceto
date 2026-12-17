@@ -7,6 +7,7 @@ import {
   validateAndDeploy, launchNow, setNoDeploy, requestDeploy, applyDeploys, isUnread, needsMe, markSeen, queueOrder, closeWithoutDeploy, markDeployed, isMeetingBlock
 } from '../lib/devStacks';
 import { filesOf, fileName, docPathsIn, extOf, MIME } from '../lib/devFiles';
+import { pullDevFiles } from '../lib/areaPlanCloud';
 import { defaultPrompt, promptFor, isEdited, setLaunchPrompt, approxTokens, hookSessionText } from '../lib/irisPrompt';
 import { DecisionsModal, FileModal } from './TicketsExtras';
 import { codeConfig, codeOf, assignCode, addModification, suggestModule, bulkAssign, setTag, parseCode } from '../lib/devCodes';
@@ -61,6 +62,16 @@ export function TicketsPage({ plan, onChange, user }) {
   const all = useMemo(() => devStacks(plan, areaId), [plan, areaId]);
   const cfg = codeConfig(plan, areaId);
   const sel = ref ? all.find((st) => st.id.toLowerCase() === ref || codeOf(st.main).toLowerCase() === ref) || null : null;
+  // Files kept outside the plan are fetched for the open ticket only; their hashes tell when to ask again.
+  const [stored, setStored] = useState({ id: '', files: [] });
+  const storedKey = sel ? filesOf(plan, sel.id).filter((f) => f.stored).map((f) => f.hash).join() : '';
+  useEffect(() => {
+    if (!storedKey) return undefined;
+    let off = false;
+    const id = sel.id;
+    pullDevFiles(id).then((files) => { if (!off) setStored({ id, files }); }).catch((e) => console.error('Error cargando archivos:', e));
+    return () => { off = true; };
+  }, [sel && sel.id, storedKey]);
   useEffect(() => { setMode(null); setCorr(''); setMsg(''); setWhenKey(whenOptions(new Date())[0].key); }, [sel && sel.id]);
 
   const copy = async (text, what) => {
@@ -285,7 +296,7 @@ export function TicketsPage({ plan, onChange, user }) {
     const rep = parseReport(raw);
     const tl = ticketTimeline(plan, st);
     const cur = tl.findIndex((x) => !x.done);
-    const files = filesOf(plan, st.id);
+    const files = filesOf(plan, st.id).map((f) => (f.stored && stored.id === st.id ? { ...f, ...stored.files.find((x) => x.path === f.path) } : f));
     const mentioned = docPathsIn(`${raw}\n${m.note || ''}`);
     const sec = (title, items, ordered) => (items.length ? <><h4>{title}</h4>{ordered ? <ol>{items.map((v, i) => <li key={i}>{v}</li>)}</ol> : <ul>{items.map((v, i) => <li key={i}>{v}</li>)}</ul>}</> : null);
     return (
