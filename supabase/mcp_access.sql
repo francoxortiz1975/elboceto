@@ -51,7 +51,8 @@ begin
   where user_id = v_user and updated_at = p_expected
   returning updated_at into v_stamp;
   if v_stamp is null then
-    raise exception 'conflict' using errcode = '40001';
+    -- Not 40001: that code means "run me again", and the API did so forever, logging an error every second.
+    raise exception 'conflict' using errcode = 'PT409';
   end if;
   return v_stamp;
 end;
