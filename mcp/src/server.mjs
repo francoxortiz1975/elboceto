@@ -21,6 +21,7 @@ import * as Sav from '../../src/lib/savings';
 import { weekBrief, todayStatus } from '../../src/lib/weekBrief';
 import { isAutoStart } from '../../src/lib/irisLaunch';
 import { reviewAgenda } from '../../src/lib/agendaReview';
+import { nightSlotFor } from '../../src/lib/nightBatch';
 import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
 import * as Gs from '../../src/lib/goalSystems';
 import { allGoals } from '../../src/lib/goals';
@@ -1051,6 +1052,8 @@ server.registerTool('assign_order', {
       ...(a.kind === 'meeting' ? { kind: 'meeting' } : {}), ...(a.lock && day !== 'later' ? { lock: true } : {}),
       ...(typeof at === 'number' ? { dur } : {})
     };
+    const slot = auto && typeof at === 'number' ? nightSlotFor(plan, item) : null;
+    if (slot) { Object.assign(item, slot); warn += `\nSe movió al lote de la noche: ${slot.day} ${fmtMin(slot.at)} (con las demás automáticas del área, hasta 3). Con candado se respeta la hora que tenga.`; }
     const next = addNotes({ ...plan, items: [...plan.items, item] }, [{ area: area.id, kind: 'order', from: 'hub', item: item.id, text: `${a.brief.trim()}\n(Bloque: ${a.text.trim()} · ${when(item)}${item.lock ? ' · con candado' : ''}.)` }]);
     return { plan: next, result: lineOf(next, item) };
   });
@@ -1073,8 +1076,11 @@ server.registerTool('autostart_item', {
       else if (!loadAreas().courseRoot) warn = `\nOJO: este ordenador no sabe dónde están las carpetas de los cursos, así que no se abrirá sola. Define "courseRoot" en ~/.config/boceto-mcp/iris-areas.json (por ejemplo /Users/…/Documents/_26_MASTER).`;
     } else if (on && area && !Object.keys(loadAreas().areas).some((k) => k.trim().toLowerCase() === area.name.trim().toLowerCase())) warn = `\nOJO: el área ${area.name} no tiene carpeta registrada en este ordenador, así que no se abrirá sola. Corre: npm run iris:install -- "${area.name}" /ruta/al/repo`;
     const { iris: _i, ...rest } = it;
-    const upd = on ? { ...rest, iris: { launch: true, state: 'pending' } } : rest;
-    return { plan: { ...plan, items: plan.items.map((i) => (i.id === id ? upd : i)) }, result: `${lineOf(plan, upd)}${on ? `\n(se abrirá sola a las ${fmtMin(it.at)})` : ''}` };
+    let upd = on ? { ...rest, iris: { launch: true, state: 'pending' } } : rest;
+    // automatic work goes to the night batch (21:00, up to 3 per area and night), unless it is fixed with a padlock
+    const slot = on ? nightSlotFor(plan, upd) : null;
+    if (slot) { upd = { ...upd, ...slot }; warn += `\nSe movió al lote de la noche: ${slot.day} ${fmtMin(slot.at)} (con las demás automáticas del área, hasta 3). Con candado se respeta la hora que tenga.`; }
+    return { plan: { ...plan, items: plan.items.map((i) => (i.id === id ? upd : i)) }, result: `${lineOf(plan, upd)}${on ? `\n(se abrirá sola a las ${fmtMin(upd.at)})` : ''}` };
   });
   return text(`${on ? 'Arranque automático activado' : 'Arranque automático quitado'}:\n${out}${warn}`);
 }));
