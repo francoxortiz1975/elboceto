@@ -23,6 +23,7 @@ import { mapNodes, todayBlocks, sleepLeft, ringPositions } from '../lib/mando';
 import { consistency } from '../lib/goalSystems';
 import { macOf, resetDate, untilReset } from '../lib/macStatus';
 import { possibleColors, tempoCost } from '../lib/tempo';
+import { TempoWindow } from './TempoWindow';
 import { nextRun, runs } from '../lib/irisControl';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 
@@ -84,6 +85,7 @@ export function Capture({ plan, onChange, onClose, onOpenInbox }) {
 function Strip({ plan, now }) {
   const mac = macOf(plan);
   const tempo = useTempo(now);
+  const [week, setWeek] = useState(false);
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const maybe = possibleColors(next);
   const tomorrow = (tempo && tempo.tomorrow) || (maybe.length === 1 ? maybe[0] : null);
@@ -105,6 +107,8 @@ function Strip({ plan, now }) {
     <div className="ph-prices">
       {['azul', 'blanco', 'rojo'].map((c) => <span key={c} className={c}><b>{c === 'azul' ? 'azul · base' : c}</b>día {tempoCost(c).day}<br />noche {tempoCost(c).night}</span>)}
     </div>
+    <button type="button" className="tw-open" onClick={() => setWeek(true)}>Tempo: pronóstico de la semana</button>
+    {week && <TempoWindow now={now} left={tempo && tempo.left} onClose={() => setWeek(false)} />}
     </>
   );
 }

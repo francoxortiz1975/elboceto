@@ -1,0 +1,14 @@
+.tw { gap: 8px; }
+.tw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tw-list li { display: grid; grid-template-columns: 52px 62px 1fr; grid-template-areas: "d t b" ". . g"; gap: 2px 8px; align-items: center; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: .8rem; }
+.tw-list li.of { border-left: 3px solid var(--c, #888); }
+.tw-list li.of.azul { --c: #3b82f6; } .tw-list li.of.blanco { --c: #e9eef7; } .tw-list li.of.rojo { --c: #ff5a52; }
+.tw-d { grid-area: d; font-weight: 600; } .tw-t { grid-area: t; color: var(--mo-mu, #9aa7c0); }
+.tw-bar { grid-area: b; display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.08); }
+.tw-bar b { display: block; height: 100%; } .tw-bar .azul { background: #3b82f6; } .tw-bar .blanco { background: #e9eef7; } .tw-bar .rojo { background: #ff5a52; }
+.tw-g { grid-area: g; font-size: .72rem; } .tw-g::first-letter { text-transform: uppercase; } .tw-mu { grid-column: 3; color: var(--mo-mu, #9aa7c0); }
+.tw-c { grid-column: 3; font-size: .85rem; font-weight: 600; text-transform: capitalize; }
+.tw-c.rojo { color: #ff5a52; }
+.tw-alert { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,90,82,.14); border: 1px solid rgba(255,90,82,.5); font-size: .8rem; }
+.tw-foot { font-size: .68rem; line-height: 1.45; }
+.tw-open { background: none; border: 1px solid var(--mo-line, rgba(255,255,255,.2)); color: inherit; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .76rem; cursor: pointer; margin-top: 8px; justify-self: start; }

@@ -3,6 +3,8 @@ import { macOf, resetDate, untilReset } from '../lib/macStatus';
 import { fetchTempo, possibleColors, tempoCost, TEMPO_TOTAL } from '../lib/tempo';
 import { nextMidnight } from '../lib/irisControl';
 import { Card } from './Card';
+import { TempoWindow } from './TempoWindow';
+import './TempoWindow.css';
 
 export const USAGE_URL = 'https://claude.ai/settings/usage';
 export const TEMPO_URL = 'https://www.api-couleur-tempo.fr/';
@@ -75,6 +77,7 @@ export function useTempo(now) {
 
 export function Tempo({ now }) {
   const data = useTempo(now);
+  const [week, setWeek] = useState(false);
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const maybe = possibleColors(next);
   const dayBox = (when, date, color, empty) => (
@@ -107,6 +110,8 @@ export function Tempo({ now }) {
           <p className="mo-p mo-mu mo-mono">azules: quedan {left.azul} de {left.azulTotal}<br />base: {tempoCost('azul').day} el kWh de día · {tempoCost('azul').night} de noche (22h–6h)</p>
         </>
       )}
+      <button type="button" className="tw-open" onClick={() => setWeek(true)}>Pronóstico de la semana</button>
+      {week && <TempoWindow now={now} left={left} onClose={() => setWeek(false)} />}
     </Card>
   );
 }
