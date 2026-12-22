@@ -111,3 +111,11 @@ void addDevSlot; void getScheduler;
   ok(liveState(p, p.projects[1]) === 'review' && r.creates.length === 2, 'the project in review keeps its place and is not planned again');
   ok(r.creates[1].day > r.creates[0].day, 'the one after it starts the day after the first (not the same day)');
 }
+// 11. a project with several stacks settles: planning twice gives the same dates
+{
+  let p = mk(['Uno', 'Dos']);
+  const pid = p.projects[0].id;
+  for (let k = 0; k < 4; k += 1) { const a = addDevStack(p, { area: 'm', name: `S${k}`, day: `2026-12-${28 - k}` }); p = { ...a.plan, items: a.plan.items.map((i) => (i.id === a.id ? { ...i, proj: pid, at: 9 * 60, dur: 30 } : i)) }; }
+  const a = reflowProjects(p, 'm', now); const b = reflowProjects(a.plan, 'm', now);
+  ok(b.result.moves.length === 0 && b.result.creates.length === 0, 'several stacks in one project: the second pass moves nothing');
+}

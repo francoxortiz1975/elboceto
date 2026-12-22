@@ -28,7 +28,9 @@ export function planProjects(plan, areaId, now = new Date(), { reviewLag = 1, ma
   const queue = []; // { p, item?, role, virtual? }
   const set = new Set();
   active.forEach((p) => {
-    const stacks = stacksOf(plan, p);
+    // stable order inside a project (creation order), never by today's dates: otherwise every pass would shuffle its stacks
+    const at = (st) => plan.items.findIndex((i) => i.id === st.id);
+    const stacks = stacksOf(plan, p).slice().sort((x, y) => at(x) - at(y));
     if (!stacks.length) { if (state.get(p.id) !== 'review') queue.push({ p, role: 'build', virtual: true }); return; }
     stacks.forEach((st) => piecesOf(st).forEach((it) => {
       set.add(it.id);
