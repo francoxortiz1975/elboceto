@@ -28,9 +28,11 @@ export function findDue(plan, now, areas = {}, opts = {}) {
     if (it.course) { const c = schoolOf(plan).courses.find((x) => x.id === it.course); return courseDir(c, opts.courseRoot) || null; }
     return dirOf(it.area);
   };
-  const due = []; const missed = []; const noDir = [];
+  const due = []; const missed = []; const noDir = []; const held = [];
   plan.items.forEach((it) => {
     if (!isAutoStart(it) || it.done || stateOf(it) !== 'pending' || !isoRe.test(it.day || '') || typeof it.at !== 'number') return;
+    // a block of a project whose turn has not come (the one before is not validated) does not open, and is not lost either: the project agenda moves it on
+    if (opts.held && opts.held(it)) { held.push(it); return; }
     const end = it.at + durOf(it);
     const past = it.day < today || (it.day === today && nowMin >= end);
     // A block that was already due and is waiting in the queue (its conversation was busy) is not lost when its slot passes: it keeps its place until
@@ -43,7 +45,7 @@ export function findDue(plan, now, areas = {}, opts = {}) {
       if (dir) due.push({ item: it, dir }); else noDir.push(it);
     }
   });
-  return { due, missed, noDir };
+  return { due, missed, noDir, held };
 }
 
 // Batching: blocks of the SAME area that start soon after the one that is due now run in the SAME conversation turn (one cold cache, not one per block).

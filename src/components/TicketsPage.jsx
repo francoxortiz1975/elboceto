@@ -13,8 +13,11 @@ import { DecisionsModal, FileModal } from './TicketsExtras';
 import { codeConfig, codeOf, assignCode, addModification, suggestModule, bulkAssign, setTag, parseCode } from '../lib/devCodes';
 import './TicketsPage.css';
 import { Journal } from './Journal';
+import { ProjectsView } from './ProjectsView';
+import { projectsOf } from '../lib/projects';
 
 const AREA_KEY = 'el_boceto_tickets_area_v1';
+const VIEW_KEY = 'el_boceto_dev_view_v1';
 const bucketOf = (tone) => ({ gray: 'pend', black: 'black', orange: 'wait', red: 'bad', green: 'ok' })[tone] || 'pend';
 
 // The tickets console, which is the MediLyft screen (/medilyft; /tickets still works): the same plan as the planner, shown as a frosted-glass dashboard for supervising IRIS work.
@@ -26,6 +29,8 @@ export function TicketsPage({ plan, onChange, user }) {
     return plan.areas.some((a) => a.id === saved) ? saved : ((plan.areas.find((a) => /medilyft/i.test(a.name)) || plan.areas[0] || {}).id || '');
   });
   const [unfold, setUnfold] = useState({});
+  const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) === 'tickets' ? 'tickets' : 'proyectos'; } catch { return 'proyectos'; } });
+  const pickView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ } };
   const [q, setQ] = useState('');
   const [ref, setRef] = useState(() => (window.location.pathname.split('/')[2] || '').toLowerCase()); // code or id from the URL
   const [mode, setMode] = useState(null); // null | 'correct' | 'schedule'
@@ -442,7 +447,13 @@ export function TicketsPage({ plan, onChange, user }) {
               <button type="submit" className="tk-btn dark">Crear</button>
             </form>
           )}
-          <div className={`tk-work split${sel ? '' : ' journal'}`}>
+          <div className="tk-views" role="tablist" aria-label="Vista">
+            {[['proyectos', 'Proyectos'], ['tickets', 'Tickets']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={`tk-glass${view === k ? ' on' : ''}`} onClick={() => pickView(k)}>{l}</button>)}
+          </div>
+          {view === 'proyectos' && (projectsOf(plan, areaId).length > 0
+            ? <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} />
+            : <div className="tk-glass tk-empty">Esta área aún no tiene proyectos. Cambia a Tickets o añade el primero por el asistente.</div>)}
+          <div className={`tk-work split${sel ? '' : ' journal'}`} hidden={view === 'proyectos' && projectsOf(plan, areaId).length > 0}>
             <section className="tk-glass tk-list" aria-label="Tickets">
               {meetings.map((i) => (
                 <div key={i.id} className="tk-meet"><span>{i.text}</span><small>{fmtWhen(i.day)}{typeof i.at === 'number' ? ` · ${fmtMin(i.at)}` : ''}</small></div>

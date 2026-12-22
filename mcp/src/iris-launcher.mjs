@@ -17,6 +17,8 @@ import { modeFor, pinnedSession, pinnedDir, modelFlags, permissionFlags, session
 import { findCompanions, isNight, staleLaunched, markEnded, findDue, launchPrompt, setLaunchState, deepLink, findFinished, markReported } from '../../src/lib/irisLaunch';
 import { completePastClasses } from '../../src/lib/areaPlan';
 import { applyDeploys, alertsDue, markAlerted } from '../../src/lib/devStacks';
+import { heldBy } from '../../src/lib/projects';
+import { reflowProjects, describePlan } from '../../src/lib/projectPlan';
 import { analyzeStacks } from './gitMerged.mjs';
 import { collectFiles } from './gitFiles.mjs';
 import { readAreaRules } from './areaContext.mjs';
@@ -192,6 +194,22 @@ export async function tick({ now = new Date(), dry = false } = {}) {
     await mutatePlan(cfg, (p) => ({ plan: applyDeploys(p, now.toISOString()), result: null }));
     log('subido a main: tickets marcados como deployados');
   }
+  // The project agenda: when something is late or finishes early, what comes after is placed again by itself (same rules; nothing is deleted).
+  // Only once the user has turned the project list on (plan.projectsCfg.on): until then it is a preview.
+  if (!dry && plan.projectsCfg && plan.projectsCfg.on && (plan.projects || []).length) {
+    try {
+      const areaIds = [...new Set(plan.projects.map((x) => x.area))];
+      let lines = [];
+      await mutatePlan(cfg, (p) => {
+        let next = p; lines = [];
+        areaIds.forEach((id) => { const out = reflowProjects(next, id, now); if (out.plan !== next) { lines.push(...describePlan(out.result).map((l) => `${id}: ${l}`)); next = out.plan; } });
+        if (!lines.length) return { plan: p, result: null };
+        const area = areaIds[0];
+        return { plan: addNotes(next, [{ area, dir: 'to_hub', kind: 'report', from: 'launcher', text: `Agenda de proyectos reajustada sola:\n${lines.slice(0, 12).join('\n')}${lines.length > 12 ? `\n… y ${lines.length - 12} más` : ''}` }], now.toISOString()), result: null };
+      });
+      if (lines.length) log(`proyectos: ${lines.length} cambio(s) de agenda`);
+    } catch (e) { log(`proyectos: ${e.message}`); }
+  }
   // A notification only when a ticket needs an answer from the user (waiting for review, left open, failed), once per piece of news
   if (!dry && process.platform === 'darwin') {
     try {
@@ -271,7 +289,8 @@ export async function tick({ now = new Date(), dry = false } = {}) {
     });
     if (moved) log(`modo nocturno: adelantado ${moved.text}`);
   }
-  const peek = findDue(plan, now, conf.areas, { courseRoot: conf.courseRoot });
+  const heldOf = (pl) => (pl.projectsCfg && pl.projectsCfg.on ? (it) => !!heldBy(pl, it) : null);
+  const peek = findDue(plan, now, conf.areas, { courseRoot: conf.courseRoot, held: heldOf(plan) });
   if (!peek.due.length && !peek.missed.length && !peek.noDir.length) return { opened: [], missed: [], noDir: [], reported: finished.map((i) => i.id) };
   if (dry) {
     peek.due.forEach((d) => {
@@ -287,7 +306,7 @@ export async function tick({ now = new Date(), dry = false } = {}) {
   let claimed = [];
   const missedIds = [];
   await mutatePlan(cfg, (p) => {
-    const cur = findDue(p, now, conf.areas, { courseRoot: conf.courseRoot });
+    const cur = findDue(p, now, conf.areas, { courseRoot: conf.courseRoot, held: heldOf(p) });
     const taken = new Set();
     claimed = [];
     // pushes to main go first (short, and the user is waiting on them); then the earliest request

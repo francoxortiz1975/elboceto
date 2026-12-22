@@ -20,6 +20,8 @@ import * as Fin from '../../src/lib/finance';
 import * as Sav from '../../src/lib/savings';
 import { weekBrief, todayStatus } from '../../src/lib/weekBrief';
 import { isAutoStart } from '../../src/lib/irisLaunch';
+import * as Pj from '../../src/lib/projects';
+import { planProjects, applyPlan, describePlan, needsConfirm } from '../../src/lib/projectPlan';
 import { reviewAgenda } from '../../src/lib/agendaReview';
 import { nightSlotFor } from '../../src/lib/nightBatch';
 import { NIGHT_LABEL, nightModeOf, setNightMode, quota, nightQueue } from '../../src/lib/nightPlan';
@@ -172,6 +174,105 @@ server.registerTool('list_backlog', {
   const items = plan.items.filter((it) => it.day === 'later' && !it.done && (!a || it.area === a.id));
   return text(`MÁS ADELANTE (${items.length})\n${items.map((it) => lineOf(plan, it)).join('\n') || '(vacío)'}`);
 }));
+
+
+// ---- Projects: the development of an area as an ordered list (the position is the priority; the engine places the dates) ----
+const projectRef = (plan, areaId, ref) => {
+  const list = Pj.projectsOf(plan, areaId);
+  const r = String(ref).trim().toLowerCase();
+  const found = list.find((p) => p.id === ref) || (/^\d+$/.test(r) ? list[Number(r) - 1] : null) || list.find((p) => p.name.toLowerCase() === r)
+    || (list.filter((p) => p.name.toLowerCase().includes(r)).length === 1 ? list.find((p) => p.name.toLowerCase().includes(r)) : null);
+  if (!found) throw new Error(`No encontré el proyecto "${ref}". Usa list_projects para ver los ids y las posiciones.`);
+  return found;
+};
+const projectLine = (plan, p, i) => {
+  const st = Pj.liveState(plan, p);
+  const stacks = Pj.stacksOf(plan, p);
+  const codes = stacks.map((s) => codeOf(s.main)).filter(Boolean);
+  const dates = stacks.flatMap((s) => Pj.piecesOf(s)).filter((x) => !x.done && typeof x.at === 'number' && /^\d{4}/.test(x.day || '')).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  return `${i + 1}. ${p.name} · ${Pj.stateLabel(st)}${st === 'blocked' && p.blocked ? ` (${p.blocked})` : ''} · ${p.est || Pj.DEFAULT_EST} min${p.auto ? ' · automático' : ''}${codes.length ? ` · ${codes.join(', ')}` : ''}${dates.length ? ` · próximo bloque ${when(dates[0])}` : ''} · id ${p.id}${p.summary ? `\n      ${p.summary}` : ''}`;
+};
+const projectsHeader = (plan) => (plan.projectsCfg && plan.projectsCfg.on ? 'Lista de proyectos ACTIVA: el orden manda, las fechas se reajustan solas y un proyecto no arranca hasta que el anterior esté validado.' : 'Lista de proyectos en PREVIA: todavía no manda sobre las fechas ni frena nada. El usuario la activa cuando aprueba el plan.');
+const preview = (plan, areaId, next, now = new Date()) => { const r = planProjects(next, areaId, now); return { r, text: describePlan(r).join('\n') || '(no cambia ninguna fecha)', warn: r.warnings.length ? `\nAVISOS:\n${r.warnings.join('\n')}` : '' }; };
+
+server.registerTool('list_projects', {
+  description: 'Pestaña Desarrollo, vista de proyectos: la lista de proyectos del área en orden de prioridad (la posición ES el orden de desarrollo). Cada uno con estado, duración, motivo de bloqueo, códigos de ticket y su próximo bloque. Por defecto MediLyft.',
+  inputSchema: { area: z.string().optional() }
+}, safe(async ({ area }) => {
+  const { plan } = await readPlan(cfg);
+  const a = journalArea(plan, area);
+  const list = Pj.projectsOf(plan, a.id);
+  return text(`PROYECTOS · ${a.name} (${list.length})\n${projectsHeader(plan)}\n\n${list.map((p, i) => projectLine(plan, p, i)).join('\n') || '(no hay proyectos)'}`);
+}));
+
+server.registerTool('move_project', {
+  description: 'Mueve un proyecto a otra posición de la lista (1 = el primero). Cambia el orden de desarrollo y las fechas de los proyectos afectados. POR DEFECTO SOLO MUESTRA qué cambiaría (antes → después); enséñaselo al usuario y, cuando confirme, llama otra vez con apply=true. Nunca borra tareas.',
+  inputSchema: { project: z.string().describe('id, posición, o nombre (o parte única del nombre)'), position: z.number().int().min(1), area: z.string().optional(), apply: z.boolean().optional().describe('true solo después de que el usuario confirmó el plan mostrado') }
+}, safe(async ({ project, position, area, apply }) => {
+  if (!apply) {
+    const { plan } = await readPlan(cfg);
+    const a = journalArea(plan, area); const p = projectRef(plan, a.id, project);
+    const next = Pj.moveProject(plan, p.id, position);
+    const pv = preview(plan, a.id, next);
+    return text(`Plan (NO aplicado): "${p.name}" pasaría a la posición ${position}.\nNuevo orden: ${Pj.projectsOf(next, a.id).map((x, i) => `${i + 1}. ${x.name}`).join(' | ')}\n\nCAMBIOS DE AGENDA (${pv.r.moves.length + pv.r.creates.length}):\n${pv.text}${pv.warn}\n\nEnséñale esto al usuario. Para aplicarlo: move_project con apply=true.`);
+  }
+  const out = await mutatePlan(cfg, (plan) => {
+    const a = journalArea(plan, area); const p = projectRef(plan, a.id, project);
+    let next = Pj.moveProject(plan, p.id, position);
+    const r = planProjects(next, a.id, new Date());
+    next = applyPlan(next, a.id, r);
+    next = J.addEntry(next, a.id, { text: `Proyecto "${p.name}" movido a la posición ${position} de la lista; ${r.moves.length + r.creates.length} bloques reagendados.`, type: 'cambio', by: 'conversacion' });
+    return { plan: next, result: `Aplicado. "${p.name}" está en la posición ${position}. ${r.moves.length + r.creates.length} bloques reagendados.` };
+  });
+  return text(out);
+}));
+
+server.registerTool('set_project_status', {
+  description: 'Cambia el estado de un proyecto: todo (por hacer), doing (en curso), review (esperando revisión), done (hecho) o blocked (bloqueado, con motivo). Un proyecto bloqueado o hecho se salta y no frena a los de atrás, pero conserva su lugar. POR DEFECTO SOLO MUESTRA qué cambiaría en la agenda; con apply=true (tras confirmar el usuario) lo aplica. Nunca borra tareas.',
+  inputSchema: { project: z.string(), status: z.enum(['todo', 'doing', 'review', 'done', 'blocked']), reason: z.string().optional().describe('Motivo, para blocked'), area: z.string().optional(), apply: z.boolean().optional() }
+}, safe(async ({ project, status, reason, area, apply }) => {
+  if (!apply) {
+    const { plan } = await readPlan(cfg);
+    const a = journalArea(plan, area); const p = projectRef(plan, a.id, project);
+    const next = Pj.setProjectStatus(plan, p.id, status, reason);
+    const pv = preview(plan, a.id, next);
+    return text(`Plan (NO aplicado): "${p.name}" pasaría a ${Pj.stateLabel(status)}${reason ? ` (${reason})` : ''}.\n\nCAMBIOS DE AGENDA (${pv.r.moves.length + pv.r.creates.length}):\n${pv.text}${pv.warn}\n\nEnséñale esto al usuario. Para aplicarlo: set_project_status con apply=true.`);
+  }
+  return text(await mutatePlan(cfg, (plan) => {
+    const a = journalArea(plan, area); const p = projectRef(plan, a.id, project);
+    let next = Pj.setProjectStatus(plan, p.id, status, reason);
+    const r = planProjects(next, a.id, new Date());
+    next = applyPlan(next, a.id, r);
+    next = J.addEntry(next, a.id, { text: `Proyecto "${p.name}" → ${Pj.stateLabel(status)}${reason ? ` (${reason})` : ''}; ${r.moves.length + r.creates.length} bloques reagendados.`, type: 'cambio', by: 'conversacion' });
+    return { plan: next, result: `Aplicado. "${p.name}": ${Pj.stateLabel(status)}. ${r.moves.length + r.creates.length} bloques reagendados.` };
+  }));
+}));
+
+server.registerTool('reschedule_projects', {
+  description: 'Recalcula las fechas de todos los proyectos activos del área según el orden de la lista y las reglas (automáticas de noche desde las 21:00, máximo 3 por noche; manuales en el horario de trabajo; un proyecto empieza al día siguiente de que acabe el anterior). POR DEFECTO SOLO MUESTRA qué cambiaría; con apply=true lo aplica. Nunca borra tareas.',
+  inputSchema: { area: z.string().optional(), apply: z.boolean().optional() }
+}, safe(async ({ area, apply }) => {
+  if (!apply) {
+    const { plan } = await readPlan(cfg);
+    const a = journalArea(plan, area);
+    const pv = preview(plan, a.id, plan);
+    return text(`Plan (NO aplicado). CAMBIOS DE AGENDA (${pv.r.moves.length + pv.r.creates.length}):\n${pv.text}${pv.warn}${pv.r.skipped.length ? `\nSaltados: ${pv.r.skipped.map((x) => `${x.name} (${x.why})`).join(', ')}` : ''}\n\nEnséñale esto al usuario. Para aplicarlo: reschedule_projects con apply=true.`);
+  }
+  return text(await mutatePlan(cfg, (plan) => {
+    const a = journalArea(plan, area);
+    const r = planProjects(plan, a.id, new Date());
+    return { plan: applyPlan(plan, a.id, r), result: `Aplicado: ${r.moves.length + r.creates.length} bloques reagendados.` };
+  }));
+}));
+
+server.registerTool('add_project', {
+  description: 'Añade un proyecto al final de la lista de proyectos del área (luego se mueve con move_project). La duración por defecto es de 30 min.',
+  inputSchema: { name: z.string().min(1), summary: z.string().optional().describe('Una línea de qué incluye'), est_minutes: z.number().int().min(15).max(960).optional(), area: z.string().optional() }
+}, safe(async ({ name, summary, est_minutes, area }) => text(await mutatePlan(cfg, (plan) => {
+  const a = journalArea(plan, area);
+  const out = Pj.addProject(plan, { area: a.id, name, summary: summary || '', est: est_minutes || Pj.DEFAULT_EST });
+  return { plan: out.plan, result: `Proyecto añadido al final de la lista (posición ${Pj.projectsOf(out.plan, a.id).length}): ${name} · id ${out.id}` };
+}))));
 
 server.registerTool('list_dev_stacks', {
   description: 'La pestaña Desarrollo de El Boceto: los stacks de desarrollo (una feature por fila con Plan, Desarrollo y Verificación, cada pieza con sus comentarios). Úsala para saber qué se está construyendo en un área (por defecto MediLyft), en qué día va cada cosa y cuál está hecha o sale sola con IRIS+.',

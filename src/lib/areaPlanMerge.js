@@ -35,6 +35,20 @@ function mergeById(base, local, cloud) {
   return out;
 }
 
+// plan.projects: the content of each project merges like any list by id; the ORDER (the priority) comes from the side that changed it
+// (both: local), so reordering on the phone is not undone by a copy that still has the old order.
+function mergeProjects(base, local, cloud) {
+  const merged = mergeById(base, local, cloud);
+  const ids = (x) => (x || []).map((p) => p.id);
+  const sameOrder = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const keepIds = new Set(merged.map((p) => p.id));
+  const only = (list) => ids(list).filter((id) => keepIds.has(id));
+  const b = only(base); const l = only(local); const c = only(cloud);
+  const order = !sameOrder(l.filter((id) => b.includes(id)), b.filter((id) => l.includes(id))) ? l : c.length ? c : l;
+  const rank = new Map(order.map((id, i) => [id, i]));
+  return merged.map((p, i) => ({ p, i })).sort((x, y) => (rank.has(x.p.id) ? rank.get(x.p.id) : 1e6 + x.i) - (rank.has(y.p.id) ? rank.get(y.p.id) : 1e6 + y.i)).map((x) => x.p);
+}
+
 function mergeNotes(local, cloud) {
   const byId = new Map();
   [...(cloud || []), ...(local || [])].forEach((n) => {
@@ -133,6 +147,7 @@ export function mergePlans(base, local, cloud) {
     // each train on its own: a tab left open must not drop one noted from outside
     else if (k === 'trips') { const t = (x) => x || {}; out.trips = { ...mergeKeys(t(b.trips), t(local.trips), t(cloud.trips)), plans: mergeKeys(t(b.trips).plans, t(local.trips).plans, t(cloud.trips).plans), skip: mergeKeys(t(b.trips).skip, t(local.trips).skip, t(cloud.trips).skip), booked: mergeById(t(b.trips).booked, t(local.trips).booked, t(cloud.trips).booked) }; }
     else if (k === 'food') { const f = (x) => x || {}; out.food = { days: mergeKeys(f(b.food).days, f(local.food).days, f(cloud.food).days), recipes: mergeById(f(b.food).recipes, f(local.food).recipes, f(cloud.food).recipes), cookies: mergeById(f(b.food).cookies, f(local.food).cookies, f(cloud.food).cookies) }; }
+    else if (k === 'projects') out.projects = mergeProjects(b.projects, local.projects, cloud.projects);
     else if (k === 'tempoLog') out.tempoLog = mergeKeys(b.tempoLog, local.tempoLog, cloud.tempoLog);
     else if (k === 'ui') out.ui = { ...mergeKeys(b.ui, local.ui, cloud.ui), widgets: mergeKeys((b.ui || {}).widgets, (local.ui || {}).widgets, (cloud.ui || {}).widgets) };
     else out[k] = same(local[k], b[k]) ? cloud[k] : local[k];
