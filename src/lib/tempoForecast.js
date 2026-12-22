@@ -29,7 +29,8 @@ export const guessOf = (p) => (!p ? null : p.rojo >= 50 ? 'rojo' : p.rojo >= 25 
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const season = (d) => (d.getMonth() >= 8 ? `${d.getFullYear()}-${d.getFullYear() + 1}` : `${d.getFullYear() - 1}-${d.getFullYear()}`);
 
-// Today and the next 9 days: { iso, date, temp, official, probs }. null if the weather could not be read.
+// { rows, official }: rows = today and the next 9 days ({ iso, date, temp, official, probs }); official = every colour already
+// published this season, by date. null if the weather could not be read.
 export async function fetchWeek(get = fetch, now = new Date()) {
   const q = `latitude=${CITIES.map((c) => c[0]).join(',')}&longitude=${CITIES.map((c) => c[1]).join(',')}&daily=temperature_2m_mean&forecast_days=10&timezone=Europe%2FParis`;
   const [w, c] = await Promise.all([
@@ -40,13 +41,20 @@ export async function fetchWeek(get = fetch, now = new Date()) {
   if (!places || places.length !== CITIES.length) return null;
   const official = {}; (Array.isArray(c) ? c : []).forEach((x) => { if (x.codeJour >= 1 && x.codeJour <= 3) official[x.dateJour] = ['azul', 'blanco', 'rojo'][x.codeJour - 1]; });
   const days = places[0].daily.time;
-  return days.map((iso, i) => {
+  const rows = days.map((iso, i) => {
     let sum = 0; let wt = 0;
     places.forEach((p, k) => { const v = p.daily.temperature_2m_mean[i]; if (typeof v === 'number') { sum += v * CITIES[k][2]; wt += CITIES[k][2]; } });
     const temp = wt ? sum / wt : null;
     const date = new Date(`${iso}T12:00:00`);
     return { iso, date, temp, official: official[iso] || null, probs: probsFor(date, temp) };
   });
+  return { rows, official };
+}
+
+// The five months of the red season that holds `now`: [{ year, month }] from November to March.
+export function seasonMonths(now = new Date()) {
+  const y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  return [[y, 10], [y, 11], [y + 1, 0], [y + 1, 1], [y + 1, 2]].map(([year, month]) => ({ year, month }));
 }
 
 // What to say about the red days left. In February-March, leftover reds tend to be spent on mild days (2025-26: 14 of them in March).

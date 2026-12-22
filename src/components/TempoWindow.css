@@ -12,3 +12,17 @@
 .tw-alert { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,90,82,.14); border: 1px solid rgba(255,90,82,.5); font-size: .8rem; }
 .tw-foot { font-size: .68rem; line-height: 1.45; }
 .tw-open { background: none; border: 1px solid var(--mo-line, rgba(255,255,255,.2)); color: inherit; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .76rem; cursor: pointer; margin-top: 8px; justify-self: start; }
+
+.tw-tabs { display: flex; gap: 6px; }
+.tw-tabs button { flex: 1; min-height: 36px; border-radius: 9px; border: 1px solid rgba(255,255,255,.16); background: none; color: inherit; font: inherit; font-size: .78rem; cursor: pointer; }
+.tw-tabs button.on { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); font-weight: 600; }
+.tw-season { display: grid; gap: 12px; }
+.tw-month h3 { margin: 0 0 6px; font-size: .9rem; text-transform: capitalize; display: flex; align-items: baseline; gap: 6px; }
+.tw-month h3 small { font-weight: 400; opacity: .6; } .tw-month h3 span { margin-left: auto; font-size: .7rem; font-weight: 400; text-transform: none; }
+.tw-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.tw-grid em { font-style: normal; text-align: center; font-size: .62rem; opacity: .55; }
+.tw-grid b { aspect-ratio: 1.25; display: grid; place-items: center; border-radius: 6px; font-size: .72rem; font-weight: 500; background: rgba(255,255,255,.05); color: rgba(255,255,255,.55); }
+.tw-grid b.azul { background: #3b82f6; color: #fff; } .tw-grid b.blanco { background: #e9eef7; color: #111826; } .tw-grid b.rojo { background: #ff5a52; color: #fff; }
+.tw-grid b.guess { background: transparent; border: 1.5px dashed currentColor; }
+.tw-grid b.guess.azul { color: #3b82f6; } .tw-grid b.guess.blanco { color: #e9eef7; } .tw-grid b.guess.rojo { color: #ff5a52; }
+.tw-grid b.today { outline: 2px solid #fff; outline-offset: 1px; }
