@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { fetchWeek, guessOf, quotaNote, seasonMonths } from '../lib/tempoForecast';
+import { fetchWeek, guessOf, quotaNote, scoreboard, seasonMonths } from '../lib/tempoForecast';
 import './PhoneHome.css';
 import './TempoWindow.css';
 
@@ -12,7 +12,7 @@ let memo = null; // { t, rows }: the same answer for 30 minutes, so opening it t
 
 // The week ahead as a window: the official colour where it is already published, a weather-based guess for the rest.
 // The whole season, November to March: the colour of each day as it is published; the coming days show the weather guess dashed.
-function Season({ now, official, rows }) {
+function Season({ now, official, rows, log }) {
   const guess = {}; rows.forEach((d) => { if (!d.official) { const g = guessOf(d.probs); if (g) guess[d.iso] = g.startsWith('posible') ? 'rojo' : g; } });
   return (
     <div className="tw-season">
@@ -26,7 +26,7 @@ function Season({ now, official, rows }) {
             <div className="tw-grid">
               {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x, k) => <em key={k}>{x}</em>)}
               {Array.from({ length: lead }, (_, k) => <i key={`b${k}`} />)}
-              {Array.from({ length: n }, (_, k) => { const d = iso(year, month, k + 1); const c = official[d]; const g = !c && guess[d]; return <b key={d} className={`${c || ''}${g ? ` guess ${g}` : ''}${d === iso(now.getFullYear(), now.getMonth(), now.getDate()) ? ' today' : ''}`.trim()} title={c ? `${c} · oficial` : g ? `${g} · estimación` : ''}>{k + 1}</b>; })}
+              {Array.from({ length: n }, (_, k) => { const d = iso(year, month, k + 1); const c = official[d]; const g = !c && guess[d]; return <b key={d} className={`${c || ''}${g ? ` guess ${g}` : ''}${c && log && log[d] ? (log[d].g === c ? ' hit' : ' miss') : ''}${d === iso(now.getFullYear(), now.getMonth(), now.getDate()) ? ' today' : ''}`.trim()} title={c ? `${c} · oficial${log && log[d] ? ` (estimé ${log[d].g})` : ''}` : g ? `${g} · estimación` : ''}>{k + 1}</b>; })}
             </div>
           </section>
         );
@@ -36,7 +36,21 @@ function Season({ now, official, rows }) {
   );
 }
 
-export function TempoWindow({ now, left, onClose }) {
+// How the guess has done since it started being written down.
+function Board({ log, official }) {
+  const b = scoreboard(log, official);
+  const since = b.since ? new Date(`${b.since}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : null;
+  return (
+    <div className="tw-board">
+      <strong>Marcador</strong>
+      {!b.since ? <span className="mo-mu">Empieza hoy: cada día se guarda la estimación y se compara con el color oficial.</span>
+        : b.total === 0 ? <span className="mo-mu">Desde el {since}. Aún no hay días comparados: el primero cuenta cuando se publique su color.</span>
+        : <span>Desde el {since}: acertó el color en <b>{b.hits} de {b.total}</b> días ({Math.round((100 * b.hits) / b.total)} %). Rojos: {b.redsCaught} de {b.reds} detectados{b.saidRed ? `; de ${b.saidRed} días que dio por rojos, ${b.saidRedHit} lo fueron` : ''}.</span>}
+    </div>
+  );
+}
+
+export function TempoWindow({ now, left, log, onClose }) {
   const [data, setData] = useState(() => (memo && Date.now() - memo.t < 1800000 ? memo.data : undefined));
   const [tab, setTab] = useState('semana');
   const rows = data === undefined ? undefined : data && data.rows;
@@ -58,7 +72,7 @@ export function TempoWindow({ now, left, onClose }) {
       <div className="ph-sheet tw" role="dialog" aria-modal="true" aria-label="Tempo: la semana" onClick={(e) => e.stopPropagation()}>
         <div className="ph-sheethead"><h2>Tempo · la semana</h2><span className="mo-mu">próximos 10 días</span><button type="button" className="ph-x" aria-label="Cerrar" onClick={onClose}><X size={18} /></button></div>
         <div className="tw-tabs" role="tablist">{[['semana', 'La semana'], ['temporada', 'Temporada nov–mar']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-        {tab === 'temporada' && data && <Season now={now} official={data.official} rows={data.rows} />}
+        {tab === 'temporada' && data && <Season now={now} official={data.official} rows={data.rows} log={log} />}
         {rows === undefined && <p className="mo-p mo-mu">Mirando el tiempo…</p>}
         {rows === null && <p className="mo-p mo-mu">No pude leer la previsión del tiempo. Prueba más tarde.</p>}
         {tab === 'semana' && rows && risk.length > 0 && <p className="tw-alert">Ojo: {risk.map((d) => `${DOW[d.date.getDay()]} ${d.date.getDate()}`).join(', ')} {risk.length > 1 ? 'tienen' : 'tiene'} pinta de rojo ({risk.map((d) => `${Math.round(d.temp)} °C`).join(', ')}).</p>}
@@ -81,6 +95,7 @@ export function TempoWindow({ now, left, onClose }) {
           </ul>
         )}
         {note && <p className="mo-p">{note}</p>}
+        {data && <Board log={log} official={data.official} />}
         {tab === 'semana' && <p className="mo-p mo-mu tw-foot">Es una estimación con la temperatura media de 8 ciudades, no el color oficial, que sale la mañana anterior. En las temporadas que no vio, acertó el color unas 7 de cada 10 veces; en febrero y marzo falla más, porque los rojos que sobran se gastan sin frío. Datos: api-couleur-tempo.fr y Open-Meteo.</p>}
       </div>
     </div>,

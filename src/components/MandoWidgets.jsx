@@ -75,7 +75,7 @@ export function useTempo(now) {
   return data;
 }
 
-export function Tempo({ now }) {
+export function Tempo({ now, plan }) {
   const data = useTempo(now);
   const [week, setWeek] = useState(false);
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -111,7 +111,7 @@ export function Tempo({ now }) {
         </>
       )}
       <button type="button" className="tw-open" onClick={() => setWeek(true)}>Pronóstico de la semana</button>
-      {week && <TempoWindow now={now} left={left} onClose={() => setWeek(false)} />}
+      {week && <TempoWindow now={now} left={left} log={plan && plan.tempoLog} onClose={() => setWeek(false)} />}
     </Card>
   );
 }

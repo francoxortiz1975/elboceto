@@ -26,3 +26,8 @@
 .tw-grid b.guess { background: transparent; border: 1.5px dashed currentColor; }
 .tw-grid b.guess.azul { color: #3b82f6; } .tw-grid b.guess.blanco { color: #e9eef7; } .tw-grid b.guess.rojo { color: #ff5a52; }
 .tw-grid b.today { outline: 2px solid #fff; outline-offset: 1px; }
+
+.tw-board { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: .78rem; line-height: 1.45; }
+.tw-board b { font-weight: 700; }
+.tw-grid b { position: relative; }
+.tw-grid b.miss { box-shadow: inset 0 0 0 2px #ffb020; }

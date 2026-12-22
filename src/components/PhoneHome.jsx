@@ -108,7 +108,7 @@ function Strip({ plan, now }) {
       {['azul', 'blanco', 'rojo'].map((c) => <span key={c} className={c}><b>{c === 'azul' ? 'azul · base' : c}</b>día {tempoCost(c).day}<br />noche {tempoCost(c).night}</span>)}
     </div>
     <button type="button" className="tw-open" onClick={() => setWeek(true)}>Tempo: pronóstico de la semana</button>
-    {week && <TempoWindow now={now} left={tempo && tempo.left} onClose={() => setWeek(false)} />}
+    {week && <TempoWindow now={now} left={tempo && tempo.left} log={plan.tempoLog} onClose={() => setWeek(false)} />}
     </>
   );
 }

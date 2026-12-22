@@ -34,6 +34,7 @@ import { useAreaPlanSync } from './lib/useAreaPlanSync';
 import { settleTimes, needsTime } from './lib/settle';
 import { applyOffPeak, peakItems, withTempo } from './lib/offPeak';
 import { fetchTempoDays } from './lib/tempo';
+import { fetchWeek, withTempoLog } from './lib/tempoForecast';
 import { useGcalSync } from './lib/useGcalSync';
 import { useTheme, useTopExtra } from './lib/theme';
 import { validateContentPlan, importContentPlan, pinMovedPieces } from './lib/contentPlan';
@@ -713,6 +714,14 @@ function parseTextToBlocks(rawText) {
     const load = () => fetchTempoDays().then((days) => { if (alive) setAreaPlan((p) => withTempo(p, days)); });
     load();
     const t = setInterval(load, 30 * 60000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  // Scoreboard for the Tempo guess: remember what it said for the coming days, to compare with the official colour later.
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetchWeek().then((w) => { if (alive && w) { const n = new Date(); const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; setAreaPlan((p) => withTempoLog(p, w.rows, w.official, today)); } });
+    load();
+    const t = setInterval(load, 3 * 3600000);
     return () => { alive = false; clearInterval(t); };
   }, []);
   const gcal = useGcalSync(user, areaPlan, setAreaPlan);

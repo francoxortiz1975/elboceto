@@ -65,3 +65,41 @@ export function quotaNote(left, now = new Date()) {
   if (m >= 10 || m === 0) return `Quedan ${left.rojo} rojos para lo que resta de temporada (hasta el 31 de marzo).`;
   return `Quedan ${left.rojo} rojos esta temporada.`;
 }
+
+// ---- Scoreboard: what the guess said for each coming day, kept to compare with the official colour once it is published.
+// plan.tempoLog = { 'AAAA-MM-DD': { g: guessed colour (the likeliest), p: [azul, blanco, rojo] %, t: °C, o?: official colour } }
+// A day's guess is rewritten while it is not published (the last one before publication counts); once published it is frozen
+// with its result. Sundays are left out (always blue, it would flatter the score) and so is anything outside Nov-Mar.
+const COLOR_NAMES = ['azul', 'blanco', 'rojo'];
+const EMPTY = {};
+export function recordGuesses(log, rows, official, today) {
+  const cur = log || EMPTY;
+  let out = cur;
+  const put = (iso, v) => { if (JSON.stringify(out[iso]) !== JSON.stringify(v)) out = { ...out, [iso]: v }; };
+  rows.forEach((d) => {
+    if (d.iso < today || d.date.getDay() === 0) return;
+    const known = official[d.iso] || d.official;
+    const e = cur[d.iso];
+    if (known) { if (e && !e.o) put(d.iso, { ...e, o: known }); return; }
+    if (e && e.o) return;
+    if (!d.probs) return;
+    const p = [d.probs.azul, d.probs.blanco, d.probs.rojo];
+    put(d.iso, { g: COLOR_NAMES[p.indexOf(Math.max(...p))], p, t: Math.round(d.temp * 10) / 10 });
+  });
+  return out;
+}
+export const withTempoLog = (plan, rows, official, today) => { const next = recordGuesses(plan.tempoLog, rows, official, today); return next === EMPTY || next === plan.tempoLog ? plan : { ...plan, tempoLog: next }; };
+
+// { since, total, hits, reds: days it said "rojo" and how many were, missedReds: reds it did not say }
+export function scoreboard(log, official = {}) {
+  const days = Object.entries(log || {}).sort(([a], [b]) => (a < b ? -1 : 1));
+  const done = days.map(([iso, e]) => [iso, e, e.o || official[iso]]).filter(([, , o]) => o);
+  const said = done.filter(([, e]) => e.g === 'rojo');
+  return {
+    since: days.length ? days[0][0] : null,
+    total: done.length,
+    hits: done.filter(([, e, o]) => e.g === o).length,
+    saidRed: said.length, saidRedHit: said.filter(([, , o]) => o === 'rojo').length,
+    reds: done.filter(([, , o]) => o === 'rojo').length, redsCaught: done.filter(([, e, o]) => o === 'rojo' && e.g === 'rojo').length
+  };
+}

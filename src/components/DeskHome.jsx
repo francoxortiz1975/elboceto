@@ -67,7 +67,7 @@ export function DeskHome({ plan, onChange }) {
 
       <div className="mo-col mo-l">
         <ClaudeUsage plan={plan} now={now} />
-        <Tempo now={now} />
+        <Tempo now={now} plan={plan} />
         <Card href="/iris" title="IRIS">
           {next ? <><div>{(next.item.dev && next.item.dev.code) || 'Siguiente'} · {next.item.text}</div><div className="mo-mu mo-mono">{when(next.item, today)}</div></> : <div className="mo-mu">Nada en cola.</div>}
           {unclosed > 0 && <div style={{ color: 'var(--mo-or)', marginTop: 6 }}>{unclosed} {unclosed === 1 ? 'conversación sin cerrar' : 'conversaciones sin cerrar'}</div>}
