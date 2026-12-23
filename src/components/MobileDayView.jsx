@@ -1,5 +1,5 @@
 import { MealRow } from './MealRow';
-import { mealRows, withMeals } from '../lib/food';
+import { mealRows, withMeals, mealAreaOf } from '../lib/food';
 import { AutoSwitch } from './AutoSwitch';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -331,7 +331,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
         {(shownDay.length > 0 || meals.length > 0) && (
           <section aria-label={`Tareas de ${dayName}`}>
             {shownOverdue.length > 0 && <h2 className="md-sec">{dayName}</h2>}
-            <DayRows style={dayStyle} items={withMeals(shownDay, meals)} busy={[...dayItems.filter(mine), ...meals]} now={nowMin} row={(it, late) => (it.meal ? <MealRow key={it.id} it={it} onChange={onChange} /> : renderRow(it, { showDay: false, late }))} />
+            <DayRows style={dayStyle} items={withMeals(shownDay, meals)} busy={[...dayItems.filter(mine), ...meals]} now={nowMin} row={(it, late) => (it.meal ? <MealRow key={it.id} it={it} onChange={onChange} area={mealAreaOf(plan)} color={mealAreaOf(plan) ? colorOf(mealAreaOf(plan)) : undefined} /> : renderRow(it, { showDay: false, late }))} />
           </section>
         )}
         {shown.length === 0 && hiddenDone > 0 && (

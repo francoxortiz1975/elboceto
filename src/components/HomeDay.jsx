@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { AREA_COLORS } from '../lib/areaPlan';
 import { DayRow, ItemSheet, isBackstage } from './MobileDayView';
 import { MealRow } from './MealRow';
-import { mealRows, withMeals } from '../lib/food';
+import { mealRows, withMeals, mealAreaOf } from '../lib/food';
 import './HomeDay.css';
 
 export function HomeDay({ plan, onChange, list, current, today, hide }) {
@@ -23,7 +23,7 @@ export function HomeDay({ plan, onChange, list, current, today, hide }) {
   );
   return (
     <div className="hd">
-      <ul>{withMeals(mine, mealRows(plan, today)).map((it) => (it.meal ? <MealRow key={it.id} it={it} onChange={onChange} /> : row(it)))}</ul>
+      <ul>{withMeals(mine, mealRows(plan, today)).map((it) => (it.meal ? <MealRow key={it.id} it={it} onChange={onChange} area={mealAreaOf(plan)} color={mealAreaOf(plan) ? colorOf(mealAreaOf(plan)) : undefined} /> : row(it)))}</ul>
       {auto.length > 0 && (
         <>
           <button type="button" className="md-autotoggle" aria-expanded={showAuto} onClick={() => setShowAuto((v) => !v)}>Auto <b>{auto.length}</b> <span aria-hidden="true">{showAuto ? '⌄' : '›'}</span></button>

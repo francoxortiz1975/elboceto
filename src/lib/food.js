@@ -76,12 +76,14 @@ export function recipeFor(plan, day, slot) {
 }
 
 // The meals as rows for a day's calendar. They are not tasks: they never move, count or pile up.
+// Meals belong to the area Life; with no Life, to an area called Comida; with neither, to none.
+export const mealAreaOf = (plan) => (plan.areas || []).find((a) => /^life$/i.test(a.name.trim())) || (plan.areas || []).find((a) => /comida/i.test(a.name)) || null;
 export function mealRows(plan, day) {
   if (day < FOOD_FROM) return [];
   // once answered (eaten or not) a meal leaves the day; it stays in /comida, where it can be corrected
   return slotsOf(plan, day).filter(({ slot }) => { const e = entryOf(plan, day, slot); return !e.ate && !e.skipped; }).map(({ slot, at }) => {
     const r = recipeFor(plan, day, slot);
-    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: false, text: r ? r.name : SLOTS[slot][0], recipe: r ? r.id : null };
+    return { id: `meal:${day}:${slot}`, meal: slot, day, at, dur: 30, done: false, text: r ? r.name : SLOTS[slot][0], recipe: r ? r.id : null, area: (mealAreaOf(plan) || {}).id || '' };
   });
 }
 // puts the meals among the day's blocks, by time

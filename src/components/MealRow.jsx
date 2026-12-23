@@ -7,7 +7,7 @@ import './MealRow.css';
 
 // A meal in the day, drawn exactly like the other blocks: the box on the left says "comí", the handle on the right moves its time
 // (for that day only), and "⋯" holds the rest (no comí, usual time, open in Comida). Once answered it leaves the day.
-export function MealRow({ it, onChange }) {
+export function MealRow({ it, onChange, area, color }) {
   const [label, emoji] = SLOTS[it.meal];
   const [menu, setMenu] = useState(false);
   const [drag, setDrag] = useState(null); // { dy, at }
@@ -27,12 +27,12 @@ export function MealRow({ it, onChange }) {
     onPointerCancel: () => { ref.current = null; setDrag(null); }
   };
   return (
-    <li data-id={it.id} className={`md-row movable meal${drag ? ' dragging' : ''}`} style={{ '--c': '#6cc788', ...(drag ? { transform: `translateY(${drag.dy}px)` } : {}) }}>
+    <li data-id={it.id} className={`md-row movable meal${drag ? ' dragging' : ''}`} style={{ '--c': color || '#6cc788', ...(drag ? { transform: `translateY(${drag.dy}px)` } : {}) }}>
       <button type="button" role="checkbox" aria-checked={false} className="md-chk" aria-label={`Comí: ${label}`} onClick={ate}><span className="md-box" aria-hidden="true" /></button>
       <a className="md-body" href="/comida" aria-label={`Abrir en Comida: ${it.text}`}>
         <span className="md-time">{fmtMin(it.at)}–{fmtMin(it.at + (it.dur || 30))} · {durLabel(it.dur || 30)}</span>
         <span className="md-title">{photo ? <img className="meal-photo" src={photo} alt="" /> : <span aria-hidden="true">{emoji} </span>}{it.text}</span>
-        <span className="md-area"><i />Comida · {label}</span>
+        <span className="md-area"><i />{area ? `${area.name} · ` : ''}Comida · {label}</span>
       </a>
       {drag && <output className="md-dragtime">{fmtMin(drag.at)}</output>}
       <button type="button" className="md-grip" aria-label={`Mover: ${label} (arrastra)`} {...grip}><span aria-hidden="true">≡</span></button>

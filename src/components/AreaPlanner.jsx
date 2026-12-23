@@ -77,7 +77,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
     .filter((e) => !(e.eff.day === 'later' && e.it.day !== 'later'));
   const visibleAreas = plan.areas.filter((a) => !isHidden(a.id));
   // The meals of today and tomorrow sit in the full-day timeline as blocks of their own (they belong to no area)
-  const mealEntries = [today, tomorrow].flatMap((d) => mealRows(plan, d)).map((m) => { const it = { ...m, area: '__meal' }; return { it, eff: effectiveSlot(it, today) }; });
+  const mealEntries = [today, tomorrow].flatMap((d) => mealRows(plan, d)).map((m) => { const it = { ...m, area: m.area || '__meal' }; return { it, eff: effectiveSlot(it, today) }; });
   const areaMode = (lens || plan.view) === 'areas';
 
   const cols = !areaMode
@@ -316,8 +316,10 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
     const { it, eff } = e;
     if (it.meal) {
       const [mlabel, memoji] = MEAL_SLOTS[it.meal];
+      const marea = areaOf(it.area);
+      const mtagged = col.kind !== 'area';
       const mdur = it.dur || 30;
-      const mstyle = { '--c': '#6cc788', '--dur': mdur, '--off': eff.at % SLOT_STEP };
+      const mstyle = { '--c': colorOf(marea), '--dur': mdur, '--off': eff.at % SLOT_STEP };
       if (lane) { mstyle['--l'] = lane.lane; mstyle['--n'] = lane.n; }
       return (
         <li key={it.id} className={`ap-item block meal${movingId === it.id ? ' moving' : ''}`} style={mstyle} onPointerDown={(ev) => startMealMove(ev, it)} data-short={mdur <= SNAP ? 2 : mdur <= SLOT_STEP ? 1 : undefined}>
@@ -328,7 +330,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
             <span />
             <button className="ap-del" aria-label="No comí" title="No comí" onClick={() => mutate((p) => answerMeal(p, it.day, it.meal, 'skipped'))}>×</button>
           </div>
-          <div className="ap-meta">Comida · {mlabel} · {fmtMin(eff.at)}–{fmtMin(eff.at + mdur)} · {durLabel(mdur)}</div>
+          <div className="ap-meta">{mtagged ? `${marea.name} · ` : ''}Comida · {mlabel} · {fmtMin(eff.at)}–{fmtMin(eff.at + mdur)} · {durLabel(mdur)}</div>
         </li>
       );
     }
