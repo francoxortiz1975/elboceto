@@ -68,7 +68,7 @@ export function TempoWindow({ now, left, log, onClose }) {
   const note = quotaNote(left, now);
   const risk = (rows || []).filter((d) => !d.official && d.probs && d.probs.rojo >= 50);
   return createPortal(
-    <div className="nx-root mo-root ph-back" onClick={onClose}>
+    <div className="nx-root mo-root ph-back" onClick={(e) => { e.stopPropagation(); onClose(); }}>
       <div className="ph-sheet tw" role="dialog" aria-modal="true" aria-label="Tempo: la semana" onClick={(e) => e.stopPropagation()}>
         <div className="ph-sheethead"><h2>Tempo · la semana</h2><span className="mo-mu">próximos 10 días</span><button type="button" className="ph-x" aria-label="Cerrar" onClick={onClose}><X size={18} /></button></div>
         <div className="tw-tabs" role="tablist">{[['semana', 'La semana'], ['temporada', 'Temporada nov–mar']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>

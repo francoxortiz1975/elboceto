@@ -85,7 +85,7 @@ export function Tempo({ now, plan }) {
   );
   const left = data && data.left;
   return (
-    <Card href={TEMPO_URL} external title="EDF Tempo">
+    <Card href={TEMPO_URL} external title="EDF Tempo" onOpen={() => setWeek(true)}>
       <div className="mo-days">
         {dayBox('hoy', now, data && data.today, data === undefined ? '…' : 'Sin dato')}
         {dayBox('mañana', next, (data && data.tomorrow) || (maybe.length === 1 ? maybe[0] : null), data === undefined ? '…' : 'Por publicar')}

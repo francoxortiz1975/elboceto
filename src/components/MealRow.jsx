@@ -1,19 +1,49 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { SLOTS, answer, photoOf, setMealTime } from '../lib/food';
+import { DAY_FROM, DAY_TO, SNAP, fmtMin, durLabel } from '../lib/areaPlan';
+import { dragTime } from '../lib/dayLine';
+import './MobileDayView.css';
 import './MealRow.css';
 
-// A meal inside a day: neutral, with its emoji, and one tap to say whether it was eaten. Once answered it goes away.
+// A meal in the day, drawn exactly like the other blocks: the box on the left says "comí", the handle on the right moves its time
+// (for that day only), and "⋯" holds the rest (no comí, usual time, open in Comida). Once answered it leaves the day.
 export function MealRow({ it, onChange }) {
   const [label, emoji] = SLOTS[it.meal];
-  const say = (what) => (e) => { e.stopPropagation(); onChange((p) => answer(p, it.day, it.meal, what)); };
+  const [menu, setMenu] = useState(false);
+  const [drag, setDrag] = useState(null); // { dy, at }
+  const ref = useRef(null);
+  const photo = photoOf(it.recipe);
+  const ate = () => onChange((p) => answer(p, it.day, it.meal, 'ate'));
+  const grip = {
+    onPointerDown: (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); ref.current = { y: e.clientY, at: it.at, moved: false }; setDrag({ dy: 0, at: it.at }); },
+    onPointerMove: (e) => {
+      const d = ref.current; if (!d) return;
+      const dy = e.clientY - d.y;
+      d.at = dragTime(it.at, dy, { dur: it.dur || 30, from: DAY_FROM, to: DAY_TO, step: SNAP });
+      d.moved = d.moved || Math.abs(dy) > 12;
+      setDrag({ dy, at: d.at });
+    },
+    onPointerUp: (e) => { e.stopPropagation(); const d = ref.current; ref.current = null; setDrag(null); if (d && d.moved && d.at !== it.at) onChange((p) => setMealTime(p, it.day, it.meal, d.at)); },
+    onPointerCancel: () => { ref.current = null; setDrag(null); }
+  };
   return (
-    <li className="meal-row">
-      {photoOf(it.recipe) ? <img className="meal-photo" src={photoOf(it.recipe)} alt="" /> : <span className="meal-emoji" aria-hidden="true">{emoji}</span>}
-      <a href="/comida" onClick={(e) => e.stopPropagation()}><small>{label}</small>{it.text}</a>
-      <input type="time" step="900" className="meal-time" aria-label={`Hora: ${label}`} value={`${String(Math.floor(it.at / 60)).padStart(2, '0')}:${String(it.at % 60).padStart(2, '0')}`} onClick={(e) => e.stopPropagation()}
-        onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); onChange((p) => setMealTime(p, it.day, it.meal, Number.isNaN(m) ? null : h * 60 + m)); }} />
-      <button type="button" aria-label={`Comí: ${label}`} onClick={say('ate')}>Comí</button>
-      <button type="button" className="no" aria-label={`No comí: ${label}`} onClick={say('skipped')}>No comí</button>
+    <li data-id={it.id} className={`md-row movable meal${drag ? ' dragging' : ''}`} style={{ '--c': '#6cc788', ...(drag ? { transform: `translateY(${drag.dy}px)` } : {}) }}>
+      <button type="button" role="checkbox" aria-checked={false} className="md-chk" aria-label={`Comí: ${label}`} onClick={ate}><span className="md-box" aria-hidden="true" /></button>
+      <a className="md-body" href="/comida" aria-label={`Abrir en Comida: ${it.text}`}>
+        <span className="md-time">{fmtMin(it.at)}–{fmtMin(it.at + (it.dur || 30))} · {durLabel(it.dur || 30)}</span>
+        <span className="md-title">{photo ? <img className="meal-photo" src={photo} alt="" /> : <span aria-hidden="true">{emoji} </span>}{it.text}</span>
+        <span className="md-area"><i />Comida · {label}</span>
+      </a>
+      {drag && <output className="md-dragtime">{fmtMin(drag.at)}</output>}
+      <button type="button" className="md-grip" aria-label={`Mover: ${label} (arrastra)`} {...grip}><span aria-hidden="true">≡</span></button>
+      <button type="button" className="md-more" aria-label="Opciones de la comida" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>⋯</button>
+      {menu && (
+        <div className="meal-menu">
+          <button type="button" onClick={() => onChange((p) => answer(p, it.day, it.meal, 'skipped'))}>No comí</button>
+          <button type="button" onClick={() => { onChange((p) => setMealTime(p, it.day, it.meal, null)); setMenu(false); }}>Hora habitual</button>
+          <a href="/comida">Abrir en Comida</a>
+        </div>
+      )}
     </li>
   );
 }

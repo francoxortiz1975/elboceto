@@ -94,7 +94,7 @@ function Strip({ plan, now }) {
     const pct = d && reset && reset > now ? d.pct : null;
     return <a className="ph-c" href={USAGE_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong>{pct !== null && <small>{untilReset(reset, now)}</small>}<i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></a>;
   };
-  const day = (label, color, empty) => <a className="ph-c" href={TEMPO_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></a>;
+  const day = (label, color, empty) => <a className="ph-c" href={TEMPO_URL} onClick={(e) => { e.preventDefault(); setWeek(true); }}><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></a>;
   const usage = mac && mac.usage;
   return (
     <>
@@ -104,7 +104,7 @@ function Strip({ plan, now }) {
       {day('Tempo', tempo && tempo.today, tempo === undefined ? '…' : 'sin dato')}
       {day('Mañana', tomorrow, tempo === undefined ? '…' : 'pronto')}
     </div>
-    <div className="ph-prices">
+    <div className="ph-prices" onClick={() => setWeek(true)} style={{ cursor: 'pointer' }}>
       {['azul', 'blanco', 'rojo'].map((c) => <span key={c} className={c}><b>{c === 'azul' ? 'azul · base' : c}</b>día {tempoCost(c).day}<br />noche {tempoCost(c).night}</span>)}
     </div>
     <button type="button" className="tw-open" onClick={() => setWeek(true)}>Tempo: pronóstico de la semana</button>
