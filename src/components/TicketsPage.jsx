@@ -29,7 +29,8 @@ export function TicketsPage({ plan, onChange, user }) {
     return plan.areas.some((a) => a.id === saved) ? saved : ((plan.areas.find((a) => /medilyft/i.test(a.name)) || plan.areas[0] || {}).id || '');
   });
   const [unfold, setUnfold] = useState({});
-  const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) === 'tickets' ? 'tickets' : 'proyectos'; } catch { return 'proyectos'; } });
+  const [view, setView] = useState(() => { if (window.location.pathname.split('/')[2]) return 'tickets'; try { return localStorage.getItem(VIEW_KEY) === 'tickets' ? 'tickets' : 'proyectos'; } catch { return 'proyectos'; } });
+  const showProj = view === 'proyectos' && projectsOf(plan, areaId).length > 0;
   const pickView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ } };
   const [q, setQ] = useState('');
   const [ref, setRef] = useState(() => (window.location.pathname.split('/')[2] || '').toLowerCase()); // code or id from the URL
@@ -450,11 +451,10 @@ export function TicketsPage({ plan, onChange, user }) {
           <div className="tk-views" role="tablist" aria-label="Vista">
             {[['proyectos', 'Proyectos'], ['tickets', 'Tickets']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={`tk-glass${view === k ? ' on' : ''}`} onClick={() => pickView(k)}>{l}</button>)}
           </div>
-          {view === 'proyectos' && (projectsOf(plan, areaId).length > 0
-            ? <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} />
-            : <div className="tk-glass tk-empty">Esta área aún no tiene proyectos. Cambia a Tickets o añade el primero por el asistente.</div>)}
-          <div className={`tk-work split${sel ? '' : ' journal'}`} hidden={view === 'proyectos' && projectsOf(plan, areaId).length > 0}>
-            <section className="tk-glass tk-list" aria-label="Tickets">
+          {view === 'proyectos' && !showProj && <div className="tk-glass tk-empty">Esta área aún no tiene proyectos. Cambia a Tickets o añade el primero por el asistente.</div>}
+          <div className={`tk-work split${!showProj && sel ? '' : ' journal'}`}>
+            {showProj && <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} />}
+            {!showProj && <section className="tk-glass tk-list" aria-label="Tickets">
               {meetings.map((i) => (
                 <div key={i.id} className="tk-meet"><span>{i.text}</span><small>{fmtWhen(i.day)}{typeof i.at === 'number' ? ` · ${fmtMin(i.at)}` : ''}</small></div>
               ))}
@@ -471,8 +471,8 @@ export function TicketsPage({ plan, onChange, user }) {
                   </React.Fragment>
                 );
               })}
-            </section>
-            {sel ? panel(sel) : <div className="tk-side"><Journal plan={plan} areaId={areaId} onChange={onChange} /></div>}
+            </section>}
+            {!showProj && sel ? panel(sel) : <div className="tk-side"><Journal plan={plan} areaId={areaId} onChange={onChange} /></div>}
           </div>
         </div>
       </div>
