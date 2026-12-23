@@ -10,7 +10,7 @@ const nextBlock = (plan, p) => stacksOf(plan, p).flatMap(piecesOf).filter((i) =>
 
 // The development of an area as a list of projects in priority order. The order is the order of development: dragging a card (or the arrows)
 // asks the agenda to place everything again, showing what changes before touching dates that were already set.
-export function ProjectsView({ plan, onChange, areaId, say }) {
+export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect }) {
   const list = projectsOf(plan, areaId);
   const on = !!(plan.projectsCfg && plan.projectsCfg.on);
   const [drag, setDrag] = useState(null); // { id, from, to }
@@ -62,7 +62,7 @@ export function ProjectsView({ plan, onChange, areaId, say }) {
           const codes = stacksOf(plan, p).map((s) => codeOf(s.main)).filter(Boolean);
           const dragging = drag && drag.id === p.id;
           return (
-            <li key={p.id} data-pj={p.id} className={`pj-card s-${st}${dragging ? ' drag' : ''}${drag && !dragging && drag.to === i ? (drag.to > drag.from ? ' after' : ' before') : ''}`}>
+            <li key={p.id} data-pj={p.id} aria-selected={selected === p.id} onClick={(e) => { if (!e.target.closest('input,select,button,label,textarea') && onSelect) onSelect(selected === p.id ? null : p.id); }} className={`pj-card s-${st}${selected === p.id ? ' sel' : ''}${dragging ? ' drag' : ''}${drag && !dragging && drag.to === i ? (drag.to > drag.from ? ' after' : ' before') : ''}`}>
               <span className="pj-n">{i + 1}</span>
               <button type="button" className="pj-grip" aria-label={`Arrastrar ${p.name}`} title="Arrastra para cambiar la prioridad" onPointerDown={(e) => down(e, p.id)}>⋮⋮</button>
               <div className="pj-body">

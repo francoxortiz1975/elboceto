@@ -14,7 +14,7 @@ import { codeConfig, codeOf, assignCode, addModification, suggestModule, bulkAss
 import './TicketsPage.css';
 import { Journal } from './Journal';
 import { ProjectsView } from './ProjectsView';
-import { projectsOf } from '../lib/projects';
+import { projectsOf, stacksOf, liveState, stateLabel } from '../lib/projects';
 
 const AREA_KEY = 'el_boceto_tickets_area_v1';
 const VIEW_KEY = 'el_boceto_dev_view_v1';
@@ -30,6 +30,7 @@ export function TicketsPage({ plan, onChange, user }) {
   });
   const [unfold, setUnfold] = useState({});
   const [view, setView] = useState(() => { if (window.location.pathname.split('/')[2]) return 'tickets'; try { return localStorage.getItem(VIEW_KEY) === 'tickets' ? 'tickets' : 'proyectos'; } catch { return 'proyectos'; } });
+  const [selProj, setSelProj] = useState(null);
   const showProj = view === 'proyectos' && projectsOf(plan, areaId).length > 0;
   const pickView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ } };
   const [q, setQ] = useState('');
@@ -161,6 +162,29 @@ export function TicketsPage({ plan, onChange, user }) {
   const today = isoOf(new Date());
   const meetings = plan.items.filter((i) => i.area === areaId && !i.done && isMeetingBlock(i) && /^\d{4}/.test(i.day || '') && i.day >= today)
     .sort((a, b) => `${a.day}${a.at}`.localeCompare(`${b.day}${b.at}`)).slice(0, 3);
+  // A project opened like a ticket: what it includes, why it waits (if it does) and its tickets, each of which opens as usual.
+  const projPanel = (p) => {
+    const list = projectsOf(plan, areaId);
+    const pos = list.findIndex((x) => x.id === p.id) + 1;
+    const st = liveState(plan, p);
+    const before = list.slice(0, pos - 1).find((x) => { const s2 = liveState(plan, x); return s2 !== 'blocked' && s2 !== 'done'; });
+    const rows = stacksOf(plan, p).slice().sort((a, b) => all.findIndex((x) => x.id === a.id) - all.findIndex((x) => x.id === b.id));
+    return (
+      <aside className="tk-glass tk-panel" aria-label={`Proyecto ${p.name}`}>
+        <div className="tk-hd">
+          <span className="tk-code">Proyecto {pos}</span>
+          <span className="tk-tag">{stateLabel(st)}</span>
+          <button type="button" className="tk-x" aria-label="Cerrar" onClick={() => setSelProj(null)}>×</button>
+        </div>
+        <h3 className="tk-name">{p.name}</h3>
+        {p.summary && <p className="tk-sum">{p.summary}</p>}
+        {st === 'blocked' && <div className="pj-wait">Bloqueado{p.blocked ? `: ${p.blocked}` : ''}. Se salta: los de atrás siguen.</div>}
+        {st !== 'blocked' && st !== 'done' && before && plan.projectsCfg && plan.projectsCfg.on && <div className="pj-wait">Espera a que se valide «{before.name}».</div>}
+        <div className="pj-panel-sec">Tickets del proyecto · {rows.length}</div>
+        {rows.length ? <div className="pj-sub">{rows.map(row)}</div> : <div className="tk-empty">Aún sin tickets: el motor crea el bloque al reagendar.</div>}
+      </aside>
+    );
+  };
   const row = (st) => {
     const { ts, sch } = info(st);
     const late = sch && sch.includes('T') && new Date(sch).getTime() < Date.now() && (ts.key === 'scheduled' || ts.key === 'missed');
@@ -452,8 +476,8 @@ export function TicketsPage({ plan, onChange, user }) {
             {[['proyectos', 'Proyectos'], ['tickets', 'Tickets']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={`tk-glass${view === k ? ' on' : ''}`} onClick={() => pickView(k)}>{l}</button>)}
           </div>
           {view === 'proyectos' && !showProj && <div className="tk-glass tk-empty">Esta área aún no tiene proyectos. Cambia a Tickets o añade el primero por el asistente.</div>}
-          <div className={`tk-work split${!showProj && sel ? '' : ' journal'}`}>
-            {showProj && <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} />}
+          <div className={`tk-work split${sel || (showProj && selProj) ? '' : ' journal'}`}>
+            {showProj && <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} selected={selProj} onSelect={(id) => { setSelProj(id); if (sel) open(null); }} />}
             {!showProj && <section className="tk-glass tk-list" aria-label="Tickets">
               {meetings.map((i) => (
                 <div key={i.id} className="tk-meet"><span>{i.text}</span><small>{fmtWhen(i.day)}{typeof i.at === 'number' ? ` · ${fmtMin(i.at)}` : ''}</small></div>
@@ -472,7 +496,7 @@ export function TicketsPage({ plan, onChange, user }) {
                 );
               })}
             </section>}
-            {!showProj && sel ? panel(sel) : <div className="tk-side"><Journal plan={plan} areaId={areaId} onChange={onChange} /></div>}
+            {sel ? panel(sel) : (showProj && selProj && projectsOf(plan, areaId).find((x) => x.id === selProj)) ? projPanel(projectsOf(plan, areaId).find((x) => x.id === selProj)) : <div className="tk-side"><Journal plan={plan} areaId={areaId} onChange={onChange} /></div>}
           </div>
         </div>
       </div>
