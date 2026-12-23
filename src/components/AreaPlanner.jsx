@@ -5,6 +5,7 @@ import {
   hasAreaDrag, placeAreaItem, pickArea, uid, isoOf, addDays, dayLabel, fmtMin, durLabel, durOf, rowStart, effectiveSlot, computeLanes, completePastClasses
 } from '../lib/areaPlan';
 import { openReel } from '../lib/contentPlan';
+import { mealRows, answer as answerMeal, setMealTime, SLOTS as MEAL_SLOTS } from '../lib/food';
 import { PendingShelf } from './PendingShelf';
 import { getScheduler, kindDur } from '../lib/scheduler/config';
 import { PlanTabs } from './PlanTabs';
@@ -75,6 +76,8 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
     .map((it) => ({ it, eff: effectiveSlot(it, today) }))
     .filter((e) => !(e.eff.day === 'later' && e.it.day !== 'later'));
   const visibleAreas = plan.areas.filter((a) => !isHidden(a.id));
+  // The meals of today and tomorrow sit in the full-day timeline as blocks of their own (they belong to no area)
+  const mealEntries = [today, tomorrow].flatMap((d) => mealRows(plan, d)).map((m) => { const it = { ...m, area: '__meal' }; return { it, eff: effectiveSlot(it, today) }; });
   const areaMode = (lens || plan.view) === 'areas';
 
   const cols = !areaMode
@@ -86,7 +89,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
 
   const colEntries = (col) => {
     if (col.kind === 'area') return entries.filter((e) => e.it.area === col.id);
-    if (col.kind === 'day') return entries.filter((e) => !isHidden(e.it.area) || isTimed(e));
+    if (col.kind === 'day') return [...entries, ...mealEntries].filter((e) => !isHidden(e.it.area) || isTimed(e));
     return entries.filter((e) => isHidden(e.it.area) && isTimed(e));
   };
   const colData = cols.map((col) => {
@@ -243,6 +246,38 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
     window.addEventListener('pointercancel', up);
   };
 
+  // A meal block moves only inside its own day: the minute under the pointer becomes that day's time for the meal.
+  const startMealMove = (e, it) => {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    if (e.target.closest('.ap-chk, .ap-del, a')) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const grabMin = (e.clientY - rect.top) / PX_PER_MIN;
+    const startX = e.clientX; const startY = e.clientY;
+    let active = false; let last = it.at;
+    const move = (ev) => {
+      if (!active) {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
+        active = true; setMovingId(it.id); document.body.classList.add('ap-moving');
+      }
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+      const cell = hit && hit.closest('.ap-cell');
+      if (!cell || !cell.dataset.slot || cell.dataset.day !== it.day) return;
+      const r = cell.getBoundingClientRect();
+      const minute = Number(cell.dataset.at) + (ev.clientY - r.top) / PX_PER_MIN - grabMin;
+      const at = Math.max(DAY_FROM, Math.min(DAY_TO - (it.dur || 30), Math.round(minute / SNAP) * SNAP));
+      if (at === last) return;
+      last = at;
+      mutate((p) => setMealTime(p, it.day, it.meal, at));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      document.body.classList.remove('ap-moving');
+      if (active) gestureEnd.current = Date.now();
+      setMovingId(null);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
+
   const startResize = (e, it, eff) => {
     if (e.pointerType === 'touch') return;
     e.preventDefault();
@@ -279,6 +314,24 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
   // ── render pieces ──────────────────────────────────────────────────────
   const renderItem = (e, col, lane) => {
     const { it, eff } = e;
+    if (it.meal) {
+      const [mlabel, memoji] = MEAL_SLOTS[it.meal];
+      const mdur = it.dur || 30;
+      const mstyle = { '--c': '#6cc788', '--dur': mdur, '--off': eff.at % SLOT_STEP };
+      if (lane) { mstyle['--l'] = lane.lane; mstyle['--n'] = lane.n; }
+      return (
+        <li key={it.id} className={`ap-item block meal${movingId === it.id ? ' moving' : ''}`} style={mstyle} onPointerDown={(ev) => startMealMove(ev, it)} data-short={mdur <= SNAP ? 2 : mdur <= SLOT_STEP ? 1 : undefined}>
+          <div className="ap-bh">
+            <span className="ap-grip" title="Arrastrar para cambiar la hora de hoy">⋮⋮</span>
+            <button className="ap-chk" aria-label={`Comí: ${mlabel}`} title="Comí" onClick={() => mutate((p) => answerMeal(p, it.day, it.meal, 'ate'))} />
+            <a className="ap-mealtxt" href="/comida" title="Abrir en Comida">{memoji} {it.text}</a>
+            <span />
+            <button className="ap-del" aria-label="No comí" title="No comí" onClick={() => mutate((p) => answerMeal(p, it.day, it.meal, 'skipped'))}>×</button>
+          </div>
+          <div className="ap-meta">Comida · {mlabel} · {fmtMin(eff.at)}–{fmtMin(eff.at + mdur)} · {durLabel(mdur)}</div>
+        </li>
+      );
+    }
     const area = areaOf(it.area);
     const ghost = col.kind !== 'area' && isHidden(it.area);
     const tagged = col.kind !== 'area';
