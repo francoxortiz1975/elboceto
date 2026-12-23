@@ -50,7 +50,7 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect }
           <b>{on ? 'Lista activa' : 'Vista previa'}</b>
           <span>{on ? 'El orden manda: las fechas se reajustan solas y un proyecto no empieza hasta que el anterior esté validado.' : 'Todavía no manda sobre las fechas ni frena nada. Reordena y revisa el plan; actívala cuando te cuadre.'}</span>
         </div>
-        <button type="button" className="tk-btn" onClick={() => { if (!on && !window.confirm('¿Activar la lista de proyectos?\n\nEl orden pasa a mandar: las fechas se reajustan solas y un proyecto no se abre hasta que el anterior esté validado. Nada se borra.')) return; onChange((p) => ({ ...p, projectsCfg: { ...(p.projectsCfg || {}), on: !on } })); }}>{on ? 'Pasar a vista previa' : 'Activar'}</button>
+        <button type="button" className="tk-btn" onClick={() => { if (!window.confirm(on ? '¿Pasar la lista de proyectos a vista previa?\n\nEl orden deja de mandar: las fechas no se reajustan solas y un proyecto se abre aunque el anterior no esté validado. Nada se borra.' : '¿Activar la lista de proyectos?\n\nEl orden pasa a mandar: las fechas se reajustan solas y un proyecto no se abre hasta que el anterior esté validado. Nada se borra.')) return; onChange((p) => ({ ...p, projectsCfg: { ...(p.projectsCfg || {}), on: !on } })); }}>{on ? 'Pasar a vista previa' : 'Activar'}</button>
       </div>
       <div className="pj-bar">
         <span>{list.length} proyectos · el de arriba va primero</span>
