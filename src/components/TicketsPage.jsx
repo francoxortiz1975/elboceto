@@ -176,8 +176,8 @@ export function TicketsPage({ plan, onChange, user }) {
           <span className="tk-tag">{stateLabel(st)}</span>
           <button type="button" className="tk-x" aria-label="Cerrar" onClick={() => setSelProj(null)}>×</button>
         </div>
-        <h3 className="tk-name">{p.name}</h3>
-        {p.summary && <p className="tk-sum">{p.summary}</p>}
+        <h3 className="pj-title">{p.name}</h3>
+        {p.summary && <p className="pj-summary">{p.summary}</p>}
         {st === 'blocked' && <div className="pj-wait">Bloqueado{p.blocked ? `: ${p.blocked}` : ''}. Se salta: los de atrás siguen.</div>}
         {st !== 'blocked' && st !== 'done' && before && plan.projectsCfg && plan.projectsCfg.on && <div className="pj-wait">Espera a que se valide «{before.name}».</div>}
         <div className="pj-panel-sec">Tickets del proyecto · {rows.length}</div>
