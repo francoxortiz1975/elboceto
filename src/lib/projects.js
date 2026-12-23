@@ -21,6 +21,7 @@ export function liveState(plan, p) {
   const stacks = stacksOf(plan, p);
   if (!stacks.length) return ['doing', 'review'].includes(p.status) ? p.status : 'todo';
   if (stacks.every((st) => stackSettled(st))) return 'done';           // validated and in main
+  if (p.status === 'review') return 'review';                           // the user (or the conversation) put it on hold for validation: it holds the ones behind until it is validated
   if (stacks.every((st) => st.main.done)) return 'review';             // built, waiting for the user to validate / deploy
   if (stacks.some((st) => piecesOf(st).some((i) => i.done || (i.iris && i.iris.state === 'launched')))) return 'doing';
   return 'todo';

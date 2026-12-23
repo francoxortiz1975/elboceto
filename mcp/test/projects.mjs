@@ -119,3 +119,12 @@ void addDevSlot; void getScheduler;
   const a = reflowProjects(p, 'm', now); const b = reflowProjects(a.plan, 'm', now);
   ok(b.result.moves.length === 0 && b.result.creates.length === 0, 'several stacks in one project: the second pass moves nothing');
 }
+// 12. "waiting for review" set by hand holds the ones behind even if its tickets are not built yet; validating everything still closes it
+{
+  let p = mk(['Uno', 'Dos']);
+  const a = addDevStack(p, { area: 'm', name: 'Tk', day: '2026-12-28' });
+  p = { ...a.plan, items: a.plan.items.map((i) => (i.id === a.id ? { ...i, proj: p.projects[0].id, at: 9 * 60, dur: 30 } : i)) };
+  p = setProjectStatus(p, p.projects[0].id, 'review');
+  ok(liveState(p, p.projects[0]) === 'review', 'by-hand review is kept although the ticket is not built');
+  ok(heldBy(p, { ...p.items.find((i) => i.id === a.id) }) === null && !!heldBy({ ...p, items: [...p.items, { id: 'z', proj: p.projects[1].id, day: '2026-12-29', at: 600, dev: undefined }] }, p.items.length && { id: 'z', proj: p.projects[1].id }), 'the project behind it waits');
+}
