@@ -1,11 +1,11 @@
 // The one list of places. The computer side bar and the phone menu both draw it, with the same names, groups and order,
 // so a new section added here shows up on the two. The first group is the one the phone keeps in its bottom dock.
-import { LayoutDashboard, Sun, LayoutGrid, Sparkles, CalendarRange, Target, Inbox, GraduationCap, Stethoscope, Clapperboard, Wallet, ShoppingBasket, TrainFront, ChartColumn, Utensils, FileText, PenLine, Lightbulb } from 'lucide-react';
+import { LayoutDashboard, Sun, Layers, Sparkles, CalendarRange, Target, Inbox, GraduationCap, Stethoscope, Clapperboard, Wallet, ShoppingBasket, TrainFront, ChartColumn, Utensils, FileText, PenLine, Lightbulb } from 'lucide-react';
 
 export const DAILY = [
   { label: 'Inicio', icon: LayoutDashboard, href: '/inicio' },
   { label: 'Hoy', icon: Sun, href: '/?view=planner&tab=day' },
-  { label: 'Áreas', icon: LayoutGrid, href: '/areas' },
+  { label: 'Áreas', icon: Layers, href: '/areas' },
   { label: 'IRIS', icon: Sparkles, href: '/iris' }
 ];
 
