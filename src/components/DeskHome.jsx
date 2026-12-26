@@ -14,16 +14,15 @@ import { addInbox, inboxSorted } from '../lib/inbox';
 import { upcoming, hasSchool } from '../lib/school';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 import { medilyftArea, ticketsOverview } from '../lib/panels';
-import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
+import { mapNodes, todayBlocks, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { Card } from './Card';
 import { WeekGlance } from './WeekGlance';
-import { EvalCalendar } from './EvalCalendar';
+import { EvalStrip } from './EvalStrip';
+import { WeekChecks } from './WeekChecks';
 import { HomeDay } from './HomeDay';
 import { isBackstage } from './MobileDayView';
-import { GoalRing } from './GoalRing';
 import { GoalTimeline } from './GoalTimeline';
-import { consistency } from '../lib/goalSystems';
 
 const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -39,9 +38,7 @@ export function DeskHome({ plan, onChange }) {
   const nodes = useMemo(() => mapNodes(plan, now), [plan, now]);
   const day = useMemo(() => todayBlocks(plan, now), [plan, now]);
   const sel = nodes.find((n) => n.id === picked) || null;
-  const progress = consistency(plan, today);
   const sleep = sleepLeft(now);
-  const pos = ringPositions(nodes.length);
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const shown = day.list.filter((i) => !i.done && !isBackstage(i));
   const inbox = inboxSorted(plan);
@@ -82,23 +79,10 @@ export function DeskHome({ plan, onChange }) {
         )}
       </div>
 
+      {dates.length > 0 && <EvalStrip plan={plan} now={now} />}
       <WeekGlance plan={plan} now={now} horizontal />
       <div className="mo-col mo-mid">
-        <div className="mo-map compact">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <ellipse className="mo-ring" cx="50" cy="50" rx="37" ry="40" />
-            {nodes.map((n, i) => <line key={n.id} className={sel && n.id === sel.id ? 'on' : ''} stroke={color(n.area)} vectorEffect="non-scaling-stroke" x1="50" y1="50" x2={pos[i].x} y2={pos[i].y} />)}
-          </svg>
-          <button type="button" className="mo-core" aria-label={`Constancia de esta semana: ${progress.pct}%. Abrir los objetivos`} title="Constancia de esta semana. Ver los objetivos" onClick={() => window.location.assign('/objetivos')}>
-            <GoalRing progress={progress} />
-            <strong>{progress.pct}%</strong>
-          </button>
-          {nodes.map((n, i) => (
-            <button type="button" key={n.id} className="mo-pillnode" aria-pressed={!!sel && n.id === sel.id} style={{ '--c': color(n.area), left: `${pos[i].x}%`, top: `${pos[i].y}%` }} onClick={() => setPicked(n.id)} title={n.goals.length ? `Objetivo: ${n.goals[0].text}` : n.name}>
-              <em>{n.open}</em><span>{n.name}</span>
-            </button>
-          ))}
-        </div>
+        <WeekChecks plan={plan} onChange={onChange} now={now} />
         {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
       </div>
 
@@ -110,12 +94,6 @@ export function DeskHome({ plan, onChange }) {
           <HomeDay plan={plan} onChange={onChange} list={day.list} current={day.current} today={today} hide />
           {day.done > 0 && <div className="mo-mu mo-mono" style={{ marginTop: 6 }}>{day.done} {day.done === 1 ? 'hecha' : 'hechas'}</div>}
         </Card>
-        {dates.length > 0 && (
-          <Card href="/school" title="Próximas evaluaciones">
-            <EvalCalendar plan={plan} now={now} />
-            <ul className="mo-list">{dates.slice(0, 4).map(({ course, deadline, days }) => <li key={deadline.id}><span className="mo-mono" style={days <= 7 ? { color: 'var(--mo-or)' } : undefined}>{days === 0 ? 'hoy' : `${days} d`}</span><span>{course.name} · {deadline.label}</span></li>)}</ul>
-          </Card>
-        )}
         {fin && (
           <Card href="/finanzas" title={monthLabel(monthKey())}>
             <div className="mo-big" style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</div>
