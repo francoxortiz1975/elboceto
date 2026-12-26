@@ -330,15 +330,11 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mny-k { font: 500 .62rem var(--mo-m); letter-spacing: .14em; text-transform: uppercase; color: var(--mo-mu); }
 .mny-row strong { font: 500 1.35rem var(--mo-m); }
 
-/* Herramientas: small chips with one number each */
+/* Sistemas: small chips with one number each */
 .tc-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.tc-chip { display: grid; gap: 1px; padding: 6px 10px; border: 1px solid rgba(var(--nx-line), .2); border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.tc-chip { display: grid; gap: 1px; padding: 6px 10px; border: 1px solid rgba(var(--nx-line), .2); border-radius: 8px; color: inherit; text-decoration: none; }
 .tc-chip:hover { border-color: var(--mo-cy); }
-.tc-chip b { font-size: .8rem; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.tc-chip b { font-size: .8rem; font-weight: 500; }
 .tc-chip span { font: 500 .72rem var(--mo-m); color: var(--mo-mu); }
 .tc-chip.warm { border-color: var(--mo-or); } .tc-chip.warm span { color: var(--mo-or); }
-.tc-chip.hot { border-color: var(--mo-red); } .tc-chip.hot span { color: var(--mo-red); }
 .tc-chip:focus-visible { outline: 2px solid var(--mo-cy); outline-offset: 2px; }
-.tc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mo-grey); }
-.tc-dot.azul { background: var(--tp-azul); } .tc-dot.blanco { background: var(--tp-blanco); } .tc-dot.rojo { background: var(--tp-rojo); }
-.dh-main > .nw, .dh-main > * { grid-area: auto; }

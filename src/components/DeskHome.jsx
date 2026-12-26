@@ -8,7 +8,7 @@ import { SavingsPanel } from './SavingsPanel';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
-import { useNow, hhmm } from './MandoWidgets';
+import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
 import { ToolChips } from './ToolChips';
 import { groceryOf } from '../lib/grocery';
 import { AREA_COLORS, isoOf, fmtMin, dayLabel } from '../lib/areaPlan';
@@ -80,6 +80,8 @@ export function DeskHome({ plan, onChange }) {
       <div className="dh-side">
         {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
         {hasSchool(plan) && <EvalStrip plan={plan} now={now} />}
+        <Tempo now={now} plan={plan} />
+        <ClaudeUsage plan={plan} now={now} />
         <section className="mo-w mo-money">
           <h2 className="mo-h">Dinero</h2>
           {fin && (
@@ -108,7 +110,7 @@ export function DeskHome({ plan, onChange }) {
           </form>
           <ul className="mo-list" style={{ '--k': '0px' }}>{inbox.slice(0, 5).map((n) => <li key={n.id} style={{ display: 'block' }}>{n.text}</li>)}</ul>
         </section>
-        <ToolChips plan={plan} now={now} irisNext={next} unclosed={unclosed} tk={tk} />
+        <ToolChips irisNext={next} unclosed={unclosed} tk={tk} />
       </div>
     </div>
       {sel && <AreaDrawer plan={plan} node={sel} color={color(sel.area)} when={(i) => when(i, today)} onChange={onChange} onClose={() => setPicked(null)} />}
