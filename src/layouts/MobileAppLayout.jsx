@@ -64,6 +64,7 @@ export function MobileAppLayout({
   const currentDoc = documents.find(d => d.id === activeDocId) || documents[0];
   const [menuOpen, setMenuOpen] = useState(false);
   const [capture, setCapture] = useState(false);
+  const [boardArea, setBoardArea] = useState(null); // the area card that was tapped: the area page opens on it
   const dark = activeView === 'home' || activeView === 'areas' || activeView === 'iris';
   // Only the screens that were not made for the phone keep a top bar; the others start at the very top with a small menu button.
   const bar = activeView === 'notes' || activeView === 'board' || (activeView === 'planner' && !['day', 'board', 'week', 'month'].includes(planTab));
@@ -168,13 +169,14 @@ export function MobileAppLayout({
         {activeView === 'inbox' && <InboxView plan={areaPlan} onChange={setAreaPlan} />}
 
         {activeView === 'areas' && (
-          <AreasView plan={areaPlan} onChange={setAreaPlan} onOpenArea={() => { setPlanTab('board'); setActiveView('planner'); }} />
+          <AreasView plan={areaPlan} onChange={setAreaPlan} onOpenArea={(id) => { setBoardArea(id); setPlanTab('board'); setActiveView('planner'); }} />
         )}
 
         {activeView === 'iris' && <PhoneIris plan={areaPlan} onChange={setAreaPlan} />}
 
         {activeView === 'planner' && (
           <PlanView
+            boardArea={boardArea}
             tab={planTab}
             onTabChange={setPlanTab}
             areaPlan={areaPlan}

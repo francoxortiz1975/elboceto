@@ -22,7 +22,7 @@ export function PlanView(props) {
   );
 }
 
-function PlanViewBody({ tab: rawTab, onTabChange, areaPlan, onChangeAreaPlan, onBack, compact, ...weeklyProps }) {
+function PlanViewBody({ tab: rawTab, onTabChange, areaPlan, onChangeAreaPlan, onBack, compact, boardArea, ...weeklyProps }) {
   const tab = rawTab === 'board' && !compact ? 'day' : rawTab; // the old area board is gone on the computer
   const [focusDay, setFocusDay] = useState(null); // a day tapped on the phone board or calendar
   const [grid, setGrid] = useState(false); // phone: the full grid instead of the thumb-sized view
@@ -33,7 +33,7 @@ function PlanViewBody({ tab: rawTab, onTabChange, areaPlan, onChangeAreaPlan, on
     return <MobileDayView plan={areaPlan} onChange={onChangeAreaPlan} tab={tab} onTabChange={onTabChange} initialDay={focusDay} onSeen={() => setFocusDay(null)} />;
   }
   const thumb = compact && !grid && (tab === 'board' || tab === 'week' || tab === 'month');
-  if (thumb && tab === 'board') return <PhoneBoard plan={areaPlan} onChange={onChangeAreaPlan} tab={tab} onTabChange={onTabChange} onOpenDay={openDay} onGrid={() => setGrid(true)} />;
+  if (thumb && tab === 'board') return <PhoneBoard initialArea={boardArea} plan={areaPlan} onChange={onChangeAreaPlan} tab={tab} onTabChange={onTabChange} onOpenDay={openDay} onGrid={() => setGrid(true)} />;
   if (thumb) return <PhoneCalendar key={tab} plan={areaPlan} onChange={onChangeAreaPlan} mode={tab} onTabChange={onTabChange} onOpenDay={openDay} onGrid={() => setGrid(true)} />;
   const full = (node) => (compact && grid ? <div className="pp-wrap"><button type="button" className="pp-back" onClick={() => setGrid(false)}>← Volver a la vista de teléfono</button><div className="pp-fill">{node}</div></div> : node);
   if (tab === 'board' || tab === 'day') {

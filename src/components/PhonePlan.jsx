@@ -88,13 +88,16 @@ function AreaPage({ plan, area, today, onChange, onOpenDay }) {
   );
 }
 
-export function PhoneBoard({ plan: raw, onChange, tab, onTabChange, onOpenDay, onGrid }) {
+export function PhoneBoard({ plan: raw, onChange, tab, onTabChange, onOpenDay, onGrid, initialArea }) {
   const { plan, today } = usePlan(raw);
-  const [at, setAt] = useState(0);
+  const start = Math.max(0, plan.areas.findIndex((a) => a.id === initialArea));
+  const [at, setAt] = useState(start);
   const pager = useRef(null);
   const chips = useRef(null);
   const go = (i) => pager.current.scrollTo({ left: i * pager.current.clientWidth, behavior: 'smooth' });
   const scrolled = () => { const el = pager.current; const i = Math.round(el.scrollLeft / el.clientWidth); if (i !== at) setAt(i); };
+  // coming from a card, the pager starts on that area (no animation)
+  useEffect(() => { if (start > 0 && pager.current) pager.current.scrollTo({ left: start * pager.current.clientWidth }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const row = chips.current; const chip = row && row.children[at];
     if (chip) row.scrollTo({ left: chip.offsetLeft - row.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' });
