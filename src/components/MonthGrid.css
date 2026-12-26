@@ -19,10 +19,6 @@
 .mg-item.locked { cursor: pointer; }
 .mg-item.dragging { opacity: 0.4; }
 .mg-item.open { border-color: var(--text-ink); }
-.mg.small .mg-item { height: 7px; padding: 0; font-size: 0; border: 0; background: color-mix(in srgb, var(--c) 55%, transparent); }
-.mg.small .mg-item.dev { background: color-mix(in srgb, var(--c) 100%, #fff 20%); }
-.mg.small .mg-item em { display: none; }
-.mg.small .mg-row > div { min-height: 22px; }
 .mg-legend { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font: 400 0.72rem var(--font-body); color: var(--text-muted); }
 .mg-legend i { width: 10px; height: 10px; margin-left: 6px; border-radius: 3px; background: rgba(150, 150, 150, 0.35); }
 .mg-legend i.dev { background: rgba(170, 170, 170, 0.85); border: 1px solid var(--text-ink); }
@@ -39,7 +35,6 @@
 .mg-add { position: absolute; left: 4px; right: 4px; bottom: 1px; height: 13px; padding: 0; border: 0; border-radius: 4px; background: rgba(128, 128, 128, 0.25); color: var(--text-ink); font: 600 12px/13px var(--font-body); cursor: pointer; opacity: 0; }
 .mg-row > div:hover > .mg-add, .mg-add:focus-visible { opacity: 1; }
 .mg-new { width: 100%; padding: 2px 6px; border: 1px solid var(--c); border-radius: 5px; background: var(--bg-note); color: var(--text-ink); font: 400 16px var(--font-body); }
-.mg.small .mg-x { display: none; }
 .mg-name { width: 100%; font-weight: 600 !important; }
 .mg-bar select { font: 400 16px var(--font-body); background: var(--bg-note); color: var(--text-ink); border: var(--border-strong); border-radius: 6px; padding: 3px 6px; }
 .mg-del { color: #e5604f; }

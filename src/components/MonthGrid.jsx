@@ -9,26 +9,22 @@ import './MonthGrid.css';
 
 const colorOf = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
 const nameOf = (it) => (it.dev && it.dev.code ? `${it.dev.code} ${it.text}` : it.text) || 'Sin título';
-const stored = (k) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 
 // Thirty days from today with the board's columns: where the tasks and the development are spread. Blocks move between
 // days and areas by dragging (mouse); on a touch screen, tap one and change its date below.
 export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
   const [now, setNow] = useState(() => new Date());
-  const [small, setSmall] = useState(() => stored('boceto_grid30_small'));
-  const [devOnly, setDevOnly] = useState(false);
   const [open, setOpen] = useState(null); // id of the block shown in the bar below
   const [drag, setDrag] = useState(null); // { id, over: 'day|area' }
   const [adding, setAdding] = useState(''); // 'day|area' of the cell being written in
   const [removed, setRemoved] = useState(null); // the last deleted block, to put it back
   const moved = useRef(false);
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
-  useEffect(() => { try { localStorage.setItem('boceto_grid30_small', small ? '1' : '0'); } catch { /* storage unavailable */ } }, [small]);
 
   const plan = completePastClasses(raw, now);
   const today = isoOf(now);
   const areas = plan.areas.filter((a) => !plan.hidden.includes(a.id));
-  const rows = monthGrid(plan, today, { devOnly });
+  const rows = monthGrid(plan, today);
   const schoolId = schoolAreaId(plan); // exams and deliveries of School show in its column, first in the day, read-only
   const item = open ? plan.items.find((i) => i.id === open) : null;
   const patch = (id, p) => onChange((prev) => ({ ...prev, items: prev.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }));
@@ -49,7 +45,6 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
       const slot = placeFor(prev, draft, [day], timed ? Number(m[1]) * 60 + Number(m[2] || 0) : undefined);
       return { ...prev, items: [...prev.items, { ...draft, day: slot.day, at: slot.at, dur: slot.dur }] };
     });
-    setDevOnly(false); // otherwise what was just written would not show
   };
   const remove = (it) => {
     if (it.lock) return;
@@ -93,10 +88,10 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
     return n;
   };
   // every row gets the same definite widths, so the columns line up whatever their text is
-  const rowStyle = { gridTemplateColumns: `74px repeat(${areas.length}, minmax(0, 1fr))`, minWidth: 74 + areas.length * (small ? 72 : 128) };
+  const rowStyle = { gridTemplateColumns: `74px repeat(${areas.length}, minmax(0, 1fr))`, minWidth: 74 + areas.length * 128 };
 
   return (
-    <div className={`ap-root mg${compact ? ' compact' : ''}${small ? ' small' : ''}`}>
+    <div className={`ap-root mg${compact ? ' compact' : ''}`}>
       <div className="ap-head">
         <h1 className="font-title">30 días</h1>
         <span className="ap-sub">{dayLabel(rows[0].day)} → {dayLabel(rows[rows.length - 1].day)} · {rows.reduce((s, r) => s + r.dev, 0)} de desarrollo</span>
@@ -104,12 +99,7 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
       <div className="ap-filters">
         {onTabChange && <PlanTabs value={tab} onChange={onTabChange} />}
         {areasChips()}
-        <div className="ap-seg" role="group" aria-label="Cómo verlo">
-          <button type="button" aria-pressed={!small} onClick={() => setSmall(false)}>Con texto</button>
-          <button type="button" aria-pressed={small} onClick={() => setSmall(true)}>Resumen</button>
-        </div>
         <div className="ap-seg" role="group" aria-label="Qué se ve">
-          <button type="button" aria-pressed={devOnly} onClick={() => setDevOnly((v) => !v)}>Solo desarrollo</button>
           <button type="button" aria-pressed={hidesDone(plan)} onClick={() => onChange(toggleHideDone)}>Ocultar hechas</button>
         </div>
         <span className="mg-legend">color = área<i className="dev" />desarrollo<i />tarea</span>
