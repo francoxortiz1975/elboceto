@@ -171,3 +171,7 @@ body.ap-moving, body.ap-moving * { cursor: grabbing !important; user-select: non
 
 .ap-item.meal .ap-mealtxt { flex: 1; min-width: 0; font-size: 0.8rem; line-height: 18px; color: var(--text-ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .ap-item.meal:hover .ap-mealtxt { text-decoration: underline; }
+
+/* The side bar already lists Hoy, Semana, Mes and Tablero: the same four as tabs on top of each view were the same control twice.
+   They come back when the side bar is hidden, and below 900 px, where it is not shown. */
+@media (min-width: 900px) { html:not(.dk-hidden) .ap-seg[aria-label="Vista del plan"] { display: none; } }
