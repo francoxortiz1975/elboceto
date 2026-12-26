@@ -3,7 +3,7 @@
 .nx-root.mo-root { container-type: inline-size; --mo-line: rgba(130,180,255,.16); --mo-mu: #8391ad; --mo-cy: #6fb1ff; --mo-or: #f2762e; --mo-gr: #4fd1a1; --mo-red: #ff5a52; --mo-grey: #5b6781; --mo-panel: rgba(10,16,30,.74); --mo-node: #0a1122; --mo-sheet: #0d1424; --mo-input: #0f1626; --mo-glow: rgba(30,80,200,.22); --mo-m: ui-monospace, 'SF Mono', Menlo, monospace;
   background: linear-gradient(rgba(var(--nx-cy),.04) 1px, transparent 1px) 0 0/100% 34px, linear-gradient(90deg, rgba(var(--nx-cy),.04) 1px, transparent 1px) 0 0/34px 100%, radial-gradient(760px 560px at 50% 32%, var(--mo-glow), transparent 70%), var(--ink); }
 body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; overflow-y: auto; }
-.mo-hud { max-width: 1400px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 90px; display: grid; gap: 12px; grid-template-columns: 264px minmax(0,1fr) 288px; grid-template-areas: "top top top" "now now now" "l mid r"; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.mo-hud { max-width: 1400px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 90px; display: grid; gap: 12px; grid-template-columns: 264px minmax(0,1fr) 288px; grid-template-areas: "top top top" "now now now" "week week week" "l mid r"; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .mo-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .mo-hud .mo-top h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: .3em; }
 .mo-clock { font: 500 1.4rem var(--mo-m); color: var(--mo-cy); }
@@ -13,6 +13,7 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-back { color: var(--mo-cy); text-decoration: none; font-size: .85rem; }
 @media (min-width: 900px) { .mo-back { display: none; } }
 .mo-col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.mo-hud > a.mo-week { grid-area: week; }
 .mo-l { grid-area: l; } .mo-mid { grid-area: mid; } .mo-r { grid-area: r; }
 .mo-w { position: relative; background: var(--mo-panel); border: 1px solid var(--mo-line); border-radius: 4px; padding: 12px 14px; min-width: 0; }
 .mo-w::before, .mo-w::after { content: ""; position: absolute; width: 10px; height: 10px; border: 0 solid var(--mo-cy); pointer-events: none; }
@@ -197,14 +198,14 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .mo-toast { position: fixed; z-index: 1200; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); background: var(--t1); color: var(--ink); border-radius: 10px; padding: 9px 14px; font-size: .82rem; max-width: 90vw; }
 
 @container (max-width: 1040px) {
-  .mo-hud:not(.mo-iris) { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-areas: "top top" "now now" "mid mid" "l r"; }
+  .mo-hud:not(.mo-iris) { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-areas: "top top" "now now" "week week" "mid mid" "l r"; }
   .mo-two { grid-template-columns: minmax(0,1fr); }
   .mo-row { grid-template-columns: 70px minmax(0,1fr) auto; }
   .mo-row.th, .mo-row .mo-dur { display: none; }
   .mo-row .mo-acts { grid-column: 2 / -1; justify-content: flex-start; }
 }
 @container (max-width: 680px) {
-  .mo-hud:not(.mo-iris) { grid-template-columns: minmax(0,1fr); grid-template-areas: "top" "now" "l" "mid" "r"; }
+  .mo-hud:not(.mo-iris) { grid-template-columns: minmax(0,1fr); grid-template-areas: "top" "now" "week" "l" "mid" "r"; }
   .mo-map { height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .mo-map > svg, .mo-core { display: none; }
   .nx-root .mo-node { position: static; transform: none; width: auto; min-width: 0; }
@@ -275,3 +276,22 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 :root[data-theme="light"] .nx-root .hd .md-area { color: color-mix(in srgb, var(--c) 52%, #18181B); }
 :root[data-theme="light"] .nx-root.mo-root :is(.ph-node b, .mo-node em, .mo-tlname small, .mo-node small.mo-goal, .ph-prices b, .mo-week tbody th, .mo-left strong, .mo-left .mo-price, .mo-day strong) { color: color-mix(in srgb, var(--c) 55%, #18181B); }
 :root[data-theme="light"] .nx-root.mo-root .ph-prices span.blanco { --c: var(--tp-blanco-soft); }
+
+/* Próximos 7 días on the computer: the seven days side by side, across the whole page. In a narrower page they stack like on the phone. */
+@container (min-width: 720px) {
+  .wg-days.h { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .wg-days.h .wg-day { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; min-height: 124px; padding: 8px 6px; border: 1px solid rgba(var(--nx-line), .12); border-radius: 8px; }
+  .wg-days.h .wg-day.now { border-color: var(--mo-cy); }
+  .wg-days.h .wg-head { flex-direction: row; justify-content: space-between; align-items: baseline; }
+  .wg-days.h .wg-day li { grid-template-columns: minmax(0, 1fr); gap: 1px; padding-left: 6px; }
+  .wg-days.h .wg-x { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .76rem; }
+}
+
+/* Próximas evaluaciones: a small calendar above the list */
+.ec { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 10px; }
+.ec-h { text-align: center; font: 500 .62rem var(--mo-m); color: var(--mo-mu); }
+.ec-d { height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: .74rem; color: var(--mo-mu); }
+.ec-d.past { opacity: .45; }
+.ec-d.now { background: color-mix(in srgb, var(--mo-cy) 85%, transparent); color: var(--mo-panel); font-weight: 600; opacity: 1; }
+.ec-d.exam { background: color-mix(in srgb, var(--mo-red) 22%, transparent); color: var(--mo-red); font-weight: 600; }
+.ec-d.other { background: color-mix(in srgb, var(--mo-or) 22%, transparent); color: var(--mo-or); font-weight: 600; }

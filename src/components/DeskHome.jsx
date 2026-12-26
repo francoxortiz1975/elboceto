@@ -18,6 +18,7 @@ import { mapNodes, todayBlocks, ringPositions, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
 import { Card } from './Card';
 import { WeekGlance } from './WeekGlance';
+import { EvalCalendar } from './EvalCalendar';
 import { HomeDay } from './HomeDay';
 import { isBackstage } from './MobileDayView';
 import { GoalRing } from './GoalRing';
@@ -81,6 +82,7 @@ export function DeskHome({ plan, onChange }) {
         )}
       </div>
 
+      <WeekGlance plan={plan} now={now} horizontal />
       <div className="mo-col mo-mid">
         <div className="mo-map compact">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -97,7 +99,6 @@ export function DeskHome({ plan, onChange }) {
             </button>
           ))}
         </div>
-        <WeekGlance plan={plan} now={now} />
         {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
       </div>
 
@@ -111,7 +112,8 @@ export function DeskHome({ plan, onChange }) {
         </Card>
         {dates.length > 0 && (
           <Card href="/school" title="Próximas evaluaciones">
-            <ul className="mo-list">{dates.map(({ course, deadline, days }) => <li key={deadline.id}><span className="mo-mono" style={days <= 7 ? { color: 'var(--mo-or)' } : undefined}>{days === 0 ? 'hoy' : `${days} d`}</span><span>{course.name} · {deadline.label}</span></li>)}</ul>
+            <EvalCalendar plan={plan} now={now} />
+            <ul className="mo-list">{dates.slice(0, 4).map(({ course, deadline, days }) => <li key={deadline.id}><span className="mo-mono" style={days <= 7 ? { color: 'var(--mo-or)' } : undefined}>{days === 0 ? 'hoy' : `${days} d`}</span><span>{course.name} · {deadline.label}</span></li>)}</ul>
           </Card>
         )}
         {fin && (
