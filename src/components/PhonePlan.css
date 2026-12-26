@@ -64,3 +64,12 @@
 .pp-wrap > .pp-fill { flex: 1; min-height: 0; position: relative; overflow: auto; }
 
 .pp-exam { margin: 0 0 6px; padding: 6px 10px; border-left: 3px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 16%, transparent); font-size: 0.85rem; }
+
+/* beige: the live blue of the dark look is too pale on paper; same role, darker blue */
+:root[data-theme="light"] .pp-add button { background: #2956b0; color: #fff !important; }
+:root[data-theme="light"] .pp-daylist section.sel h3, :root[data-theme="light"] .pp-wrow.head button.today b { color: #2956b0; }
+:root[data-theme="light"] .pp-month button.today, :root[data-theme="light"] .pp-dayhead button, :root[data-theme="light"] .pp-showdone { color: #2956b0 !important; }
+:root[data-theme="light"] .pp-wrow.head button[aria-pressed="true"] { background: color-mix(in srgb, #2956b0 16%, transparent); }
+:root[data-theme="light"] .pp-wrow button.sel { background: color-mix(in srgb, #2956b0 9%, transparent); }
+:root[data-theme="light"] .pp-month button[aria-pressed="true"] { border-color: #2956b0; background: color-mix(in srgb, #2956b0 12%, transparent); }
+:root[data-theme="light"] .pp-wrow > span { color: color-mix(in srgb, var(--c) 58%, #18181B); }

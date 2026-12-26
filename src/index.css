@@ -9,8 +9,8 @@
   --bg-hover: #EFEAE1;
   --bg-active: #E7E0D3;
   --text-ink: #18181B;
-  --text-muted: rgba(24, 24, 27, 0.55);
-  --text-subtle: rgba(24, 24, 27, 0.32);
+  --text-muted: rgba(24, 24, 27, 0.72);
+  --text-subtle: rgba(24, 24, 27, 0.62);
   --border-hairline: 1px solid rgba(24, 24, 27, 0.12);
   --border-strong: 1px solid rgba(24, 24, 27, 0.35);
   --danger: #B91C1C;

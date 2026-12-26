@@ -149,3 +149,10 @@
 .md-dragtime { position: absolute; right: 8px; top: -14px; padding: 3px 10px; border-radius: 10px; background: #4f8df7; color: #fff; font: 600 1rem var(--font-body); pointer-events: none; }
 
 .md-tag { font-style: normal; font-size: .68rem; margin-left: 8px; padding: 1px 7px; border-radius: 8px; background: rgba(111,177,255,.16); color: #6fb1ff; }
+
+/* beige: darker blue for the now line, the drag time and the tag; area names darker so they read on paper */
+:root[data-theme="light"] .tl-now { color: #2956b0; }
+:root[data-theme="light"] .md-dragtime { background: #2956b0; }
+:root[data-theme="light"] .md-tag { background: rgba(41,86,176,.12); color: #2956b0; }
+:root[data-theme="light"] .md-area { color: color-mix(in srgb, var(--c) 58%, #18181B); }
+:root[data-theme="light"] .tl-gap { opacity: 1; color: var(--text-muted); }
