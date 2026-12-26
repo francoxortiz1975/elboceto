@@ -3,7 +3,8 @@ import { placeFor } from '../lib/settle';
 import { Check, ChevronLeft, ChevronRight, Plus, Grid3x3 } from 'lucide-react';
 import { PlanTabs } from './PlanTabs';
 import { AREA_COLORS, isoOf, addDays, fromIso, fmtMin, dayLabel, hidesDone, toggleHideDone, uid, completePastClasses, isClass } from '../lib/areaPlan';
-import { deadlinesOn, DEADLINE_KIND_ES } from '../lib/school';
+import { deadlinesOn } from '../lib/school';
+import { DeadlineStrip } from './DeadlineStrip';
 import './PhonePlan.css';
 
 // Board, week and month made for a thumb: one area per screen on the board; on the calendars a small overview on top and the
@@ -180,6 +181,7 @@ export function PhoneCalendar({ plan: raw, onChange, mode, onTabChange, onOpenDa
             return (
               <section key={d} id={`pp-${d}`} className={d === day ? 'sel' : ''}>
                 <div className="pp-dayhead"><h3>{d === today ? 'Hoy · ' : ''}{dayLabel(d)} · {all.length}</h3><button type="button" onClick={() => onOpenDay(d)}>Abrir el día →</button></div>
+                <DeadlineStrip plan={plan} days={[d]} withDay={false} />
                 {rows.length === 0 && <p className="pp-empty">{all.length ? 'Todo hecho ✓' : 'Libre.'}</p>}
                 <ul>{rows.map((i) => <Row key={i.id} item={i} color={colorOf(areaOf(i.area))} area={areaOf(i.area).name} onToggle={() => toggle(i)} onOpen={() => onOpenDay(d)} />)}</ul>
               </section>
@@ -190,9 +192,7 @@ export function PhoneCalendar({ plan: raw, onChange, mode, onTabChange, onOpenDa
       ) : (
         <div className="pp-daylist">
           <div className="pp-dayhead"><h3>{day === today ? 'Hoy · ' : ''}{dayLabel(day)} · {list.length}</h3><button type="button" onClick={() => onOpenDay(day)}>Abrir el día →</button></div>
-          {deadlinesOn(plan, day).map(({ course, deadline }) => (
-            <p key={deadline.id} className="pp-exam" style={{ '--c': deadline.kind === 'exam' ? '#ef4444' : '#f59e0b' }}><b>{DEADLINE_KIND_ES[deadline.kind] || 'Fecha'}</b> · {course.name}{deadline.time ? ` · ${deadline.time}` : ''}{deadline.label && deadline.label !== DEADLINE_KIND_ES[deadline.kind] ? ` · ${deadline.label}` : ''}</p>
-          ))}
+          <DeadlineStrip plan={plan} days={[day]} withDay={false} />
           {shown.length === 0 && deadlinesOn(plan, day).length === 0 && <p className="pp-empty">{list.length ? 'Todo hecho ✓' : 'Nada este día.'}</p>}
           <ul>{shown.map((i) => <Row key={i.id} item={i} color={colorOf(areaOf(i.area))} area={areaOf(i.area).name} onToggle={() => toggle(i)} onOpen={() => onOpenDay(day)} />)}</ul>
           {list.length > shown.length && <button type="button" className="pp-showdone" onClick={() => onChange(toggleHideDone)}>Mostrar {list.length - shown.length} hechas</button>}
