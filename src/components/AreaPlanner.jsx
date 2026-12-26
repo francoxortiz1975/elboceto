@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronUp } from 'lucide-react';
 import {
   hidesDone, toggleHideDone, AREA_COLORS, AREA_DRAG_TYPE, SLOTS, BANDS, SLOT_STEP, SNAP, DAY_FROM, DAY_TO,
-  hasAreaDrag, placeAreaItem, pickArea, uid, isoOf, addDays, dayLabel, fmtMin, durLabel, durOf, rowStart, effectiveSlot, computeLanes, completePastClasses
+  hasAreaDrag, placeAreaItem, uid, isoOf, addDays, dayLabel, fmtMin, durLabel, durOf, rowStart, effectiveSlot, computeLanes, completePastClasses
 } from '../lib/areaPlan';
 import { openReel } from '../lib/contentPlan';
 import { mealRows, answer as answerMeal, setMealTime, SLOTS as MEAL_SLOTS } from '../lib/food';
@@ -462,21 +462,6 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
 
       <div className="ap-filters">
         {onTabChange && <PlanTabs value={tab} onChange={onTabChange} />}
-        <span className="ap-flabel">Mostrar</span>
-        {plan.areas.map((a) => (
-          <button
-            key={a.id} className="ap-chip" style={{ '--c': colorOf(a) }}
-            aria-pressed={!isHidden(a.id)}
-            title="Clic: ver solo esta área · Mayús/Cmd + clic: añadir o quitar otra · Clic otra vez: todas"
-            onClick={(e) => mutate((p) => pickArea(p, a.id, e.shiftKey || e.metaKey || e.ctrlKey))}
-          >
-            <i />{a.name}
-          </button>
-        ))}
-        <button
-          className="ap-chip all" aria-pressed={plan.hidden.length === 0}
-          onClick={() => mutate((p) => ({ ...p, hidden: [] }))}
-        >Todas</button>
         <button
           className="ap-chip" style={{ '--c': 'var(--text-ink)' }} aria-pressed={hidesDone(plan)}
           title="Al marcar una tarea como hecha, se oculta en todas las vistas"

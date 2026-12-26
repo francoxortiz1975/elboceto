@@ -18,7 +18,7 @@ import { MonthCalendar } from './MonthCalendar';
 import { PlanTabs } from './PlanTabs';
 import { AreaPicker } from './AreaPicker';
 import { openReel } from '../lib/contentPlan';
-import { hidesDone, toggleHideDone, AREA_COLORS, AREA_DRAG_TYPE, BANDS, addDays, daysBetween, durOf, hasAreaDrag, placeAreaItem, pickArea, rollingMonth, isoOf, uid as areaUid } from '../lib/areaPlan';
+import { hidesDone, toggleHideDone, AREA_COLORS, AREA_DRAG_TYPE, BANDS, addDays, daysBetween, durOf, hasAreaDrag, placeAreaItem, rollingMonth, isoOf, uid as areaUid } from '../lib/areaPlan';
 import './AreaPlanner.css';
 import './CalendarFit.css';
 
@@ -516,24 +516,6 @@ export function WeeklyPlanner({
         <PlanTabs value={mode} onChange={setMode} />
         {plan.areas.length > 0 && (
           <div className="wk-areas">
-            <span className="ap-flabel">Áreas</span>
-            {plan.areas.map(a => (
-              <button
-                key={a.id}
-                className="ap-chip"
-                style={{ '--c': colorOf(a) }}
-                aria-pressed={!plan.hidden.includes(a.id)}
-                title="Clic: ver solo esta área · Mayús/Cmd + clic: añadir o quitar otra · Clic otra vez: todas"
-                onClick={(e) => changeArea(p => pickArea(p, a.id, e.shiftKey || e.metaKey || e.ctrlKey))}
-              >
-                <i />{a.name}
-              </button>
-            ))}
-            <button
-              className="ap-chip all"
-              aria-pressed={plan.hidden.length === 0}
-              onClick={() => changeArea(p => ({ ...p, hidden: [] }))}
-            >Todas</button>
             <button
               className="ap-chip"
               style={{ '--c': 'var(--text-ink)' }}
