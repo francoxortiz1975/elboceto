@@ -4,8 +4,9 @@ import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './AreasView.css';
 import { Widget, WidgetProvider } from '../ui/Widget';
-import { Ring } from '../ui/charts';
 import { AREA_COLORS, isoOf } from '../lib/areaPlan';
+import { GROUPS } from '../lib/nav';
+import { medilyftArea, sumayArea } from '../lib/panels';
 import { hexRgb } from '../ui/widgetColors';
 
 // The default widget color of an area follows the hue of the color it already has in the plan; the user can change it per widget.
@@ -25,20 +26,26 @@ export function keyForHex(hex) {
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-// Areas: a plain grid, one tile per area with today's progress. Tap a tile to open that area.
-export function AreasView({ plan, onChange, onOpenArea }) {
+// Areas: the same two blocks as the side bar and the phone menu, as a plain grid. "Áreas" are the places you work (with what is left
+// today); "Vida" are your own tools. Tap a tile to open its page.
+const VIDA_COLOR = { Finanzas: 'verde', Comida: 'naranja', 'Súper': 'azul', Viajes: 'violeta' };
+export function AreasView({ plan, onChange }) {
   const [edit, setEdit] = useState(false);
   const today = isoOf(new Date());
   const now = new Date();
-  const stats = useMemo(() => plan.areas.map((a) => {
-    const mine = plan.items.filter((i) => i.area === a.id);
-    const todayItems = mine.filter((i) => i.day === today || (i.day < today && !i.done));
-    const done = todayItems.filter((i) => i.done).length;
-    const open = todayItems.filter((i) => !i.done)
-      .sort((x, y) => (typeof x.at === 'number' ? x.at : 9999) - (typeof y.at === 'number' ? y.at : 9999));
-    return { a, done, total: todayItems.length, open, pending: mine.filter((i) => !i.done).length };
-  }), [plan.areas, plan.items, today]);
-  const totalOpen = stats.reduce((n, s) => n + s.open.length, 0);
+  // what is left today in the plan area behind each tile
+  const left = useMemo(() => {
+    const idOf = { School: 'school', MediLyft: (medilyftArea(plan) || {}).id, Sumay: (sumayArea(plan) || {}).id };
+    const out = {};
+    Object.entries(idOf).forEach(([label, id]) => {
+      if (!id) return;
+      out[label] = plan.items.filter((i) => i.area === id && !i.done && (i.day === today || (i.day < today && /^\d{4}-/.test(i.day || '')))).length;
+    });
+    return out;
+  }, [plan, today]);
+  const colorOf = (label) => { const a = plan.areas.find((x) => x.id === (label === 'School' ? 'school' : (label === 'MediLyft' ? (medilyftArea(plan) || {}).id : (sumayArea(plan) || {}).id))); return AREA_COLORS[(a ? a.c : 0) % AREA_COLORS.length]; };
+  const blocks = GROUPS.filter((g) => g.title === 'Áreas' || g.title === 'Vida');
+  const go = (href) => { if (!edit) window.location.href = href; };
 
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={edit}>
@@ -54,24 +61,26 @@ export function AreasView({ plan, onChange, onOpenArea }) {
             </button>
           </div>
           {edit && <p className="nx-note">Toca una tarjeta para elegir su color. Se guarda en tu cuenta.</p>}
-          <p className="nx-sub av-sum">{totalOpen === 0 ? 'Todo al día por hoy.' : `${totalOpen} ${totalOpen === 1 ? 'pendiente' : 'pendientes'} entre todas las áreas.`}</p>
-
-          <div className="av-grid">
-            {stats.map(({ a, done, total, open }) => {
-              const hex = AREA_COLORS[a.c % AREA_COLORS.length];
-              return (
-                <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className="av-tile">
-                  <button type="button" className="av-main" onClick={() => onOpenArea(a.id)} aria-label={`Abrir ${a.name}`}>
-                    <Ring frac={total ? done / total : 0} size={44}>
-                      <b className="av-ringn">{total ? `${done}/${total}` : '–'}</b>
-                    </Ring>
-                    <div className="nx-title">{a.name}</div>
-                    <div className="nx-sub">{total === 0 ? 'Nada hoy' : open.length === 0 ? 'Al día' : `${open.length} por hacer`}</div>
-                  </button>
-                </Widget>
-              );
-            })}
-          </div>
+          {blocks.map((g) => (
+            <section key={g.title} aria-label={g.title}>
+              <div className="ir-sec">{g.title}</div>
+              <div className="av-grid">
+                {g.items.map(({ label, icon: Icon, href }) => {
+                  const isArea = g.title === 'Áreas';
+                  const n = left[label];
+                  return (
+                    <Widget key={label} id={`area.${label}`} def={isArea ? keyForHex(colorOf(label)) : (VIDA_COLOR[label] || 'plata')} name={label} tint className="av-tile">
+                      <button type="button" className="av-main" onClick={() => go(href)} aria-label={`Abrir ${label}`}>
+                        <Icon size={22} strokeWidth={1.7} />
+                        <div className="nx-title">{label}</div>
+                        {isArea && <div className="nx-sub">{n ? `${n} por hacer` : 'Al día'}</div>}
+                      </button>
+                    </Widget>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           <div className="av-pad" />
         </div>
       </div>

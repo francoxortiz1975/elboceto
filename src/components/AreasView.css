@@ -3,9 +3,11 @@
 .av-page { padding-bottom: 24px; }
 .av-sum { margin: -4px 2px 2px; }
 .av-pad { height: 96px; }
+.av-page section { margin-top: 14px; }
+.av-page section > .ir-sec { margin: 0 2px 8px; }
 .av-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .av-tile { padding: 0; overflow: hidden; }
-.av-main { display: grid; justify-items: start; align-content: start; gap: 8px; width: 100%; min-height: 112px; padding: 14px; background: transparent; border: 0; text-align: left; cursor: pointer; }
+.av-main { display: grid; justify-items: start; align-content: start; gap: 8px; width: 100%; min-height: 96px; padding: 14px; background: transparent; border: 0; text-align: left; cursor: pointer; }
 .av-ringn { font-size: .72rem; font-weight: 500; }
 .av-main .nx-title { overflow-wrap: anywhere; }
 
