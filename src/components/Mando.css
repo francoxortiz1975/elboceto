@@ -270,7 +270,6 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
   --mo-panel: #FBF9F5; --mo-node: #FBF9F5; --mo-sheet: #FBF9F5; --mo-input: #fff; --mo-glow: rgba(111,177,255,.12);
 }
 :root[data-theme="light"] .nx-root.mo-root .mo-w { box-shadow: 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -20px rgba(24,24,27,.3); }
-:root[data-theme="light"] .nx-root.mo-root .mo-core { background: radial-gradient(circle, rgba(var(--nx-cy),.14), var(--mo-node) 70%); }
 :root[data-theme="light"] .nx-root.mo-root .mo-day.blanco i, :root[data-theme="light"] .nx-root.mo-root .ph-c i.blanco { box-shadow: none; }
 :root[data-theme="light"] .nx-root.mo-root .wg-day.past { opacity: 1; }
 :root[data-theme="light"] .nx-root .hd .md-area { color: color-mix(in srgb, var(--c) 52%, #18181B); }

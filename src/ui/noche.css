@@ -171,3 +171,10 @@
 /* widgets carry their own colour as inline variables: the dark pair is tuned for black (light tones), so light mode takes the deeper pair that widgetStyle also writes */
 :root[data-theme="light"] .nx-root [style*="--a1-lt"] { --a1: var(--a1-lt) !important; --a2: var(--a2-lt) !important; --g1: var(--g1-lt) !important; }
 :root[data-theme="light"] .nx-root .nx-w { box-shadow: inset 0 1px 0 var(--nx-hi), 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -18px var(--nx-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---- Beige: no glows. Haze in the corners, halos around nodes and rings, glowing bars and dots belong to the dark look only. ---- */
+:root[data-theme="light"] .nx-root { --nx-amb-1: transparent; --nx-amb-2: transparent; --nx-amb-3: transparent; --nx-glow-sel: transparent; --mo-glow: transparent; --gl: 0; }
+:root[data-theme="light"] .nx-root :is(.nw, .mo-core, .ph-core, .mo-node:hover, .mo-node[aria-pressed="true"], .mo-pillnode:hover, .mo-pillnode[aria-pressed="true"], .mo-click:hover, .mo-bar-goal.held, .ph-node, .nx-iconbtn[aria-pressed="true"], .nx-bars .t i, .nx-swatches button[aria-pressed="true"] i) { box-shadow: none; }
+:root[data-theme="light"] .nx-root :is(.mo-day i, .ph-c i) { box-shadow: none; }
+:root[data-theme="light"] .nx-root :is(.mo-core, .ph-core) { background: var(--mo-node); }
+:root[data-theme="light"] .tk-root { --tk-amb-1: transparent; --tk-amb-2: transparent; --tk-amb-3: transparent; }
