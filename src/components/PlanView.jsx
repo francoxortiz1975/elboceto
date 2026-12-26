@@ -22,7 +22,8 @@ export function PlanView(props) {
   );
 }
 
-function PlanViewBody({ tab, onTabChange, areaPlan, onChangeAreaPlan, onBack, compact, ...weeklyProps }) {
+function PlanViewBody({ tab: rawTab, onTabChange, areaPlan, onChangeAreaPlan, onBack, compact, ...weeklyProps }) {
+  const tab = rawTab === 'board' && !compact ? 'day' : rawTab; // the old area board is gone on the computer
   const [focusDay, setFocusDay] = useState(null); // a day tapped on the phone board or calendar
   const [grid, setGrid] = useState(false); // phone: the full grid instead of the thumb-sized view
   useEffect(() => { setGrid(false); }, [tab]);

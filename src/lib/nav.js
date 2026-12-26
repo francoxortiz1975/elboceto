@@ -1,11 +1,10 @@
 // The one list of places. The computer side bar and the phone menu both draw it, with the same names, groups and order,
 // so a new section added here shows up on the two. The first group is the one the phone keeps in its bottom dock.
-import { LayoutDashboard, Sun, Layers, Sparkles, CalendarRange, Target, Inbox, GraduationCap, Stethoscope, Clapperboard, Wallet, ShoppingBasket, TrainFront, ChartColumn, Utensils, FileText, PenLine, Lightbulb } from 'lucide-react';
+import { LayoutDashboard, Sun, Layers, Sparkles, Target, Inbox, GraduationCap, Stethoscope, Clapperboard, Wallet, ShoppingBasket, TrainFront, Utensils, FileText, PenLine, Lightbulb, CalendarDays, CalendarRange, Kanban, Cog } from 'lucide-react';
 
 export const DAILY = [
   { label: 'Inicio', icon: LayoutDashboard, href: '/inicio' },
   { label: 'Hoy', icon: Sun, href: '/?view=planner&tab=day' },
-  { label: 'Áreas', icon: Layers, href: '/areas' },
   { label: 'IRIS', icon: Sparkles, href: '/iris' }
 ];
 
@@ -15,25 +14,35 @@ export const DAILY = [
 export const HIDDEN = ['Objetivos', 'Notas', 'Lienzo'];
 export const SHOW_GOALS = !HIDDEN.includes('Objetivos');
 const ALL_GROUPS = [
-  { title: 'Planificar', items: [
-    { label: 'Planificador', icon: CalendarRange, href: '/?view=planner&tab=board', view: 'plan' },
-    { label: 'Objetivos', icon: Target, href: '/objetivos' },
-    { label: 'Semana', icon: ChartColumn, href: '/semana' },
+  // The planner is one place with four looks (Hoy is the first, up in the daily block). Each look opens the planner on that tab.
+  { title: 'Planificador', items: [
+    { label: 'Semana', icon: CalendarDays, href: '/?view=planner&tab=week' },
+    { label: 'Mes', icon: CalendarRange, href: '/?view=planner&tab=month' },
+    { label: 'Tablero', icon: Kanban, href: '/?view=planner&tab=grid30' },
     { label: 'Inbox', icon: Inbox, href: '/inbox', phone: '/?view=inbox', view: 'inbox' }
   ] },
-  { title: 'Mis áreas', items: [
+  { title: 'Áreas', items: [
     { label: 'School', icon: GraduationCap, href: '/school' },
     { label: 'MediLyft', icon: Stethoscope, href: '/medilyft' },
-    { label: 'Sumay', icon: Clapperboard, href: '/sumay' },
+    { label: 'Sumay', icon: Clapperboard, href: '/sumay' }
+  ] },
+  // Tools of your own life: pages with their own job, not areas of the plan.
+  { title: 'Vida', items: [
     { label: 'Finanzas', icon: Wallet, href: '/finanzas' },
     { label: 'Comida', icon: Utensils, href: '/comida' },
     { label: 'Súper', icon: ShoppingBasket, href: '/super' },
     { label: 'Viajes', icon: TrainFront, href: '/viajes' }
   ] },
+  // Small and at the end, no title. The motor (rules of the planner) is apart from the planner views.
+  { title: '', items: [
+    { label: 'Future projects', icon: Lightbulb, href: '/proyectos' },
+    { label: 'Motor', icon: Cog, href: '/?view=planner&tab=motor' }
+  ] },
+  // Not in the menu for now (see HIDDEN): their pages and data are still there.
   { title: 'Ideas y notas', items: [
+    { label: 'Objetivos', icon: Target, href: '/objetivos' },
     { label: 'Notas', icon: FileText, href: '/?view=notes', view: 'notes' },
-    { label: 'Lienzo', icon: PenLine, href: '/?view=board', view: 'board' },
-    { label: 'Future projects', icon: Lightbulb, href: '/proyectos' }
+    { label: 'Lienzo', icon: PenLine, href: '/?view=board', view: 'board' }
   ] }
 ];
 export const GROUPS = ALL_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !HIDDEN.includes(i.label)) })).filter((g) => g.items.length);

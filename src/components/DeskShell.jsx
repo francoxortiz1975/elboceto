@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Undo2, Redo2, Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Undo2, Redo2, Plus, PanelLeftClose, PanelLeftOpen, ChevronDown } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './DeskShell.css';
@@ -7,6 +7,7 @@ import { AccountPanel } from './AccountPanel';
 import { PhonePageDock } from './PhonePageDock';
 import { Capture } from './PhoneHome';
 import { DAILY, GROUPS } from '../lib/nav';
+import { useNavGroups } from '../lib/useNavGroups';
 
 // The computer version of FLDSMDFR: one side bar shared by the dark screens. The planner, the notes and the canvas stay as they are
 // and are one click away. Under 900 px the bar is not shown (the phone has its own dock and menu, drawn from the same list).
@@ -20,6 +21,7 @@ try { if (localStorage.getItem(HIDDEN_KEY) === '1') document.documentElement.cla
 
 export function DeskNav({ path, className = '', tools }) {
   const [capture, setCapture] = useState(false);
+  const { isOpen, toggle } = useNavGroups();
   const item = ({ href, label, icon: Icon }) => (
     <a key={href} href={href} className="dk-item" aria-current={path === href || path.startsWith(`${href}/`) || (href === '/medilyft' && path.startsWith('/tickets')) ? 'page' : undefined}>
       <Icon size={18} strokeWidth={1.7} /> {label}
@@ -35,12 +37,21 @@ export function DeskNav({ path, className = '', tools }) {
       </div>
       {tools && tools.plan && <button type="button" className="dk-add" onClick={() => setCapture(true)} aria-haspopup="dialog"><Plus size={17} /> Añadir</button>}
       <div className="dk-group">{DAILY.map(item)}</div>
-      {GROUPS.map((g) => (
-        <div key={g.title} className="dk-group">
-          <span className="dk-label">{g.title}</span>
-          {g.items.map(item)}
-        </div>
-      ))}
+      {GROUPS.map((g) => {
+        // a group folds from its title; the one that holds the page you are on stays open
+        const here = g.items.some(({ href }) => path === href || path.startsWith(`${href}/`));
+        const open = !g.title || here || isOpen(g.title);
+        return (
+          <div key={g.title || 'more'} className={`dk-group${g.title ? '' : ' more'}`}>
+            {g.title && (
+              <button type="button" className="dk-label dk-fold" aria-expanded={open} onClick={() => toggle(g.title)}>
+                {g.title}<ChevronDown size={13} className={open ? '' : 'shut'} />
+              </button>
+            )}
+            {open && g.items.map(item)}
+          </div>
+        );
+      })}
       {tools && (
         <div className="dk-foot">
           <div className="dk-undo">

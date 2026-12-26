@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Undo2, Redo2, Home, Pin, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle } from 'lucide-react';
+import { Undo2, Redo2, Home, Pin, EyeOff, Sun, Moon, Monitor, LogIn, LogOut, CloudUpload, CloudDownload, Check, AlertCircle, ChevronDown } from 'lucide-react';
 import { GROUPS } from '../lib/nav';
+import { useNavGroups } from '../lib/useNavGroups';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
 import './MobileDayView.css';
@@ -9,6 +10,7 @@ import './MobileMenu.css';
 // Phone menu: every place in the same groups as the computer side bar (src/lib/nav.js), plus view, home position, account and cloud.
 export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, onTheme, onUndo, onRedo, canPin, onGoHome, onSetHome, onSave, onLoad }) {
   const { user, signOut } = useAuth();
+  const { isOpen, toggle } = useNavGroups();
   const [login, setLogin] = useState(false);
   const [confirmPin, setConfirmPin] = useState(false);
   const [save, setSave] = useState('idle'); // idle | busy | ok | error
@@ -49,15 +51,17 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
           </div>
 
           {GROUPS.map((g) => (
-            <React.Fragment key={g.title}>
-              <div className="mm-sec">{g.title}</div>
-              <div className="mm-places">
+            <React.Fragment key={g.title || 'more'}>
+              {g.title ? (
+                <button type="button" className="mm-sec mm-fold" aria-expanded={isOpen(g.title)} onClick={() => toggle(g.title)}>{g.title}<ChevronDown size={14} className={isOpen(g.title) ? '' : 'shut'} /></button>
+              ) : <div className="mm-sec" />}
+              {(!g.title || isOpen(g.title)) && <div className="mm-places">
                 {g.items.map(({ href, phone, view, label, icon: Icon }) => (
                   <button key={href} type="button" className="mm-row" onClick={() => { if (view && onGo) onGo(view); else window.location.href = phone || href; }}>
                     <Icon size={19} /><span>{label}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
             </React.Fragment>
           ))}
 

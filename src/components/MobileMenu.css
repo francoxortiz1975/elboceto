@@ -35,3 +35,7 @@
 
 .mm-places { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .mm-places .mm-row { grid-template-columns: 24px 1fr; gap: 8px; min-height: 48px; padding: 0 10px; font-size: .9rem; }
+
+.mm-fold { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 8px); border: 0; background: none; cursor: pointer; text-align: left; }
+.mm-fold svg { transition: transform .15s; }
+.mm-fold svg.shut { transform: rotate(-90deg); }

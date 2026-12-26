@@ -1,13 +1,13 @@
 import React, { useContext } from 'react';
 import { PlanBadgeContext } from './planBadges';
 
+// The four looks of the plan. The old area board and the motor are not tabs any more: the motor has its own entry in the side bar
+// and the old board is reached only from the phone.
 const TABS = [
-  ['day', 'Día completo'],
-  ['board', 'Tablero'],
+  ['day', 'Hoy'],
   ['week', 'Semana'],
   ['month', 'Mes'],
-  ['grid30', '30 días'],
-  ['motor', 'Motor']
+  ['grid30', 'Tablero']
 ];
 
 // Switch between the ways of looking at the same plan. Tickets, Finanzas and Redes are not here: they live in the side bar (computer),

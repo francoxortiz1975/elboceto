@@ -222,12 +222,14 @@ export default function App() {
   const [planTab, setPlanTab] = useState(() => {
     try {
       const asked = new URLSearchParams(window.location.search).get('tab');
-      if (['day', 'board', 'week', 'month', 'grid30', 'social', 'motor'].includes(asked)) return asked;
+      const phone = window.innerWidth <= 768;
+      const ok = (t) => (t === 'board' && !phone ? 'day' : t); // the old area board is gone on the computer
+      if (['day', 'board', 'week', 'month', 'grid30', 'social', 'motor'].includes(asked)) return ok(asked);
       const saved = localStorage.getItem(STORAGE_KEY_PLAN_TAB);
-      if (saved === 'day' || saved === 'board' || saved === 'week' || saved === 'month' || saved === 'grid30' || saved === 'social' || saved === 'motor') return saved;
+      if (saved === 'day' || saved === 'board' || saved === 'week' || saved === 'month' || saved === 'grid30' || saved === 'social' || saved === 'motor') return ok(saved);
     } catch { /* storage unavailable */ }
-    // First time on a phone: open on the day checklist, the view that is useful there.
-    return typeof window !== 'undefined' && window.innerWidth <= 768 ? 'day' : 'board';
+    // First time: open on the day, the view that is useful on both.
+    return 'day';
   });
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY_PLAN_TAB, planTab); } catch { /* storage unavailable */ }
@@ -1054,7 +1056,7 @@ function parseTextToBlocks(rawText) {
   // on the phone /inicio is the home tab of the app itself, with its dock
   if (path === '/inicio' && !isMobile) return shell(<DeskHome plan={areaPlan} onChange={editPlan} />);
   // on the phone /areas and /iris are tabs of the app itself
-  if (path === '/areas' && !isMobile) return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=board'; }} /></div>);
+  if (path === '/areas' && !isMobile) return shell(<div className="dk-stage"><AreasView plan={areaPlan} onChange={editPlan} onOpenArea={() => { window.location.href = '/?view=planner&tab=day'; }} /></div>);
   if (path === '/iris' && !isMobile) return shell(<div className="dk-stage"><IrisView plan={areaPlan} onChange={editPlan} /></div>);
   // the inbox: on the phone it is a screen of the app itself
   if (path === '/inbox' && !isMobile) return shell(<div className="dk-stage dk-inbox"><InboxView plan={areaPlan} onChange={editPlan} /></div>);

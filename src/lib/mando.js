@@ -13,7 +13,7 @@ export function hrefOf(plan, area) {
   if (name === 'life') return '/finanzas';
   if ((medilyftArea(plan) || {}).id === area.id) return '/medilyft';
   if ((sumayArea(plan) || {}).id === area.id) return '/sumay';
-  return '/?view=planner&tab=board';
+  return '/?view=planner&tab=day';
 }
 
 export function mapNodes(raw, now = new Date()) {
