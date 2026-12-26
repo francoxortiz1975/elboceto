@@ -1,7 +1,7 @@
 .tk-root .jn { display: grid; gap: 14px; max-width: 860px; min-width: 0; }
 .jn-tabs { display: flex; gap: 8px; }
 .tk-root .jn-tabs button, .tk-root .jn-chip { border: 1px solid var(--tk-edge); background: transparent; color: var(--tk-muted); border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
-.tk-root .jn-tabs button[aria-pressed='true'], .tk-root .jn-chip[aria-pressed='true'] { background: var(--tk-glass2); color: var(--tk-ink); border-color: rgba(255, 255, 255, 0.4); }
+.tk-root .jn-tabs button[aria-pressed='true'], .tk-root .jn-chip[aria-pressed='true'] { background: var(--tk-glass2); color: var(--tk-ink); border-color: rgba(var(--nx-w), 0.4); }
 .jn-readers { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--tk-muted); }
 .jn-readers b { color: var(--tk-ink); font-weight: 500; }
 .jn-state, .jn-new { padding: 18px; display: grid; gap: 10px; }
@@ -18,7 +18,7 @@
 .jn-form label { display: grid; gap: 4px; font-size: 13px; color: var(--tk-muted); }
 .jn-form em { font-style: normal; color: var(--tk-faint); }
 /* 16px: below that the iPhone zooms in when the field is touched */
-.tk-root .jn textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--tk-edge); background: rgba(0, 0, 0, 0.25); color: var(--tk-ink); font-size: 16px; line-height: 1.45; }
+.tk-root .jn textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--tk-edge); background: rgba(var(--nx-k), calc(0.25 * var(--nx-ks))); color: var(--tk-ink); font-size: 16px; line-height: 1.45; }
 .jn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tk-root .jn-add { margin-left: auto; width: auto; padding-left: 22px; padding-right: 22px; }
 .jn-add:disabled { opacity: 0.4; cursor: default; }

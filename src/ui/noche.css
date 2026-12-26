@@ -1,5 +1,5 @@
 /* rgb triplets and a few shared colours, at :root so anything (docks, sheets outside .nx-root) can read them. Dark values; the beige set is below. */
-:root { --nx-w: 255,255,255; --nx-line: 130,180,255; --nx-cy: 111,177,255; --nx-scrim-rgb: 2,4,10; --nx-cs: dark; --nx-ok: #16a34a; --nx-gr: 79,209,161; --nx-rd: 255,107,94; --nx-pn: 10,16,30;
+:root { --nx-w: 255,255,255; --nx-line: 130,180,255; --nx-cy: 111,177,255; --nx-scrim-rgb: 2,4,10; --nx-cs: dark; --nx-sub: #aab4c8; --ch-in: #199e70; --ch-out: #d95926; --ch-buy: #9085e9; --ch-blue: #3987e5; --nx-k: 0,0,0; --nx-k2: 2,5,12; --nx-ks: 1; --nx-gn: 79,214,160; --nx-am: 242,184,75; --nx-a2c: 47,107,240; --nx-pop: #0d1424; --nx-ok: #16a34a; --nx-gr: 79,209,161; --nx-rd: 255,107,94; --nx-pn: 10,16,30;
   --tp-azul: #3b82f6; --tp-blanco: #e9eef7; --tp-blanco-ink: #111826; --tp-rojo: #ff5a52; --tp-blanco-soft: #aab8d4; }
 /* Noche: the dark look of FLDSMDFR. Near-black with ambient light, thin-bordered widgets that carry their own color, line icons, Geist. */
 .nx-root {
@@ -152,10 +152,11 @@
 
 /* ---- Light (the original beige). A page opts in with the class .nx-themed on its .nx-root; until then it stays dark in both themes.
    Values come from the app's own beige tokens (index.css :root), so Noche pages and the planner share one paper. ---- */
-:root[data-theme="light"] .nx-root.nx-themed {
-  color-scheme: light; --nx-w: 24,24,27; --nx-line: 24,24,27; --nx-cy: 41,86,176; --nx-scrim-rgb: 24,24,27; --nx-cs: light; --nx-ok: #15803d; --nx-gr: 21,128,61; --nx-rd: 185,28,28; --nx-pn: 251,249,245;
+:root[data-theme="light"] :is(.nx-root, .tk-root).nx-themed {
+  color-scheme: light; --nx-w: 24,24,27; --nx-line: 24,24,27; --nx-cy: 41,86,176; --nx-scrim-rgb: 24,24,27; --nx-cs: light; --nx-sub: rgba(24,24,27,.68); --ch-in: #0f7a56; --ch-out: #b8431a; --ch-buy: #6256c4; --ch-blue: #2563eb; --nx-k: 24,24,27; --nx-k2: 24,24,27; --nx-ks: .14; --nx-gn: 21,128,61; --nx-am: 180,83,9; --nx-a2c: 41,86,176; --nx-pop: #FBF9F5; --nx-ok: #15803d; --nx-gr: 21,128,61; --nx-rd: 185,28,28; --nx-pn: 251,249,245;
   --tp-azul: #2563eb; --tp-blanco: #9aa3b5; --tp-blanco-ink: #1f2937; --tp-rojo: #d6342c; --tp-blanco-soft: #5f6b82;
   --text-muted: rgba(24,24,27,.66); --text-subtle: rgba(24,24,27,.5);
+  --mo-gr: #166534; --mo-cy: #2956b0; --mo-or: #b4532a; --mo-mu: rgba(24,24,27,.62); --mo-input: #fff;
   --ink: var(--bg-book); --t1: var(--text-ink); --t2: rgba(24,24,27,.62); --silver: rgba(24,24,27,.74); --line: rgba(24,24,27,.1);
   --green: #15803d; --red: #b91c1c; --amber: #b45309;
   --a1: #3b6fcf; --a2: #2956b0; --g1: 59,111,207; --gl: .3;

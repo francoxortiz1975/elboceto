@@ -175,7 +175,7 @@ export function FinanzasPage({ plan, onChange }) {
   if (!has) {
     return (
       <WidgetProvider plan={plan} onChange={onChange} edit={false}>
-        <div className="nx-root"><div className="nx-page">
+        <div className="nx-root nx-themed"><div className="nx-page">
           {top}
           <Widget id="fin.empty" def="azul" tint name="Empezar">
             <div className="nx-empty">
@@ -200,7 +200,7 @@ export function FinanzasPage({ plan, onChange }) {
 
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={edit}>
-      <div className={`nx-root${edit ? ' nx-edit' : ''}`}><div className="nx-page">
+      <div className={`nx-root nx-themed${edit ? ' nx-edit' : ''}`}><div className="nx-page">
         {top}
         {edit && <div className="nx-hint" role="status">Toca un widget para cambiarle el color.</div>}
         <div className="nx-month">

@@ -429,7 +429,7 @@ export function TicketsPage({ plan, onChange, user }) {
 
 
   return (
-    <div className={`tk-root${refract ? ' refract' : ''}`} ref={rootRef}>
+    <div className={`tk-root nx-themed${refract ? ' refract' : ''}`} ref={rootRef}>
       <svg className="tk-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <filter id="tk-refract" x="-4%" y="-4%" width="108%" height="108%" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency="0.006 0.010" numOctaves="2" seed="11" result="noise" />

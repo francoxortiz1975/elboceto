@@ -14,7 +14,7 @@ function Shell({ title, plan, onChange, children }) {
   const [edit, setEdit] = useState(false);
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={edit}>
-      <div className={`nx-root${edit ? ' nx-edit' : ''}`}><div className="nx-page">
+      <div className={`nx-root nx-themed${edit ? ' nx-edit' : ''}`}><div className="nx-page">
         <div className="nx-top">
           <a className="nx-iconbtn" href="/" aria-label="Volver"><ArrowLeft /></a>
           <h1>{title}</h1>

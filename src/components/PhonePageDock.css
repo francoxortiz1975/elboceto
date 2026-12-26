@@ -20,12 +20,12 @@
 }
 
 /* Beige look of the phone's header, menu button and dock on a page that carries .nx-themed. A page still dark-only keeps the dark pieces (the .nx-dark rules in AreasView.css / MobileAppLayout.css). */
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-nav-bar.nx-dark { background: rgba(251,249,245,.92); border-color: rgba(24,24,27,.12); }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-nav-bar.nx-dark .btn-icon { color: rgba(24,24,27,.74); }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-nav-bar.nx-dark .btn-icon.active { color: #18181B; background: rgba(24,24,27,.08); }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-header.nx-dark { background: rgba(247,244,238,.92) !important; border-bottom: 1px solid rgba(24,24,27,.1) !important; }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-header.nx-dark .fld-brand,
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-header.nx-dark .font-mono { color: #18181B !important; }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-header.nx-dark .mm-ib { background: rgba(24,24,27,.045); border: 1px solid rgba(24,24,27,.14); color: rgba(24,24,27,.74); }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .mobile-header.nx-dark .mm-ib.on { background: #18181B; color: #F7F4EE; border-color: #18181B; }
-:root[data-theme="light"] body:has(.nx-root.nx-themed) .ml-menu.nx-dark { background: rgba(251,249,245,.9); border: 1px solid rgba(24,24,27,.16); color: #18181B; }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-nav-bar.nx-dark { background: rgba(251,249,245,.92); border-color: rgba(24,24,27,.12); }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-nav-bar.nx-dark .btn-icon { color: rgba(24,24,27,.74); }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-nav-bar.nx-dark .btn-icon.active { color: #18181B; background: rgba(24,24,27,.08); }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-header.nx-dark { background: rgba(247,244,238,.92) !important; border-bottom: 1px solid rgba(24,24,27,.1) !important; }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-header.nx-dark .fld-brand,
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-header.nx-dark .font-mono { color: #18181B !important; }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-header.nx-dark .mm-ib { background: rgba(24,24,27,.045); border: 1px solid rgba(24,24,27,.14); color: rgba(24,24,27,.74); }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .mobile-header.nx-dark .mm-ib.on { background: #18181B; color: #F7F4EE; border-color: #18181B; }
+:root[data-theme="light"] body:has(:is(.nx-root, .tk-root).nx-themed) .ml-menu.nx-dark { background: rgba(251,249,245,.9); border: 1px solid rgba(24,24,27,.16); color: #18181B; }
