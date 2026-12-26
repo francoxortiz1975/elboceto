@@ -278,7 +278,7 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 :root[data-theme="light"] .nx-root.mo-root .ph-prices span.blanco { --c: var(--tp-blanco-soft); }
 
 /* Próximos 7 días on the computer: the seven days side by side, across the whole page. In a narrower page they stack like on the phone. */
-@container (min-width: 720px) {
+@container (min-width: 640px) {
   .wg-days.h { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .wg-days.h .wg-day { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; min-height: 124px; padding: 8px 6px; border: 1px solid rgba(var(--nx-line), .12); border-radius: 8px; }
   .wg-days.h .wg-day.now { border-color: var(--mo-cy); }
@@ -297,8 +297,8 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .ev-next li em { font-style: normal; font: 500 .66rem var(--mo-m); letter-spacing: .1em; text-transform: uppercase; color: var(--mo-mu); }
 .ev-next li.exam b { color: var(--mo-red); } .ev-next li.other b { color: var(--mo-or); }
 .ev-next li.none { grid-template-columns: 1fr; color: var(--mo-mu); }
-.mo-r .ev-next li { grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: .88rem; }
-.mo-r .ev-next li em { display: none; }
+.dh-side .ev-next li { grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: .88rem; }
+.dh-side .ev-next li em { display: none; }
 
 /* Metas de la semana: big round check marks, one tap each */
 .hb { display: grid; gap: 14px; }
@@ -312,3 +312,33 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .hb-dot:hover { border-color: var(--c); }
 .hb-dot.on { background: var(--c); border-color: var(--c); }
 .hb-dot:focus-visible { outline: 2px solid var(--mo-cy); outline-offset: 2px; }
+
+/* Inicio on the computer: the day in one main column, the information in a narrow side column */
+.mo-hud.dh { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "top top" "main side"; }
+.dh > .dh-main { grid-area: main; container-type: inline-size; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.dh > .dh-side { grid-area: side; display: grid; gap: 12px; align-content: start; min-width: 0; }
+@container (max-width: 860px) {
+  .mo-hud.dh:not(.mo-iris) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "side"; }
+}
+
+/* Dinero: three lines in one card */
+.mo-money { display: grid; gap: 0; }
+.mo-money .mo-h { margin-bottom: 4px; }
+.mny-row { display: grid; gap: 3px; padding: 10px 0; border-top: 1px solid rgba(var(--nx-line), .14); color: inherit; text-decoration: none; }
+.mny-row:first-of-type { border-top: 0; }
+.mny-row:is(a):hover .mny-k { color: var(--mo-cy); }
+.mny-k { font: 500 .62rem var(--mo-m); letter-spacing: .14em; text-transform: uppercase; color: var(--mo-mu); }
+.mny-row strong { font: 500 1.35rem var(--mo-m); }
+
+/* Herramientas: small chips with one number each */
+.tc-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tc-chip { display: grid; gap: 1px; padding: 6px 10px; border: 1px solid rgba(var(--nx-line), .2); border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.tc-chip:hover { border-color: var(--mo-cy); }
+.tc-chip b { font-size: .8rem; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.tc-chip span { font: 500 .72rem var(--mo-m); color: var(--mo-mu); }
+.tc-chip.warm { border-color: var(--mo-or); } .tc-chip.warm span { color: var(--mo-or); }
+.tc-chip.hot { border-color: var(--mo-red); } .tc-chip.hot span { color: var(--mo-red); }
+.tc-chip:focus-visible { outline: 2px solid var(--mo-cy); outline-offset: 2px; }
+.tc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mo-grey); }
+.tc-dot.azul { background: var(--tp-azul); } .tc-dot.blanco { background: var(--tp-blanco); } .tc-dot.rojo { background: var(--tp-rojo); }
+.dh-main > .nw, .dh-main > * { grid-area: auto; }

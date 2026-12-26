@@ -1,14 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { NowStrip } from './NowStrip';
-import { TodayActions, GroceryCard } from './TodayActions';
+import { TodayActions } from './TodayActions';
 import { AreaDrawer } from './AreaDrawer';
 import { SHOW_GOALS } from '../lib/nav';
 import { SavingsPanel } from './SavingsPanel';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
-import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
+import { useNow, hhmm } from './MandoWidgets';
+import { ToolChips } from './ToolChips';
+import { groceryOf } from '../lib/grocery';
 import { AREA_COLORS, isoOf, fmtMin, dayLabel } from '../lib/areaPlan';
 import { addInbox, inboxSorted } from '../lib/inbox';
 import { hasSchool } from '../lib/school';
@@ -42,6 +44,7 @@ export function DeskHome({ plan, onChange }) {
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const shown = day.list.filter((i) => !i.done && !isBackstage(i));
   const inbox = inboxSorted(plan);
+  const groceryNeed = groceryOf(plan).items.filter((i) => i.need);
   const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
   const ml = medilyftArea(plan);
   const tk = ml ? ticketsOverview(plan, ml.id) : null;
@@ -50,7 +53,7 @@ export function DeskHome({ plan, onChange }) {
   const capture = (e) => { e.preventDefault(); if (!note.trim()) return; onChange((p) => addInbox(p, note)); setNote(''); };
 
   return (
-    <div className="nx-root mo-root"><div className="mo-hud">
+    <div className="nx-root mo-root"><div className="mo-hud dh">
       <header className="mo-top">
         <a className="mo-back" href="/">← Volver</a>
         <h1>FLDSMDFR</h1>
@@ -61,25 +64,8 @@ export function DeskHome({ plan, onChange }) {
         </span>
       </header>
 
-      <NowStrip plan={plan} now={now} onChange={onChange} />
-
-      <div className="mo-col mo-l">
-        <ClaudeUsage plan={plan} now={now} />
-        <Tempo now={now} plan={plan} />
-        <Card href="/iris" title="IRIS">
-          {next ? <><div>{(next.item.dev && next.item.dev.code) || 'Siguiente'} · {next.item.text}</div><div className="mo-mu mo-mono">{when(next.item, today)}</div></> : <div className="mo-mu">Nada en cola.</div>}
-          {unclosed > 0 && <div style={{ color: 'var(--mo-or)', marginTop: 6 }}>{unclosed} {unclosed === 1 ? 'conversación sin cerrar' : 'conversaciones sin cerrar'}</div>}
-        </Card>
-        {tk && (
-          <Card href="/medilyft" title="MediLyft">
-            <div>{tk.counts.attention ? `${tk.counts.attention} ${tk.counts.attention === 1 ? 'espera' : 'esperan'} por ti` : 'Nada espera por ti'}</div>
-            <div className="mo-mu">{tk.counts.active} en curso · {tk.counts.pending} pendientes</div>
-          </Card>
-        )}
-      </div>
-
-      <WeekGlance plan={plan} now={now} horizontal />
-      <div className="mo-col mo-mid">
+      <div className="dh-main">
+        <NowStrip plan={plan} now={now} onChange={onChange} />
         <WeekChecks plan={plan} onChange={onChange} now={now} />
         <Card href="/?view=planner&tab=day" title={`Lo que queda hoy · ${shown.length}`}>
           {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
@@ -87,23 +73,33 @@ export function DeskHome({ plan, onChange }) {
           <HomeDay plan={plan} onChange={onChange} list={day.list} current={day.current} today={today} hide />
           {day.done > 0 && <div className="mo-mu mo-mono" style={{ marginTop: 6 }}>{day.done} {day.done === 1 ? 'hecha' : 'hechas'}</div>}
         </Card>
+        <WeekGlance plan={plan} now={now} horizontal />
         {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
       </div>
 
-      <div className="mo-col mo-r">
-        {hasSchool(plan) && <EvalStrip plan={plan} now={now} />}
+      <div className="dh-side">
         {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
-        {fin && (
-          <Card href="/finanzas" title={monthLabel(monthKey())}>
-            <div className="mo-big" style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</div>
-            <div className="mo-mu">quedan de {eur(fin.income)} · gastos {eur(fin.spend)}</div>
-            <span className="mo-meter" style={{ '--c': 'var(--mo-or)', marginTop: 8 }}><b style={{ width: `${fin.income > 0 ? Math.min(100, (fin.spend / fin.income) * 100) : 0}%` }} /></span>
-          </Card>
-        )}
-        <GroceryCard plan={plan} today={today} />
-        <Card href="/finanzas" title="Ahorro total">
-          <SavingsPanel plan={plan} onChange={onChange} compact />
-        </Card>
+        {hasSchool(plan) && <EvalStrip plan={plan} now={now} />}
+        <section className="mo-w mo-money">
+          <h2 className="mo-h">Dinero</h2>
+          {fin && (
+            <a className="mny-row" href="/finanzas">
+              <span className="mny-k">{monthLabel(monthKey())}</span>
+              <strong style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</strong>
+              <span className="mo-mu">quedan de {eur(fin.income)}</span>
+              <span className="mo-meter" style={{ '--c': 'var(--mo-or)' }}><b style={{ width: `${fin.income > 0 ? Math.min(100, (fin.spend / fin.income) * 100) : 0}%` }} /></span>
+            </a>
+          )}
+          <a className="mny-row" href="/super">
+            <span className="mny-k">Súper</span>
+            <span>{groceryNeed.length ? `${groceryNeed.length} en la lista` : 'Lista vacía'}</span>
+            <span className="mo-mu">{groceryNeed.slice(0, 3).map((i) => i.name).join(', ')}{groceryNeed.length > 3 ? '…' : ''}</span>
+          </a>
+          <div className="mny-row">
+            <span className="mny-k">Ahorro total</span>
+            <SavingsPanel plan={plan} onChange={onChange} compact />
+          </div>
+        </section>
         <section className="mo-w">
           <h2 className="mo-h">Inbox · {inbox.length}</h2>
           <form className="mo-capture" onSubmit={capture}>
@@ -112,6 +108,7 @@ export function DeskHome({ plan, onChange }) {
           </form>
           <ul className="mo-list" style={{ '--k': '0px' }}>{inbox.slice(0, 5).map((n) => <li key={n.id} style={{ display: 'block' }}>{n.text}</li>)}</ul>
         </section>
+        <ToolChips plan={plan} now={now} irisNext={next} unclosed={unclosed} tk={tk} />
       </div>
     </div>
       {sel && <AreaDrawer plan={plan} node={sel} color={color(sel.area)} when={(i) => when(i, today)} onChange={onChange} onClose={() => setPicked(null)} />}
