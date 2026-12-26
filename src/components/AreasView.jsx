@@ -1,15 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, ChevronRight, Wallet, GraduationCap, Ticket, Clapperboard } from 'lucide-react';
+import { Palette } from 'lucide-react';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './AreasView.css';
 import { Widget, WidgetProvider } from '../ui/Widget';
 import { Ring } from '../ui/charts';
-import { AREA_COLORS, isoOf, durOf, fmtMin } from '../lib/areaPlan';
+import { AREA_COLORS, isoOf } from '../lib/areaPlan';
 import { hexRgb } from '../ui/widgetColors';
-import { hasFinance, totals, monthKey } from '../lib/finance';
-import { hasSchool, overall, upcoming, daysText, currentSemester, SEMESTER_ES } from '../lib/school';
-import { medilyftArea, sumayArea, ticketsOverview, contentOverview } from '../lib/panels';
 
 // The default widget color of an area follows the hue of the color it already has in the plan; the user can change it per widget.
 export function keyForHex(hex) {
@@ -25,11 +22,10 @@ export function keyForHex(hex) {
   return 'violeta';
 }
 
-const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-// Areas: one card per area with today's progress and what is next. Tap a card to open the board; Life carries Finanzas.
+// Areas: a plain grid, one tile per area with today's progress. Tap a tile to open that area.
 export function AreasView({ plan, onChange, onOpenArea }) {
   const [edit, setEdit] = useState(false);
   const today = isoOf(new Date());
@@ -42,14 +38,6 @@ export function AreasView({ plan, onChange, onOpenArea }) {
       .sort((x, y) => (typeof x.at === 'number' ? x.at : 9999) - (typeof y.at === 'number' ? y.at : 9999));
     return { a, done, total: todayItems.length, open, pending: mine.filter((i) => !i.done).length };
   }), [plan.areas, plan.items, today]);
-  const fin = useMemo(() => {
-    const t = totals(plan, monthKey());
-    return { has: hasFinance(plan), left: t.left, income: t.income };
-  }, [plan]);
-  const sch = useMemo(() => ({ has: hasSchool(plan), ...overall(plan, currentSemester()), semName: SEMESTER_ES[currentSemester()], next: upcoming(plan, today)[0] || null }), [plan, today]);
-  const mlArea = medilyftArea(plan); const smArea = sumayArea(plan);
-  const ml = useMemo(() => (mlArea ? ticketsOverview(plan, mlArea.id) : null), [plan, mlArea]);
-  const sm = useMemo(() => (smArea ? contentOverview(plan, today, smArea.id) : null), [plan, today, smArea]);
   const totalOpen = stats.reduce((n, s) => n + s.open.length, 0);
 
   return (
@@ -68,78 +56,22 @@ export function AreasView({ plan, onChange, onOpenArea }) {
           {edit && <p className="nx-note">Toca una tarjeta para elegir su color. Se guarda en tu cuenta.</p>}
           <p className="nx-sub av-sum">{totalOpen === 0 ? 'Todo al día por hoy.' : `${totalOpen} ${totalOpen === 1 ? 'pendiente' : 'pendientes'} entre todas las áreas.`}</p>
 
-          {stats.map(({ a, done, total, open, pending }) => {
-            const hex = AREA_COLORS[a.c % AREA_COLORS.length];
-            const isLife = a.id === 'life' || /^life$/i.test(a.name);
-            const isSchool = a.id === 'school';
-            const isMl = mlArea && a.id === mlArea.id; const isSm = smArea && a.id === smArea.id;
-            const next = open[0];
-            const hasSub = isLife || isSchool || (isMl && ml) || (isSm && sm);
-            const quiet = total === 0 && !hasSub; // nothing today and no shortcut: a slim row instead of a tall card
-            return (
-              <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className={`av-card${quiet ? ' av-quiet' : ''}`}>
-                <button type="button" className="av-main" onClick={() => onOpenArea(a.id)} aria-label={`Abrir ${a.name}`}>
-                  <Ring frac={total ? done / total : 0} size={quiet ? 40 : 56}>
-                    <b className="av-ringn">{total ? `${done}/${total}` : '–'}</b>
-                  </Ring>
-                  <div className="av-info">
+          <div className="av-grid">
+            {stats.map(({ a, done, total, open }) => {
+              const hex = AREA_COLORS[a.c % AREA_COLORS.length];
+              return (
+                <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className="av-tile">
+                  <button type="button" className="av-main" onClick={() => onOpenArea(a.id)} aria-label={`Abrir ${a.name}`}>
+                    <Ring frac={total ? done / total : 0} size={44}>
+                      <b className="av-ringn">{total ? `${done}/${total}` : '–'}</b>
+                    </Ring>
                     <div className="nx-title">{a.name}</div>
-                    <div className="nx-sub">
-                      {total === 0 ? 'Nada para hoy' : open.length === 0 ? 'Hoy está completo' : `${open.length} por hacer hoy`}
-                      {pending > open.length ? ` · ${pending} en total` : ''}
-                    </div>
-                    {next && (
-                      <div className="av-next">
-                        {typeof next.at === 'number' ? <span className="av-time">{fmtMin(next.at)}–{fmtMin(next.at + durOf(next))}</span> : null}
-                        <span className="av-text">{next.text}</span>
-                      </div>
-                    )}
-                  </div>
-                  <ChevronRight className="av-go" size={18} />
-                </button>
-                {isLife && (
-                  <a className="av-sub" href="/finanzas" onClick={(e) => { if (edit) e.preventDefault(); }}>
-                    <Wallet size={18} />
-                    <span>
-                      <b>Finanzas</b>
-                      <small>{fin.has ? `Te queda ${eur(fin.left)} este mes` : 'Empieza tu presupuesto'}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </a>
-                )}
-                {isMl && ml && (
-                  <a className="av-sub" href="/medilyft" onClick={(e) => { if (edit) e.preventDefault(); }}>
-                    <Ticket size={18} />
-                    <span>
-                      <b>Tickets</b>
-                      <small>{ml.total === 0 ? 'Sin tickets todavía' : ml.counts.attention ? `${ml.counts.attention} ${ml.counts.attention === 1 ? 'espera' : 'esperan'} por ti · ${ml.counts.active} en curso` : `${ml.counts.active} en curso · ${ml.counts.pending} pendientes`}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </a>
-                )}
-                {isSm && sm && (
-                  <a className="av-sub" href="/sumay" onClick={(e) => { if (edit) e.preventDefault(); }}>
-                    <Clapperboard size={18} />
-                    <span>
-                      <b>Contenido</b>
-                      <small>{sm.total === 0 ? 'Sin piezas todavía' : sm.overdue.length ? `${sm.overdue.length} retrasadas · ${sm.pending} por publicar` : `${sm.weekPosted} de ${sm.weekTotal} esta semana · ${sm.pending} por publicar`}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </a>
-                )}
-                {isSchool && (
-                  <a className="av-sub" href="/school" onClick={(e) => { if (edit) e.preventDefault(); }}>
-                    <GraduationCap size={18} />
-                    <span>
-                      <b>Notas y promedio</b>
-                      <small>{sch.next ? `${sch.next.deadline.label} · ${sch.next.course.name} ${daysText(sch.next.days)}` : sch.has && sch.avg !== null ? `Promedio ${sch.semName} ${String(sch.avg).replace('.', ',')} de ${sch.max}` : sch.has ? 'Aún sin notas ni fechas' : 'Carga tus cursos'}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </a>
-                )}
-              </Widget>
-            );
-          })}
+                    <div className="nx-sub">{total === 0 ? 'Nada hoy' : open.length === 0 ? 'Al día' : `${open.length} por hacer`}</div>
+                  </button>
+                </Widget>
+              );
+            })}
+          </div>
           <div className="av-pad" />
         </div>
       </div>
