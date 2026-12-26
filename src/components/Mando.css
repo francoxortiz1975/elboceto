@@ -299,6 +299,7 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .ev-next li.none { grid-template-columns: 1fr; color: var(--mo-mu); }
 .dh-side .ev-next li { grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: .88rem; }
 .dh-side .ev-next li em { display: none; }
+.dh-side .ev-next li.none { grid-template-columns: minmax(0, 1fr); }
 
 /* Metas de la semana: big round check marks, one tap each */
 .hb { display: grid; gap: 14px; }
@@ -338,3 +339,6 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .tc-chip span { font: 500 .72rem var(--mo-m); color: var(--mo-mu); }
 .tc-chip.warm { border-color: var(--mo-or); } .tc-chip.warm span { color: var(--mo-or); }
 .tc-chip:focus-visible { outline: 2px solid var(--mo-cy); outline-offset: 2px; }
+
+/* NowStrip carries its own grid-area (now); inside the main column every block just stacks */
+.dh-main > .nw, .dh-main > * { grid-area: auto; }
