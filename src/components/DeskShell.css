@@ -1,25 +1,48 @@
 /* Computer layout. Everything is inside min-width queries: the phone is untouched. */
+/* Bar colours. Dark values = what was written into the rules before. Light mode swaps them (below); a page that is still dark-only keeps the dark bar. */
+:root {
+  --dk-bg: #070b14; --dk-bd: rgba(255,255,255,.08); --dk-sep: rgba(255,255,255,.07); --dk-brand: #eef2fa; --dk-label: #8391ad;
+  --dk-txt: #b4bcc9; --dk-strong: #fff; --dk-hov: rgba(255,255,255,.05); --dk-hov-2: rgba(255,255,255,.07); --dk-hov-3: rgba(255,255,255,.06);
+  --dk-act-bg: rgba(111,177,255,.16); --dk-act-bd: rgba(111,177,255,.35); --dk-acc: #6fb1ff;
+  --dk-btn-bd: rgba(255,255,255,.1); --dk-show-bg: #0b101b; --dk-show-bd: rgba(255,255,255,.14);
+  --dk-add-bd: rgba(111,177,255,.4); --dk-add-bg: rgba(111,177,255,.12); --dk-add-bg-h: rgba(111,177,255,.22); --dk-stage: #04060b;
+}
+:root[data-theme="light"] {
+  --dk-bg: #F1EDE4; --dk-bd: rgba(24,24,27,.12); --dk-sep: rgba(24,24,27,.1); --dk-brand: #18181B; --dk-label: rgba(24,24,27,.55);
+  --dk-txt: rgba(24,24,27,.74); --dk-strong: #18181B; --dk-hov: rgba(24,24,27,.05); --dk-hov-2: rgba(24,24,27,.07); --dk-hov-3: rgba(24,24,27,.06);
+  --dk-act-bg: rgba(41,86,176,.12); --dk-act-bd: rgba(41,86,176,.32); --dk-acc: #2956b0;
+  --dk-btn-bd: rgba(24,24,27,.16); --dk-show-bg: #FBF9F5; --dk-show-bd: rgba(24,24,27,.2);
+  --dk-add-bd: rgba(41,86,176,.4); --dk-add-bg: rgba(41,86,176,.1); --dk-add-bg-h: rgba(41,86,176,.18); --dk-stage: #F7F4EE;
+}
+/* a page that has not been given the beige look yet (dark-only Noche pages, the MediLyft tickets) keeps the dark bar and stage, in both themes */
+:root[data-theme="light"] body:has(.nx-root:not(.nx-themed):not(.embed), .tk-root:not(.tk-themed)) {
+  --dk-bg: #070b14; --dk-bd: rgba(255,255,255,.08); --dk-sep: rgba(255,255,255,.07); --dk-brand: #eef2fa; --dk-label: #8391ad;
+  --dk-txt: #b4bcc9; --dk-strong: #fff; --dk-hov: rgba(255,255,255,.05); --dk-hov-2: rgba(255,255,255,.07); --dk-hov-3: rgba(255,255,255,.06);
+  --dk-act-bg: rgba(111,177,255,.16); --dk-act-bd: rgba(111,177,255,.35); --dk-acc: #6fb1ff;
+  --dk-btn-bd: rgba(255,255,255,.1); --dk-show-bg: #0b101b; --dk-show-bd: rgba(255,255,255,.14);
+  --dk-add-bd: rgba(111,177,255,.4); --dk-add-bg: rgba(111,177,255,.12); --dk-add-bg-h: rgba(111,177,255,.22); --dk-stage: #04060b;
+}
 .dk-nav, .dk-show { display: none; }
 
 @media (min-width: 900px) {
   .dk-nav { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 216px; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; overflow-y: auto;
-    background: #070b14; border-right: 1px solid rgba(255,255,255,.08); font-family: 'Geist Variable', 'Geist', system-ui, sans-serif; }
-  .dk-brand { color: #eef2fa; text-decoration: none; font-weight: 600; letter-spacing: .14em; font-size: .95rem; padding: 4px 10px 8px; }
+    background: var(--dk-bg); border-right: 1px solid var(--dk-bd); font-family: 'Geist Variable', 'Geist', system-ui, sans-serif; }
+  .dk-brand { color: var(--dk-brand); text-decoration: none; font-weight: 600; letter-spacing: .14em; font-size: .95rem; padding: 4px 10px 8px; }
   .dk-group { display: grid; gap: 2px; }
-  .dk-group + .dk-group { border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
-  .dk-label { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: #8391ad; padding: 0 10px 4px; }
+  .dk-group + .dk-group { border-top: 1px solid var(--dk-sep); padding-top: 12px; }
+  .dk-label { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dk-label); padding: 0 10px 4px; }
   .dk-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; font-family: inherit; cursor: pointer; text-align: left; }
-  .dk-fold:hover { color: #fff; }
+  .dk-fold:hover { color: var(--dk-strong); }
   .dk-fold svg { transition: transform .15s; }
   .dk-fold svg.shut { transform: rotate(-90deg); }
-  .dk-item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 11px; color: #b4bcc9; text-decoration: none; font-size: .88rem; }
-  .dk-item:hover { background: rgba(255,255,255,.05); color: #fff; }
-  .dk-item[aria-current="page"] { background: rgba(111,177,255,.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(111,177,255,.35); }
-  .dk-item:focus-visible { outline: 2px solid #6fb1ff; outline-offset: 2px; }
+  .dk-item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 11px; color: var(--dk-txt); text-decoration: none; font-size: .88rem; }
+  .dk-item:hover { background: var(--dk-hov); color: var(--dk-strong); }
+  .dk-item[aria-current="page"] { background: var(--dk-act-bg); color: var(--dk-strong); box-shadow: inset 0 0 0 1px var(--dk-act-bd); }
+  .dk-item:focus-visible { outline: 2px solid var(--dk-acc); outline-offset: 2px; }
 
   /* the dark pages make room for the bar */
   body.has-desknav .nx-root:not(.embed) { left: 216px; }
-  body.has-desknav .dk-stage { position: fixed; inset: 0 0 0 216px; background: #04060b; }
+  body.has-desknav .dk-stage { position: fixed; inset: 0 0 0 216px; background: var(--dk-stage); }
   /* the bar already goes back everywhere: the arrow in each page header is not needed */
   body.has-desknav .nx-top > a.nx-iconbtn[href="/"] { visibility: hidden; }
 
@@ -40,21 +63,21 @@
 }
 
 @media (min-width: 900px) {
-  .dk-foot { margin-top: auto; display: grid; gap: 8px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
+  .dk-foot { margin-top: auto; display: grid; gap: 8px; border-top: 1px solid var(--dk-sep); padding-top: 12px; }
   .dk-undo { display: grid; grid-template-columns: 1fr 40px; gap: 6px; }
-  .dk-undo button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: transparent; color: #b4bcc9; font: 500 .8rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
-  .dk-undo button:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .dk-undo button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border-radius: 10px; border: 1px solid var(--dk-btn-bd); background: transparent; color: var(--dk-txt); font: 500 .8rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
+  .dk-undo button:hover { background: var(--dk-hov-3); color: var(--dk-strong); }
 }
 
 @media (min-width: 900px) {
   .dk-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .dk-top .dk-brand { padding-bottom: 4px; }
-  .dk-hide, .dk-show { align-items: center; justify-content: center; border-radius: 10px; color: #b4bcc9; cursor: pointer; padding: 0; }
+  .dk-hide, .dk-show { align-items: center; justify-content: center; border-radius: 10px; color: var(--dk-txt); cursor: pointer; padding: 0; }
   .dk-hide { display: flex; flex: none; width: 32px; height: 32px; border: 0; background: transparent; }
-  .dk-hide:hover { background: rgba(255,255,255,.07); color: #fff; }
-  .dk-show { position: fixed; z-index: 1100; left: 12px; top: 14px; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.14); background: #0b101b; }
-  .dk-show:hover { color: #fff; border-color: #6fb1ff; }
-  .dk-hide:focus-visible, .dk-show:focus-visible { outline: 2px solid #6fb1ff; outline-offset: 2px; }
+  .dk-hide:hover { background: var(--dk-hov-2); color: var(--dk-strong); }
+  .dk-show { position: fixed; z-index: 1100; left: 12px; top: 14px; width: 40px; height: 40px; border: 1px solid var(--dk-show-bd); background: var(--dk-show-bg); }
+  .dk-show:hover { color: var(--dk-strong); border-color: var(--dk-acc); }
+  .dk-hide:focus-visible, .dk-show:focus-visible { outline: 2px solid var(--dk-acc); outline-offset: 2px; }
 
   /* hidden: the bar goes, a button brings it back, and every page takes the full width */
   html.dk-hidden .dk-nav { display: none !important; }
@@ -66,8 +89,8 @@
 
 @media (min-width: 900px) {
   .dk-nav > * { flex: none; }
-  .dk-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; border-radius: 11px; border: 1px solid rgba(111,177,255,.4); background: rgba(111,177,255,.12); color: #fff; font: 600 .86rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
-  .dk-add:hover { background: rgba(111,177,255,.22); }
+  .dk-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; border-radius: 11px; border: 1px solid var(--dk-add-bd); background: var(--dk-add-bg); color: var(--dk-strong); font: 600 .86rem 'Geist Variable', system-ui, sans-serif; cursor: pointer; }
+  .dk-add:hover { background: var(--dk-add-bg-h); }
   /* the inbox follows the app theme, not the dark shell */
   .dk-stage.dk-inbox { overflow-y: auto; background: var(--bg-book); }
   body.has-desknav .dk-inbox > * { max-width: 680px; margin-inline: auto; }

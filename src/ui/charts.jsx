@@ -25,7 +25,7 @@ export function GlowLine({ values, width = 300, height = 70, label }) {
       <path d={`${smooth(pts)} L${last[0].toFixed(1)} ${height} L${pts[0][0].toFixed(1)} ${height} Z`} fill={`url(#${uid}b)`} />
       <path className="stroke" d={smooth(pts)} fill="none" stroke={`url(#${uid}a)`} strokeWidth="2.4" strokeLinecap="round" />
       {pts.map((p, i) => <circle key={i} cx={p[0].toFixed(1)} cy={p[1].toFixed(1)} r="3" style={{ fill: 'var(--a1)', opacity: 0.85 }} />)}
-      <circle className="orb" cx={last[0].toFixed(1)} cy={last[1].toFixed(1)} r="5.5" fill="#fff" />
+      <circle className="orb" cx={last[0].toFixed(1)} cy={last[1].toFixed(1)} r="5.5" style={{ fill: 'var(--nx-strong, #fff)' }} />
     </svg>
   );
 }
@@ -38,7 +38,7 @@ export function Ring({ frac, size = 108, children }) {
     <div className="nx-ringbox">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <defs><linearGradient id={uid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" style={{ stopColor: 'var(--a1)' }} /><stop offset="1" style={{ stopColor: 'var(--a2)' }} /></linearGradient></defs>
-        <circle cx={c} cy={c} r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="7" />
+        <circle cx={c} cy={c} r={r} fill="none" style={{ stroke: 'var(--nx-ring, rgba(255,255,255,.08))' }} strokeWidth="7" />
         <circle className="nx-ring-arc" cx={c} cy={c} r={r} fill="none" stroke={`url(#${uid})`} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(C * f).toFixed(1)} ${C.toFixed(1)}`} transform={`rotate(-90 ${c} ${c})`} />
       </svg>
       <div className="mid">{children}</div>
