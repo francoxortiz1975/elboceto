@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { openReel } from '../lib/contentPlan';
+import { deadlinesOn, DEADLINE_KIND_ES } from '../lib/school';
 import { hidesDone, AREA_COLORS, AREA_DRAG_TYPE, addDays, fromIso, isoOf, fmtMin, hasAreaDrag, placeAreaItem, rollingMonth } from '../lib/areaPlan';
 import './MonthCalendar.css';
 
@@ -45,7 +46,13 @@ export function MonthCalendar({ areaPlan, plannerTasks, monthOffset, onOpenDay, 
         key: t.id, item: null, text: t.text, done: !!t.completed, color: null, area: 'Planificador',
         at: Number(t.timeSlot.slice(0, 2)) * 60 + Number(t.timeSlot.slice(3, 5))
       }));
-    return [...fromAreas, ...fromPlanner].sort((x, y) => (x.at ?? 1e6) - (y.at ?? 1e6));
+    // exams and deliveries of School: first in the day, red for an exam and orange for the rest; they are read-only here
+    const fromSchool = deadlinesOn(areaPlan, iso).map(({ course, deadline }) => ({
+      key: `dl:${deadline.id}`, item: null, exam: true, text: `${deadline.label || DEADLINE_KIND_ES[deadline.kind] || 'Fecha'} · ${course.name}`, done: false,
+      color: deadline.kind === 'exam' ? '#ef4444' : '#f59e0b', area: DEADLINE_KIND_ES[deadline.kind] || 'Fecha', note: deadline.note,
+      at: deadline.time && /^\d{1,2}:\d{2}$/.test(deadline.time) ? Number(deadline.time.split(':')[0]) * 60 + Number(deadline.time.split(':')[1]) : null
+    }));
+    return [...fromSchool, ...[...fromAreas, ...fromPlanner].sort((x, y) => (x.at ?? 1e6) - (y.at ?? 1e6))];
   };
 
   const startMove = (e, chip) => {
@@ -117,7 +124,7 @@ export function MonthCalendar({ areaPlan, plannerTasks, monthOffset, onOpenDay, 
                 {shown.map((chip) => (
                   <div
                     key={chip.key}
-                    className={`mc-chip${chip.locked ? ' locked' : ''}${chip.done ? ' done' : ''}${chip.item ? '' : ' plain'}${movingId === chip.key ? ' moving' : ''}`}
+                    className={`mc-chip${chip.locked ? ' locked' : ''}${chip.done ? ' done' : ''}${chip.item ? '' : ' plain'}${chip.exam ? ' exam' : ''}${movingId === chip.key ? ' moving' : ''}`}
                     style={chip.color ? { '--c': chip.color } : undefined}
                     title={`${chip.area}${chip.at !== null ? ` · ${fmtMin(chip.at)}` : ''}${chip.note ? ` · ${chip.note}` : ''}`}
                     onPointerDown={(e) => startMove(e, chip)}

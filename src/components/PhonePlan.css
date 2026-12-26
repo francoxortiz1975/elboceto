@@ -62,3 +62,5 @@
 .pp-wrap { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .pp-wrap > .pp-back { flex: none; min-height: 40px; border: 0; border-bottom: var(--border-hairline); background: var(--bg-note); color: var(--text-ink); font: 500 .84rem var(--font-body); cursor: pointer; }
 .pp-wrap > .pp-fill { flex: 1; min-height: 0; position: relative; overflow: auto; }
+
+.pp-exam { margin: 0 0 6px; padding: 6px 10px; border-left: 3px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 16%, transparent); font-size: 0.85rem; }

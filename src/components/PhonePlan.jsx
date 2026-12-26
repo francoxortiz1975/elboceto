@@ -3,6 +3,7 @@ import { placeFor } from '../lib/settle';
 import { Check, ChevronLeft, ChevronRight, Plus, Grid3x3 } from 'lucide-react';
 import { PlanTabs } from './PlanTabs';
 import { AREA_COLORS, isoOf, addDays, fromIso, fmtMin, dayLabel, hidesDone, toggleHideDone, uid, completePastClasses, isClass } from '../lib/areaPlan';
+import { deadlinesOn, DEADLINE_KIND_ES } from '../lib/school';
 import './PhonePlan.css';
 
 // Board, week and month made for a thumb: one area per screen on the board; on the calendars a small overview on top and the
@@ -159,10 +160,11 @@ export function PhoneCalendar({ plan: raw, onChange, mode, onTabChange, onOpenDa
           {LETTERS.map((l) => <em key={l}>{l}</em>)}
           {cells.map((d) => {
             const dots = [...new Set(byDay(d).filter((i) => !i.done).map((i) => i.area))];
+            const dl = deadlinesOn(plan, d);
             return (
               <button type="button" key={d} aria-pressed={d === day} aria-label={`${dayLabel(d)}: ${byDay(d).length} bloques`} className={`${d.slice(0, 7) !== day.slice(0, 7) ? 'out' : ''}${d === today ? ' today' : ''}`} onClick={() => setDay(d)}>
                 {Number(d.slice(8))}
-                <span>{dots.slice(0, 4).map((id) => <i key={id} style={{ background: colorOf(areaOf(id)) }} />)}</span>
+                <span>{dl.length > 0 && <i title={dl.map((x) => x.course.name).join(', ')} style={{ background: dl.some((x) => x.deadline.kind === 'exam') ? '#ef4444' : '#f59e0b' }} />}{dots.slice(0, dl.length ? 3 : 4).map((id) => <i key={id} style={{ background: colorOf(areaOf(id)) }} />)}</span>
               </button>
             );
           })}
@@ -188,7 +190,10 @@ export function PhoneCalendar({ plan: raw, onChange, mode, onTabChange, onOpenDa
       ) : (
         <div className="pp-daylist">
           <div className="pp-dayhead"><h3>{day === today ? 'Hoy · ' : ''}{dayLabel(day)} · {list.length}</h3><button type="button" onClick={() => onOpenDay(day)}>Abrir el día →</button></div>
-          {shown.length === 0 && <p className="pp-empty">{list.length ? 'Todo hecho ✓' : 'Nada este día.'}</p>}
+          {deadlinesOn(plan, day).map(({ course, deadline }) => (
+            <p key={deadline.id} className="pp-exam" style={{ '--c': deadline.kind === 'exam' ? '#ef4444' : '#f59e0b' }}><b>{DEADLINE_KIND_ES[deadline.kind] || 'Fecha'}</b> · {course.name}{deadline.time ? ` · ${deadline.time}` : ''}{deadline.label && deadline.label !== DEADLINE_KIND_ES[deadline.kind] ? ` · ${deadline.label}` : ''}</p>
+          ))}
+          {shown.length === 0 && deadlinesOn(plan, day).length === 0 && <p className="pp-empty">{list.length ? 'Todo hecho ✓' : 'Nada este día.'}</p>}
           <ul>{shown.map((i) => <Row key={i.id} item={i} color={colorOf(areaOf(i.area))} area={areaOf(i.area).name} onToggle={() => toggle(i)} onOpen={() => onOpenDay(day)} />)}</ul>
           {list.length > shown.length && <button type="button" className="pp-showdone" onClick={() => onChange(toggleHideDone)}>Mostrar {list.length - shown.length} hechas</button>}
         </div>

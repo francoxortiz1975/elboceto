@@ -38,3 +38,5 @@
   .mc-more { padding: 0; font-size: 0.58rem; line-height: 8px; }
   .mc-more-label { display: none; }
 }
+
+.mc-chip.exam { font-weight: 600; background: color-mix(in srgb, var(--c) 22%, var(--bg-note)); }

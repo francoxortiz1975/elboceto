@@ -229,6 +229,12 @@ export function upcoming(plan, today, { withPast = false } = {}) {
   }));
   return out.sort((a, b) => a.days - b.days || (a.deadline.time || '99:99').localeCompare(b.deadline.time || '99:99'));
 }
+// The deadlines that fall on one day (exams first), so the month calendars can draw them: [{ course, deadline }]
+export function deadlinesOn(plan, iso) {
+  const out = [];
+  schoolOf(plan).courses.forEach((course) => (course.deadlines || []).forEach((deadline) => { if (deadline.date === iso) out.push({ course, deadline }); }));
+  return out.sort((a, b) => (a.deadline.kind === 'exam' ? 0 : 1) - (b.deadline.kind === 'exam' ? 0 : 1) || (a.deadline.time || '99:99').localeCompare(b.deadline.time || '99:99'));
+}
 export const nextDeadline = (course, today) => (course.deadlines || []).map((deadline) => ({ deadline, days: daysUntil(deadline.date, today) })).filter((x) => x.days >= 0).sort((a, b) => a.days - b.days)[0] || null;
 // The next date set on a part of the evaluation (or the latest one when all are past), so a slot can show it.
 export function partDeadline(course, partId, today) {
