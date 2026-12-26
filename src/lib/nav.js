@@ -4,8 +4,7 @@ import { LayoutDashboard, Sun, Layers, Sparkles, Target, Inbox, GraduationCap, S
 
 export const DAILY = [
   { label: 'Inicio', icon: LayoutDashboard, href: '/inicio' },
-  { label: 'Hoy', icon: Sun, href: '/?view=planner&tab=day' },
-  { label: 'IRIS', icon: Sparkles, href: '/iris' }
+  { label: 'Hoy', icon: Sun, href: '/?view=planner&tab=day' }
 ];
 
 // `view` is a screen the phone app opens without reloading; `phone` is its address there when it differs.
@@ -36,6 +35,7 @@ const ALL_GROUPS = [
   // Small and at the end, no title. The motor (rules of the planner) is apart from the planner views.
   { title: '', items: [
     { label: 'Future projects', icon: Lightbulb, href: '/proyectos' },
+    { label: 'IRIS', icon: Sparkles, href: '/iris' },
     { label: 'Motor', icon: Cog, href: '/?view=planner&tab=motor' }
   ] },
   // Not in the menu for now (see HIDDEN): their pages and data are still there.
