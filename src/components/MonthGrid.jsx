@@ -93,7 +93,7 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
   return (
     <div className={`ap-root mg${compact ? ' compact' : ''}`}>
       <div className="ap-head">
-        <h1 className="font-title">30 días</h1>
+        <h1 className="font-title">Tablero</h1>
         <span className="ap-sub">{dayLabel(rows[0].day)} → {dayLabel(rows[rows.length - 1].day)} · {rows.reduce((s, r) => s + r.dev, 0)} de desarrollo</span>
       </div>
       <div className="ap-filters">

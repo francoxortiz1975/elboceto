@@ -1803,3 +1803,6 @@ h3,
   .block-checkmark { position: relative; }
   .block-checkmark::before { content: ""; position: absolute; inset: -12px; }
 }
+
+/* The side bar has Deshacer / Rehacer: the same pair in the floating bar was the same control twice. It returns when the side bar is hidden. */
+@media (min-width: 900px) { html:not(.dk-hidden) .dock-undo { display: none; } }

@@ -251,14 +251,14 @@ export function DesktopAppLayout({
         </>)}
 
         {/* 2. Undo & Redo */}
-        <button className="dock-icon-btn" onClick={handleUndo} title="Deshacer (Cmd+Z)">
+        <button className="dock-icon-btn dock-undo" onClick={handleUndo} title="Deshacer (Cmd+Z)">
           <Undo2 size={13} />
         </button>
-        <button className="dock-icon-btn" onClick={handleRedo} title="Rehacer (Cmd+Shift+Z)">
+        <button className="dock-icon-btn dock-undo" onClick={handleRedo} title="Rehacer (Cmd+Shift+Z)">
           <Redo2 size={13} />
         </button>
 
-        <div className="dock-divider" />
+        <div className="dock-divider dock-undo" />
 
         {activeView !== 'planner' && (
           <>

@@ -451,7 +451,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
   return (
     <div className={`ap-root${compact ? ' compact' : ''}`} style={{ '--row': `${ROW_PX}px` }}>
       <div className="ap-head">
-        <h1 className="font-title">Plan por áreas</h1>
+        <h1 className="font-title">Hoy</h1>
         <span className="ap-sub">{areaMode ? 'tiempo ↓ · áreas →' : 'día completo'}</span>
         {onBack && (
           <button className="ap-btn ap-back" onClick={onBack}>

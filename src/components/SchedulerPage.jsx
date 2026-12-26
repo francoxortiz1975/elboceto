@@ -85,7 +85,7 @@ export function SchedulerPage({ plan, onChange, onBack, compact, tab, onTabChang
   return (
     <div className={`ap-root sc-root${compact ? ' compact' : ''}`}>
       <div className="ap-head">
-        <h1 className="font-title">Motor de planificación</h1>
+        <h1 className="font-title">Motor</h1>
         <span className="ap-sub">perfil · reglas · pesos</span>
         {onBack && (
           <button className="ap-btn ap-back" onClick={onBack}>

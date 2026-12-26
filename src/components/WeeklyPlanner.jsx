@@ -449,7 +449,7 @@ export function WeeklyPlanner({
       {/* Header */}
       <div className="wk-head" style={{ borderBottom: 'var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(var(--book-rgb), 0.97)', backdropFilter: 'blur(8px)', zIndex: 10, flexShrink: 0, position: 'relative' }}>
         <div className="wk-head-left" style={{ display: 'flex', alignItems: 'center' }}>
-          <span className="brand-title wk-title">{mode === 'week' ? 'Plan semanal' : 'Plan mensual'}</span>
+          <span className="brand-title wk-title">{mode === 'week' ? 'Semana' : 'Mes'}</span>
 
           {/* Month Switcher Controls */}
           {mode === 'month' && (
