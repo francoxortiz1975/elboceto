@@ -4,7 +4,6 @@ import {
   Sun,
   Gauge,
   LayoutGrid,
-  CalendarDays,
   Menu
 } from 'lucide-react';
 import { DocumentBoardView } from '../components/DocumentBoardView';
@@ -194,14 +193,13 @@ export function MobileAppLayout({
         )}
       </div>
 
-      {/* Mobile dock: the places you live in (Inicio, Hoy, Áreas, Semana), and writing something down in the middle. Inbox, Notas and Lienzo are in the menu. */}
+      {/* Mobile dock: the places you live in (Inicio, Hoy, Áreas), and writing something down in the middle. Inbox, Notas and Lienzo are in the menu. */}
       <nav className={`mobile-nav-bar${dark ? ' nx-dark' : ''}`} aria-label="Navegación">
         {[
           ['home', 'Inicio', Gauge, activeView === 'home', () => setActiveView('home')],
-          ['day', 'Hoy', Sun, activeView === 'planner' && planTab !== 'week', () => { setPlanTab('day'); setActiveView('planner'); }],
+          ['day', 'Hoy', Sun, activeView === 'planner', () => { setPlanTab('day'); setActiveView('planner'); }],
           null,
-          ['areas', 'Áreas', LayoutGrid, activeView === 'areas', () => setActiveView('areas')],
-          ['week', 'Semana', CalendarDays, activeView === 'planner' && planTab === 'week', () => { setPlanTab('week'); setActiveView('planner'); }]
+          ['areas', 'Áreas', LayoutGrid, activeView === 'areas', () => setActiveView('areas')]
         ].map((t) => (t ? (
           <button key={t[0]} type="button" className={`btn-icon ${t[3] ? 'active' : ''}`} onClick={t[4]} aria-current={t[3] ? 'page' : undefined}>
             {React.createElement(t[2], { size: 18, strokeWidth: 1.7 })}
