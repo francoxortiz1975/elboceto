@@ -246,3 +246,20 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
   .nx-root .mo-map.compact .mo-pillnode { position: static; transform: none; }
 }
 .mo-auto { display: inline-block; margin-left: 6px; font: 500 .62rem var(--mo-m); font-style: normal; color: var(--mo-cy); border: 1px solid color-mix(in srgb, var(--mo-cy) 45%, transparent); border-radius: 999px; padding: 0 6px; vertical-align: middle; }
+
+/* Esta semana: one block per day with the real list (hour, name, area colour) */
+.wg-days { display: grid; gap: 2px; }
+.wg-day { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 6px 4px; border-top: 1px solid rgba(130,180,255,.1); }
+.wg-day.now { background: rgba(111,177,255,.1); border-radius: 6px; }
+.wg-day.past { opacity: .6; }
+.wg-head { font: 500 .72rem var(--mo-m); color: var(--mo-mu); display: flex; flex-direction: column; gap: 2px; }
+.wg-day.now .wg-head { color: var(--mo-cy); }
+.wg-head em { font-style: normal; font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; }
+.wg-day ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; min-width: 0; }
+.wg-day li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: .8rem; line-height: 1.3; padding-left: 7px; border-left: 3px solid var(--c, transparent); }
+.wg-day li.done .wg-x { text-decoration: line-through; opacity: .55; }
+.wg-day li.cls .wg-x::after { content: ' · clase'; color: var(--mo-mu); font-size: .7rem; }
+.wg-t { font: 500 .68rem var(--mo-m); color: var(--mo-mu); }
+.wg-x { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-dl .wg-x { font-weight: 600; }
+.wg-more, .wg-free { border-left: 0 !important; padding-left: 0 !important; display: block !important; color: var(--mo-mu); font-size: .72rem !important; }

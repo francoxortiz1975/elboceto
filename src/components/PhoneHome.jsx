@@ -167,7 +167,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
 
         {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
         <WeekGlance plan={plan} now={now} onOpen={() => onGo('week')} />
-        <GoalTimeline plan={plan} now={now} onChange={onChange} />
+        {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
 
         <button type="button" className="mo-w ph-link" onClick={() => onGo('iris')}>
           <span><span className="mo-h">IRIS</span><span>{next ? `Siguiente: ${(next.item.dev && next.item.dev.code) || next.item.text}` : 'Nada en cola'}</span><small className="mo-mu">{next ? when(next.item, today) : ''}{unclosed ? `${next ? ' · ' : ''}${unclosed} sin cerrar` : ''}</small></span>

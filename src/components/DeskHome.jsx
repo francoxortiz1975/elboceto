@@ -98,7 +98,7 @@ export function DeskHome({ plan, onChange }) {
           ))}
         </div>
         <WeekGlance plan={plan} now={now} />
-        <GoalTimeline plan={plan} now={now} onChange={onChange} />
+        {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
       </div>
 
       <div className="mo-col mo-r">
