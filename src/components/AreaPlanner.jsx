@@ -9,6 +9,7 @@ import { mealRows, answer as answerMeal, setMealTime, SLOTS as MEAL_SLOTS } from
 import { PendingShelf } from './PendingShelf';
 import { getScheduler, kindDur } from '../lib/scheduler/config';
 import { PlanTabs } from './PlanTabs';
+import { DeadlineStrip } from './DeadlineStrip';
 import './AreaPlanner.css';
 
 const LAST_BLOCK_START = DAY_TO - SNAP;
@@ -497,6 +498,7 @@ export function AreaPlanner({ plan, onChange, onBack, compact, tab, onTabChange,
         )}
       </div>
 
+      <DeadlineStrip plan={plan} days={[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i))} />
       <PendingShelf plan={plan} onChange={mutate} />
 
       <div className="ap-wrap" ref={wrapRef} onPointerDownCapture={(e) => { lastPointer.current = e.pointerType || 'mouse'; }}>

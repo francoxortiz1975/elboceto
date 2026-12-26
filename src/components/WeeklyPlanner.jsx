@@ -1,6 +1,8 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { PendingShelf } from './PendingShelf';
 import { shelfKind } from '../lib/shelf';
+import { deadlinesOn, DEADLINE_KIND_ES } from '../lib/school';
+import './MonthGrid.css';
 import {
   ChevronLeft,
   ChevronRight,
@@ -616,6 +618,22 @@ export function WeeklyPlanner({
               </div>
             ))}
           </div>
+
+          {/* Exams and deliveries of School, read from School: one row under the day names when the week has any */}
+          {visibleDays.some((d) => deadlinesOn(areaPlan, d.isoDate).length > 0) && (
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? `48px repeat(${visibleDays.length}, 1fr)` : '48px repeat(7, 1fr)', borderBottom: 'var(--border-hairline)', flexShrink: 0 }}>
+              <div className="font-mono" style={{ fontSize: '0.55rem', color: 'var(--text-subtle)', padding: '8px 4px 0 2px', textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Fechas</div>
+              {visibleDays.map((day) => (
+                <div key={day.key} style={{ borderLeft: 'var(--border-hairline)', padding: '4px 4px 1px', minWidth: 0 }}>
+                  {deadlinesOn(areaPlan, day.isoDate).map(({ course, deadline }) => (
+                    <div key={`dl:${deadline.id}`} className={`mg-dl${deadline.kind === 'exam' ? ' exam' : ''}`} title={deadline.note || ''}>
+                      {deadline.time && /^\d{1,2}:\d{2}$/.test(deadline.time) && <b>{deadline.time}</b>} {deadline.label || DEADLINE_KIND_ES[deadline.kind] || 'Fecha'} · {course.name}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Area items without a time of day */}
           {(() => {

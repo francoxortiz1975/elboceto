@@ -10,6 +10,7 @@ import { WhenPicker, slotFor } from './WhenPicker';
 import { placeFor } from '../lib/settle';
 import { openReel } from '../lib/contentPlan';
 import { PlanTabs } from './PlanTabs';
+import { DeadlineStrip } from './DeadlineStrip';
 import { DayRows, StyleToggle, useDayStyle } from './DayRows';
 import { dragTime } from '../lib/dayLine';
 import './MobileDayView.css';
@@ -322,6 +323,7 @@ export function MobileDayView({ plan, onChange, tab, onTabChange, initialDay, on
         onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
         onClickCapture={swallowSwipeClick}
       >
+        <DeadlineStrip plan={plan} days={[viewDay]} withDay={false} />
         {shownOverdue.length > 0 && (
           <section aria-label="Pendientes de días anteriores">
             <h2 className="md-sec">De días anteriores <b>{shownOverdue.length}</b></h2>
