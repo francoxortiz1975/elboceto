@@ -16,6 +16,7 @@ import { HomeDay } from './HomeDay';
 import { isBackstage } from './MobileDayView';
 import { GoalTimeline } from './GoalTimeline';
 import { AreaGoals } from './AreaGoals';
+import { SHOW_GOALS } from '../lib/nav';
 import { AREA_COLORS, isoOf, fmtMin, dayLabel, hidesDone, toggleHideDone, uid } from '../lib/areaPlan';
 import { WhenPicker, slotFor } from './WhenPicker';
 import { addInbox, inboxOf } from '../lib/inbox';
@@ -164,7 +165,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
           </div>
         </Card>
 
-        <TodayActions plan={plan} today={today} onChange={onChange} />
+        {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
         <WeekGlance plan={plan} now={now} onOpen={() => onGo('week')} />
         <GoalTimeline plan={plan} now={now} onChange={onChange} />
 
@@ -190,8 +191,8 @@ export function PhoneHome({ plan, onChange, onGo }) {
 
       {sel && (
         <Sheet title={sel.name} color={color(sel.area)} note={`${sel.open} abiertas`} onClose={() => setPicked(null)}>
-          <h3 className="ph-sub">Objetivos</h3>
-          <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} />
+          {SHOW_GOALS && <><h3 className="ph-sub">Objetivos</h3>
+          <AreaGoals key={sel.id} plan={plan} areaId={sel.id} areaName={sel.name} onChange={onChange} /></>}
           <h3 className="ph-sub">Lo que viene</h3>
           {sel.upcoming.length === 0 && <div className="mo-mu">Nada con fecha por delante.</div>}
           <ul className="mo-list" style={{ '--k': '108px' }}>{sel.upcoming.map((i) => <li key={i.id}><span className="mo-mu mo-mono">{when(i, today)}</span><span>{i.text}</span></li>)}</ul>

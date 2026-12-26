@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { NowStrip } from './NowStrip';
 import { TodayActions, GroceryCard } from './TodayActions';
 import { AreaDrawer } from './AreaDrawer';
+import { SHOW_GOALS } from '../lib/nav';
 import { SavingsPanel } from './SavingsPanel';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
@@ -101,7 +102,7 @@ export function DeskHome({ plan, onChange }) {
       </div>
 
       <div className="mo-col mo-r">
-        <TodayActions plan={plan} today={today} onChange={onChange} />
+        {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
         <Card href="/?view=planner&tab=day" title={`Lo que queda hoy · ${shown.length}`}>
           {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
           {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}

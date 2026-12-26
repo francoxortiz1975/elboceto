@@ -10,7 +10,11 @@ export const DAILY = [
 ];
 
 // `view` is a screen the phone app opens without reloading; `phone` is its address there when it differs.
-export const GROUPS = [
+// Hidden for now to keep the app simple: their pages and data stay, only the menu entries (and the goals cards on Inicio) are off.
+// To show one again, take its name out of HIDDEN.
+export const HIDDEN = ['Objetivos', 'Notas', 'Lienzo'];
+export const SHOW_GOALS = !HIDDEN.includes('Objetivos');
+const ALL_GROUPS = [
   { title: 'Planificar', items: [
     { label: 'Planificador', icon: CalendarRange, href: '/?view=planner&tab=board', view: 'plan' },
     { label: 'Objetivos', icon: Target, href: '/objetivos' },
@@ -32,3 +36,4 @@ export const GROUPS = [
     { label: 'Future projects', icon: Lightbulb, href: '/proyectos' }
   ] }
 ];
+export const GROUPS = ALL_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !HIDDEN.includes(i.label)) })).filter((g) => g.items.length);
