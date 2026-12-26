@@ -3,8 +3,7 @@
 import { LayoutDashboard, Sun, Layers, Sparkles, Target, Inbox, GraduationCap, Stethoscope, Clapperboard, Wallet, ShoppingBasket, TrainFront, Utensils, FileText, PenLine, Lightbulb, CalendarDays, CalendarRange, Kanban, Cog } from 'lucide-react';
 
 export const DAILY = [
-  { label: 'Inicio', icon: LayoutDashboard, href: '/inicio' },
-  { label: 'Hoy', icon: Sun, href: '/?view=planner&tab=day' }
+  { label: 'Inicio', icon: LayoutDashboard, href: '/inicio' }
 ];
 
 // `view` is a screen the phone app opens without reloading; `phone` is its address there when it differs.
@@ -13,8 +12,9 @@ export const DAILY = [
 export const HIDDEN = ['Objetivos', 'Notas', 'Lienzo'];
 export const SHOW_GOALS = !HIDDEN.includes('Objetivos');
 const ALL_GROUPS = [
-  // The planner is one place with four looks (Hoy is the first, up in the daily block). Each look opens the planner on that tab.
+  // The planner is one place with four looks (Hoy, Semana, Mes, Tablero). Each look opens the planner on that tab.
   { title: 'Planificador', items: [
+    { label: 'Hoy', icon: Sun, href: '/?view=planner&tab=day' },
     { label: 'Semana', icon: CalendarDays, href: '/?view=planner&tab=week' },
     { label: 'Mes', icon: CalendarRange, href: '/?view=planner&tab=month' },
     { label: 'Tablero', icon: Kanban, href: '/?view=planner&tab=grid30' },
