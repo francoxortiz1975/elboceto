@@ -47,3 +47,9 @@
   .mg-x { display: none; } /* deleting by finger goes through the bar, so a brush cannot erase */
   .mg-add { opacity: 0.55; }
 }
+
+/* exams and deliveries of School: red for an exam, amber for the rest; they are read from School and not dragged here */
+.mg-dl { margin: 0 0 3px; padding: 3px 6px; border-radius: 5px; border-left: 3px solid var(--mg-dl-c); background: color-mix(in srgb, var(--mg-dl-c) 16%, transparent); font-size: .74rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.mg-dl b { font-variant-numeric: tabular-nums; margin-right: 2px; }
+:root:not([data-theme="light"]) .mg-dl { --mg-dl-c: #f59e0b; } :root:not([data-theme="light"]) .mg-dl.exam { --mg-dl-c: #ef4444; }
+:root[data-theme="light"] .mg-dl { --mg-dl-c: #b45309; color: var(--text-ink); } :root[data-theme="light"] .mg-dl.exam { --mg-dl-c: #b91c1c; }

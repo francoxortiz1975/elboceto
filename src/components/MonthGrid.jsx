@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AREA_COLORS, hidesDone, toggleHideDone, pickArea, placeAreaItem, isoOf, fromIso, dayLabel, fmtMin, durLabel, durOf, isAuto, completePastClasses, uid } from '../lib/areaPlan';
 import { placeFor } from '../lib/settle';
 import { monthGrid } from '../lib/monthGrid';
+import { deadlinesOn, schoolAreaId, DEADLINE_KIND_ES } from '../lib/school';
 import { PlanTabs } from './PlanTabs';
 import './AreaPlanner.css';
 import './MonthGrid.css';
@@ -28,6 +29,7 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
   const today = isoOf(now);
   const areas = plan.areas.filter((a) => !plan.hidden.includes(a.id));
   const rows = monthGrid(plan, today, { devOnly });
+  const schoolId = schoolAreaId(plan); // exams and deliveries of School show in its column, first in the day, read-only
   const item = open ? plan.items.find((i) => i.id === open) : null;
   const patch = (id, p) => onChange((prev) => ({ ...prev, items: prev.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }));
   const move = (id, day, area) => onChange((prev) => {
@@ -133,6 +135,11 @@ export function MonthGrid({ plan: raw, onChange, tab, onTabChange, compact }) {
                       key={a.id} data-cell={key} className={drag && drag.over === key ? 'over' : ''} style={{ '--c': colorOf(a) }}
                       onClick={(e) => { if (e.target === e.currentTarget && !moved.current) setAdding(key); moved.current = false; }}
                     >
+                      {a.id === schoolId && deadlinesOn(plan, r.day).map(({ course, deadline }) => (
+                        <div key={`dl:${deadline.id}`} className={`mg-dl${deadline.kind === 'exam' ? ' exam' : ''}`} title={deadline.note || ''}>
+                          {deadline.time && /^\d{1,2}:\d{2}$/.test(deadline.time) && <b>{deadline.time}</b>} {deadline.label || DEADLINE_KIND_ES[deadline.kind] || 'Fecha'} · {course.name}
+                        </div>
+                      ))}
                       {(r.cells[a.id] || []).map((it) => (
                         <div className="mg-wrap" key={it.id}>
                         <button
