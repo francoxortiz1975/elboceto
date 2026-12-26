@@ -287,8 +287,15 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
   .wg-days.h .wg-x { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .76rem; }
 }
 
-/* Próximas evaluaciones: just the list of the next 30 days */
-.nx-root a.mo-eval { display: grid; gap: 8px; text-decoration: none; color: inherit; }
+/* Próximas evaluaciones: the calendar and, under it, the list of the next 30 days */
+.nx-root a.mo-eval { display: grid; gap: 10px; text-decoration: none; color: inherit; }
+.ev-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ev-h { text-align: center; font: 500 .62rem var(--mo-m); color: var(--mo-mu); }
+.ev-d { height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: .84rem; }
+.ev-d.past { opacity: .45; }
+.ev-d.now { background: color-mix(in srgb, var(--mo-cy) 85%, transparent); color: var(--mo-panel); font-weight: 700; opacity: 1; }
+.ev-d.exam { background: color-mix(in srgb, var(--mo-red) 24%, transparent); color: var(--mo-red); font-weight: 700; }
+.ev-d.other { background: color-mix(in srgb, var(--mo-or) 24%, transparent); color: var(--mo-or); font-weight: 700; }
 .nx-root a.mo-eval:hover { border-color: var(--mo-cy); }
 .ev-next { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
 .ev-next li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(var(--nx-line), .14); font-size: .95rem; }

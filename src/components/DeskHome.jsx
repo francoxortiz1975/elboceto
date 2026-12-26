@@ -4,17 +4,15 @@ import { NowStrip } from './NowStrip';
 import { TodayActions } from './TodayActions';
 import { AreaDrawer } from './AreaDrawer';
 import { SHOW_GOALS } from '../lib/nav';
-import { SavingsPanel } from './SavingsPanel';
 import '@fontsource-variable/geist';
 import '../ui/noche.css';
 import './Mando.css';
 import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
 import { ToolChips } from './ToolChips';
-import { groceryOf } from '../lib/grocery';
+import { MoneyCard } from './MoneyCard';
 import { AREA_COLORS, isoOf, fmtMin, dayLabel } from '../lib/areaPlan';
 import { addInbox, inboxSorted } from '../lib/inbox';
 import { hasSchool } from '../lib/school';
-import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 import { medilyftArea, ticketsOverview } from '../lib/panels';
 import { mapNodes, todayBlocks, sleepLeft } from '../lib/mando';
 import { runs, nextRun } from '../lib/irisControl';
@@ -26,7 +24,6 @@ import { HomeDay } from './HomeDay';
 import { isBackstage } from './MobileDayView';
 import { GoalTimeline } from './GoalTimeline';
 
-const eur = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n))} €`;
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const when = (i, today) => `${i.day === today ? 'hoy' : dayLabel(i.day)}${typeof i.at === 'number' ? ` ${fmtMin(i.at)}` : ''}`;
@@ -44,8 +41,6 @@ export function DeskHome({ plan, onChange }) {
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const shown = day.list.filter((i) => !i.done && !isBackstage(i));
   const inbox = inboxSorted(plan);
-  const groceryNeed = groceryOf(plan).items.filter((i) => i.need);
-  const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
   const ml = medilyftArea(plan);
   const tk = ml ? ticketsOverview(plan, ml.id) : null;
   const next = nextRun(plan);
@@ -82,26 +77,7 @@ export function DeskHome({ plan, onChange }) {
         {hasSchool(plan) && <EvalStrip plan={plan} now={now} />}
         <Tempo now={now} plan={plan} />
         <ClaudeUsage plan={plan} now={now} />
-        <section className="mo-w mo-money">
-          <h2 className="mo-h">Dinero</h2>
-          {fin && (
-            <a className="mny-row" href="/finanzas">
-              <span className="mny-k">{monthLabel(monthKey())}</span>
-              <strong style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</strong>
-              <span className="mo-mu">quedan de {eur(fin.income)}</span>
-              <span className="mo-meter" style={{ '--c': 'var(--mo-or)' }}><b style={{ width: `${fin.income > 0 ? Math.min(100, (fin.spend / fin.income) * 100) : 0}%` }} /></span>
-            </a>
-          )}
-          <a className="mny-row" href="/super">
-            <span className="mny-k">Súper</span>
-            <span>{groceryNeed.length ? `${groceryNeed.length} en la lista` : 'Lista vacía'}</span>
-            <span className="mo-mu">{groceryNeed.slice(0, 3).map((i) => i.name).join(', ')}{groceryNeed.length > 3 ? '…' : ''}</span>
-          </a>
-          <div className="mny-row">
-            <span className="mny-k">Ahorro total</span>
-            <SavingsPanel plan={plan} onChange={onChange} compact />
-          </div>
-        </section>
+        <MoneyCard plan={plan} onChange={onChange} />
         <section className="mo-w">
           <h2 className="mo-h">Inbox · {inbox.length}</h2>
           <form className="mo-capture" onSubmit={capture}>
