@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Gauge, Sun, LayoutGrid, Sparkles, Plus, Menu } from 'lucide-react';
+import { Gauge, Sun, LayoutGrid, CalendarDays, Plus, Menu } from 'lucide-react';
 import { MobileMenu } from './MobileMenu';
 import { Capture } from './PhoneHome';
 import { hidesDone, toggleHideDone } from '../lib/areaPlan';
@@ -21,7 +21,7 @@ export function PhonePageDock({ tools }) {
         {link('/?view=planner&tab=day', 'Hoy', Sun)}
         <button type="button" className="btn-icon ph-add" onClick={() => setCapture(true)} aria-label="Añadir una tarea" aria-haspopup="dialog"><Plus size={24} /></button>
         {link('/?view=areas', 'Áreas', LayoutGrid)}
-        {link('/?view=iris', 'IRIS', Sparkles)}
+        {link('/?view=planner&tab=week', 'Semana', CalendarDays)}
       </nav>
       {menu && (
         <MobileMenu
