@@ -4,21 +4,21 @@
 .wk-nums b { display: block; font-size: 1.5rem; font-weight: 500; }
 .wk-nums span { font-size: .72rem; opacity: .65; }
 .wk-area { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .82rem; padding: 4px 0; }
-.wk-area i { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.05); }
+.wk-area i { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: rgba(var(--nx-w),.05); }
 .wk-area u { display: block; height: 100%; }
 .wk-area em { font-style: normal; font-size: .74rem; opacity: .7; }
 .wk-grid { display: grid; grid-template-columns: 26px repeat(7, minmax(0, 1fr)); gap: 3px; }
 .wk-hours { position: relative; margin-top: 20px; }
 .wk-hours span { position: absolute; font-size: .66rem; opacity: .55; }
 .wk-col small { display: block; height: 20px; text-align: center; opacity: .6; }
-.wk-col small.now { opacity: 1; color: #6fb1ff; }
-.wk-col > div { position: relative; background: rgba(255,255,255,.03); border-radius: 6px; }
+.wk-col small.now { opacity: 1; color: var(--mo-cy); }
+.wk-col > div { position: relative; background: rgba(var(--nx-w),.03); border-radius: 6px; }
 .wk-block { position: absolute; box-sizing: border-box; border: 1px solid var(--c); border-radius: 4px; background: none; color: inherit; padding: 0 2px; overflow: hidden; cursor: pointer; font: inherit; text-align: left; }
 .wk-block.done { background: var(--c); color: #fff; }
 .wk-block.sel { outline: 2px solid #fff; }
 .wk-block span { display: block; font-size: .62rem; line-height: 1.25; overflow: hidden; }
 .wk-pick { font-size: .76rem; margin: 10px 0 0; }
-.wk-lesson { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: .86rem; }
+.wk-lesson { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid rgba(var(--nx-w),.08); font-size: .86rem; }
 .wk-lesson b { font-weight: 500; }
 .wk-lesson span { font-size: .76rem; }
 @media (max-width: 560px) { .wk-block span { display: none; } }

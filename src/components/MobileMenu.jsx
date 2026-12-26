@@ -42,7 +42,7 @@ export function MobileMenu({ onClose, onGo, hideDone, onToggleHideDone, theme, o
             <span className={`mm-switch${hideDone ? ' on' : ''}`} aria-hidden="true"><i /></span>
           </button>
           <div className="mm-row mm-static">
-            <Sun size={20} /><span>Apariencia<small>Las pantallas oscuras (Áreas, IRIS, Finanzas, School) siguen oscuras</small></span><span />
+            <Sun size={20} /><span>Apariencia<small>Sigue al sistema, o fija claro u oscuro</small></span><span />
           </div>
           <div className="mm-seg" role="group" aria-label="Apariencia">
             {[['system', 'Sistema', Monitor], ['light', 'Claro', Sun], ['dark', 'Oscuro', Moon]].map(([k, label, Ic]) => (

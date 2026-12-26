@@ -29,3 +29,14 @@
   body:has(.md-fab) .iv-bubble { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); } /* above the day's own "Añadir" */
   .iv-panel { top: auto; left: 8px; right: 8px; width: auto; height: 46dvh; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; box-shadow: 0 -12px 40px -16px rgba(0, 0, 0, .8); }
 }
+
+/* beige: the bubble and the panel follow the theme, over any screen (all of them have a beige look now) */
+:root[data-theme="light"] .iv-bubble { background: #2956b0; box-shadow: 0 10px 24px -10px rgba(24, 24, 27, .45); }
+:root[data-theme="light"] .iv-panel { background: #FBF9F5; border-left-color: rgba(24, 24, 27, .14); color: #18181B; }
+:root[data-theme="light"] .iv-panel select, :root[data-theme="light"] .iv-panel input:not([type="checkbox"]), :root[data-theme="light"] .iv-panel button { background: #fff; border-color: rgba(24, 24, 27, .18); }
+:root[data-theme="light"] .iv-panel .iv-call { background: #2956b0; color: #fff; border-color: transparent; }
+:root[data-theme="light"] .iv-panel .iv-call.on { background: #b42318; }
+:root[data-theme="light"] .iv-log p.yo { color: #92400e; }
+:root[data-theme="light"] .iv-log p.err { color: #b42318; }
+:root[data-theme="light"] .iv-state, :root[data-theme="light"] .iv-row label { color: rgba(24, 24, 27, .66); }
+@media (max-width: 768px) { :root[data-theme="light"] .iv-panel { border: 1px solid rgba(24, 24, 27, .14); box-shadow: 0 -12px 40px -16px rgba(24, 24, 27, .3); } }

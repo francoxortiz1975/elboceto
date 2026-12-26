@@ -26,7 +26,7 @@ export function GroceryPage({ plan, onChange }) {
   const add = (e) => { e.preventDefault(); if (!name.trim()) return; onChange((p) => S.addProduct(p, { name, kind })); setName(''); };
   const finish = (e) => { e.preventDefault(); onChange((p) => S.finishTrip(p, { date: today, total })); setTotal(''); };
   return (
-    <div className="nx-root mo-root"><div className="mo-hud mo-iris gp">
+    <div className="nx-root mo-root nx-themed"><div className="mo-hud mo-iris gp">
       <header className="mo-top"><a className="gp-back" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Súper</h1><span className="mo-mu">{list.length} en la lista</span></header>
 
       <section className="mo-w">

@@ -1,19 +1,19 @@
 .nx-root .tp { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; align-content: start; }
 .tp-note { font-size: .8rem; margin: 0; line-height: 1.45; }
 .tp-book { justify-self: start; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
-.tp-leg { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.tp-leg { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid rgba(var(--nx-w),.08); }
 .tp-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .tp-line em { font-style: normal; font-size: .76rem; margin-left: auto; }
-.tp-line em.ok { color: #63d297; }
-.tp-line em.warn { color: #e0b15a; }
+.tp-line em.ok { color: var(--mo-gr); }
+.tp-line em.warn { color: var(--mo-or); }
 .tp-train { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tp-best { margin-left: 8px; color: #6fb1ff; }
+.tp-best { margin-left: 8px; color: var(--mo-cy); }
 .tp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tp-acts a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.tp-link { justify-self: start; background: none; border: 0; padding: 4px 0; cursor: pointer; font: inherit; font-size: .78rem; color: #8391ad; text-decoration: underline; }
+.tp-link { justify-self: start; background: none; border: 0; padding: 4px 0; cursor: pointer; font: inherit; font-size: .78rem; color: var(--t2); text-decoration: underline; }
 .tp-hand { display: flex; flex-wrap: wrap; gap: 8px; }
 .tp-leg p { margin: 0; font-size: .78rem; }
-.tp-runs { display: grid; gap: 8px; padding: 10px 0 0; border-top: 1px solid rgba(255,255,255,.08); font-size: .8rem; }
+.tp-runs { display: grid; gap: 8px; padding: 10px 0 0; border-top: 1px solid rgba(var(--nx-w),.08); font-size: .8rem; }
 .tp-runs label { display: flex; align-items: center; gap: 8px; }
 .tp-runs label .mo-in { flex: 1; min-width: 0; }
 .tp-runs p { margin: 0; }

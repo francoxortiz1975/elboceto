@@ -18,7 +18,7 @@ const Num = ({ label, value, onChange, wide }) => (
 
 function Page({ title, back, children, aside }) {
   return (
-    <div className="nx-root mo-root"><div className="mo-hud mo-iris gp">
+    <div className="nx-root mo-root nx-themed"><div className="mo-hud mo-iris gp">
       <header className="mo-top">
         <a className="gp-back" href={back}><ArrowLeft size={15} /> {back === '/objetivos' ? 'Objetivos' : 'Inicio'}</a>
         <h1>{title}</h1>
@@ -44,7 +44,7 @@ export function GoalsIndex({ plan, onChange }) {
         if (!list.length) return null;
         return (
           <section key={a.id} className="mo-w" style={{ '--c': colorOf(a) }}>
-            <h2 className="mo-h" style={{ color: colorOf(a) }}>{a.name}</h2>
+            <h2 className="mo-h gp-area" style={{ '--c': colorOf(a), color: 'var(--c)' }}>{a.name}</h2>
             {list.map((g) => {
               const c = G.goalConsistency(plan, g, today);
               const r = G.resultShare(plan, g, today);
