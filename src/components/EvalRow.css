@@ -1,0 +1,19 @@
+/* Saved variant of Próximas evaluaciones: the next five weeks in one row. Used by EvalRow.jsx (not imported anywhere yet). */
+.er-strip { display: grid; grid-template-columns: repeat(35, minmax(22px, 1fr)); gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+.er-d { position: relative; display: grid; justify-items: center; gap: 1px; padding: 14px 0 4px; border-radius: 6px; color: var(--mo-mu); min-width: 0; }
+.er-d i { position: absolute; top: 0; left: 2px; font: 500 .6rem var(--mo-m); font-style: normal; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; color: var(--mo-mu); }
+.er-d small { font: 500 .58rem var(--mo-m); opacity: .8; }
+.er-d b { font-size: .8rem; font-weight: 500; }
+.er-d.we { background: rgba(var(--nx-line), .08); }
+.er-d.now { background: color-mix(in srgb, var(--mo-cy) 85%, transparent); color: var(--mo-panel); }
+.er-d.now b, .er-d.exam b, .er-d.other b { font-weight: 700; }
+.er-d.now small, .er-d.now i { color: var(--mo-panel); }
+.er-d.exam { background: color-mix(in srgb, var(--mo-red) 24%, transparent); color: var(--mo-red); }
+.er-d.other { background: color-mix(in srgb, var(--mo-or) 24%, transparent); color: var(--mo-or); }
+.er-next { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.er-next li { display: flex; gap: 8px; align-items: baseline; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(var(--nx-line), .18); font-size: .8rem; }
+.er-next li b { font: 500 .72rem var(--mo-m); color: var(--mo-mu); }
+.er-next li.exam b { color: var(--mo-red); } .er-next li.other b { color: var(--mo-or); }
+.er-next li.none { border: 0; padding-left: 0; color: var(--mo-mu); }
+
+
