@@ -11,7 +11,7 @@ import './Mando.css';
 import { ClaudeUsage, Tempo, useNow, hhmm } from './MandoWidgets';
 import { AREA_COLORS, isoOf, fmtMin, dayLabel } from '../lib/areaPlan';
 import { addInbox, inboxSorted } from '../lib/inbox';
-import { upcoming, hasSchool } from '../lib/school';
+import { hasSchool } from '../lib/school';
 import { hasFinance, totals, monthKey, monthLabel } from '../lib/finance';
 import { medilyftArea, ticketsOverview } from '../lib/panels';
 import { mapNodes, todayBlocks, sleepLeft } from '../lib/mando';
@@ -42,7 +42,6 @@ export function DeskHome({ plan, onChange }) {
   const color = (a) => AREA_COLORS[a.c % AREA_COLORS.length];
   const shown = day.list.filter((i) => !i.done && !isBackstage(i));
   const inbox = inboxSorted(plan);
-  const dates = hasSchool(plan) ? upcoming(plan, today).slice(0, 5) : [];
   const fin = hasFinance(plan) ? totals(plan, monthKey()) : null;
   const ml = medilyftArea(plan);
   const tk = ml ? ticketsOverview(plan, ml.id) : null;
@@ -79,21 +78,21 @@ export function DeskHome({ plan, onChange }) {
         )}
       </div>
 
-      {dates.length > 0 && <EvalStrip plan={plan} now={now} />}
       <WeekGlance plan={plan} now={now} horizontal />
       <div className="mo-col mo-mid">
         <WeekChecks plan={plan} onChange={onChange} now={now} />
-        {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
-      </div>
-
-      <div className="mo-col mo-r">
-        {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
         <Card href="/?view=planner&tab=day" title={`Lo que queda hoy · ${shown.length}`}>
           {day.classes > 0 && <a className="mo-classes mo-mu mo-mono" href="/?view=planner&tab=day">{day.classes} {day.classes === 1 ? 'clase' : 'clases'}{day.classSpan ? ` · ${fmtMin(day.classSpan[0])}–${fmtMin(day.classSpan[1])}` : ''}</a>}
           {shown.length === 0 && <div className="mo-mu">{day.list.length ? 'Todo hecho ✓' : 'Nada para hoy fuera de clase.'}</div>}
           <HomeDay plan={plan} onChange={onChange} list={day.list} current={day.current} today={today} hide />
           {day.done > 0 && <div className="mo-mu mo-mono" style={{ marginTop: 6 }}>{day.done} {day.done === 1 ? 'hecha' : 'hechas'}</div>}
         </Card>
+        {SHOW_GOALS && <GoalTimeline plan={plan} now={now} onChange={onChange} />}
+      </div>
+
+      <div className="mo-col mo-r">
+        {hasSchool(plan) && <EvalStrip plan={plan} now={now} />}
+        {SHOW_GOALS && <TodayActions plan={plan} today={today} onChange={onChange} />}
         {fin && (
           <Card href="/finanzas" title={monthLabel(monthKey())}>
             <div className="mo-big" style={fin.left < 0 ? { color: 'var(--mo-red)' } : undefined}>{fin.left < 0 ? '−' : ''}{eur(Math.abs(fin.left))}</div>
