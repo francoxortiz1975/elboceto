@@ -74,10 +74,12 @@ export function AreasView({ plan, onChange, onOpenArea }) {
             const isSchool = a.id === 'school';
             const isMl = mlArea && a.id === mlArea.id; const isSm = smArea && a.id === smArea.id;
             const next = open[0];
+            const hasSub = isLife || isSchool || (isMl && ml) || (isSm && sm);
+            const quiet = total === 0 && !hasSub; // nothing today and no shortcut: a slim row instead of a tall card
             return (
-              <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className="av-card">
+              <Widget key={a.id} id={`area.${a.id}`} def={keyForHex(hex)} name={a.name} tint className={`av-card${quiet ? ' av-quiet' : ''}`}>
                 <button type="button" className="av-main" onClick={() => onOpenArea(a.id)} aria-label={`Abrir ${a.name}`}>
-                  <Ring frac={total ? done / total : 0} size={64}>
+                  <Ring frac={total ? done / total : 0} size={quiet ? 40 : 56}>
                     <b className="av-ringn">{total ? `${done}/${total}` : '–'}</b>
                   </Ring>
                   <div className="av-info">
