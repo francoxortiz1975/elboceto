@@ -67,7 +67,7 @@ export function PhoneIris({ plan, onChange }) {
   const line = (r) => <IrisRow key={r.item.id} run={r} areaName={area(r.item.area)} act={act} />;
 
   return (
-    <div className="nx-root mo-root embed">
+    <div className="nx-root mo-root nx-themed embed">
       <div className="mo-hud ph">
         <header className="ph-head"><div><div className="mo-mono" style={{ color: stale ? 'var(--mo-or)' : 'var(--mo-gr)' }}>{mac ? `Mac visto ${ago(mac.t, now)}` : 'Mac: sin señal'}</div><h1>IRIS</h1></div></header>
 

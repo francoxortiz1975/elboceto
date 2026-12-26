@@ -35,7 +35,7 @@ function Gauge({ label, data, now }) {
   return (
     <div>
       <svg viewBox="0 0 108 108" role="img" aria-label={data && !over ? `${label}: ${pct}% usado` : `${label}: sin dato`}>
-        <circle cx="54" cy="54" r="44" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
+        <circle cx="54" cy="54" r="44" fill="none" style={{ stroke: 'var(--nx-ring, rgba(255,255,255,.08))' }} strokeWidth="8" />
         <circle cx="54" cy="54" r="44" fill="none" stroke={color} strokeWidth="8" strokeDasharray={`${(len * pct) / 100} ${len}`} transform="rotate(-90 54 54)" />
         <text x="54" y="62" textAnchor="middle">{data && !over ? `${pct}%` : '—'}</text>
       </svg>
@@ -96,7 +96,7 @@ export function Tempo({ now, plan }) {
         <>
           {/* what matters: how many hard days are still to come; the bar fills as they go by */}
           <div className="mo-left">
-            {[['rojos', left.rojo, TEMPO_TOTAL.rojo, '#ff5a52'], ['blancos', left.blanco, TEMPO_TOTAL.blanco, '#aab8d4']].map(([n, v, max, c]) => (
+            {[['rojos', left.rojo, TEMPO_TOTAL.rojo, 'var(--tp-rojo)'], ['blancos', left.blanco, TEMPO_TOTAL.blanco, 'var(--tp-blanco-soft)']].map(([n, v, max, c]) => (
               <div key={n} style={{ '--c': c }}>
                 <span className="mo-mu">quedan</span>
                 <strong>{v}</strong>

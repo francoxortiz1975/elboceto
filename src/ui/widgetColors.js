@@ -28,5 +28,5 @@ export function setWidgetColor(plan, id, key) {
 const shade = (h, k) => '#' + hexRgb(h).map((v) => Math.round(v * (1 - k)).toString(16).padStart(2, '0')).join('');
 export const widgetStyle = (color) => ({
   '--a1': color.a1, '--a2': color.a2, '--g1': hexRgb(color.a1).join(','),
-  '--a1-lt': shade(color.a1, 0.42), '--a2-lt': shade(color.a2, 0.14), '--g1-lt': hexRgb(shade(color.a1, 0.42)).join(',')
+  '--a1-lt': shade(color.a1, 0.5), '--a2-lt': shade(color.a2, 0.14), '--g1-lt': hexRgb(shade(color.a1, 0.5)).join(',')
 });

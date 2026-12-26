@@ -126,7 +126,7 @@ export function SidebarList({
                     </span>
                   )}
                   {n.calendarSynced && (
-                    <span className="font-mono" style={{ fontSize: '0.65rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                    <span className="font-mono" style={{ fontSize: '0.65rem', color: 'var(--nx-ok, #16a34a)', display: 'flex', alignItems: 'center', gap: '3px' }}>
                       <Calendar size={10} /> Google Cal
                     </span>
                   )}

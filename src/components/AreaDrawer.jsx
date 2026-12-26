@@ -13,7 +13,7 @@ export function AreaDrawer({ plan, node, color, when, onChange, onClose }) {
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
   return createPortal(
-    <div className="nx-root mo-root ad-back" onClick={onClose}>
+    <div className="nx-root mo-root nx-themed ad-back" onClick={onClose}>
       <aside className="ad" role="dialog" aria-label={node.name} onClick={(e) => e.stopPropagation()}>
         <div className="ad-head"><h2 style={{ color }}>{node.name}</h2><button type="button" aria-label="Cerrar" onClick={onClose}><X size={17} /></button></div>
         <span className="mo-mu">{node.open} abiertas · hoy {node.today}</span>

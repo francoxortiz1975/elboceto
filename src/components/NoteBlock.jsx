@@ -92,7 +92,7 @@ export function NoteBlock({
 
         <div className="note-actions">
           {note.calendarSynced ? (
-            <span className="font-mono" style={{ fontSize: '0.65rem', color: '#16a34a', padding: '2px 4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+            <span className="font-mono" style={{ fontSize: '0.65rem', color: 'var(--nx-ok, #16a34a)', padding: '2px 4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
               <Check size={10} /> Cal
             </span>
           ) : (

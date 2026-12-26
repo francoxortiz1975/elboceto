@@ -69,14 +69,14 @@ export function MobileAppLayout({
   const bar = activeView === 'notes' || activeView === 'board' || (activeView === 'planner' && !['day', 'board', 'week', 'month'].includes(planTab));
   // the strip around the status bar takes the colour of the screen below it
   useEffect(() => {
-    document.documentElement.style.backgroundColor = dark ? '#04060b' : '';
+    document.documentElement.style.backgroundColor = dark ? 'var(--bg-book)' : '';
     return () => { document.documentElement.style.backgroundColor = ''; };
   }, [dark]);
   const goFromHome = (to) => { if (to === 'day' || to === 'week' || to === 'board') { setPlanTab(to); setActiveView('planner'); } else setActiveView(to); };
   const titles = { home: '', notes: 'Notas', planner: 'Hoy', inbox: 'Inbox', areas: 'Áreas', iris: 'IRIS', board: 'Lienzo' };
 
   return (
-    <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: dark ? '#04060b' : 'var(--bg-book)' }}>
+    <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: 'var(--bg-book)' }}>
       {/* Mobile Top Header: only where the screen has no title line of its own */}
       {bar ? (
       <header className={`mobile-header${dark ? ' nx-dark' : ''}`} style={{

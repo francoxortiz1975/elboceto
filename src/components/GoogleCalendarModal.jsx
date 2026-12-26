@@ -147,7 +147,7 @@ export function GoogleCalendarModal({ note, isOpen, onClose, onSyncSuccess }) {
         </div>
 
         {synced && (
-          <div className="font-mono" style={{ fontSize: '0.75rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
+          <div className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--nx-ok, #16a34a)', display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
             <Check size={14} />
             <span>Evento generado en Google Calendar</span>
           </div>

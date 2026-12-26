@@ -53,7 +53,7 @@ export function DeskHome({ plan, onChange }) {
   const capture = (e) => { e.preventDefault(); if (!note.trim()) return; onChange((p) => addInbox(p, note)); setNote(''); };
 
   return (
-    <div className="nx-root mo-root"><div className="mo-hud">
+    <div className="nx-root mo-root nx-themed"><div className="mo-hud">
       <header className="mo-top">
         <a className="mo-back" href="/">← Volver</a>
         <h1>FLDSMDFR</h1>

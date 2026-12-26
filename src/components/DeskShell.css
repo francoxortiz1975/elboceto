@@ -6,13 +6,15 @@
   --dk-act-bg: rgba(111,177,255,.16); --dk-act-bd: rgba(111,177,255,.35); --dk-acc: #6fb1ff;
   --dk-btn-bd: rgba(255,255,255,.1); --dk-show-bg: #0b101b; --dk-show-bd: rgba(255,255,255,.14);
   --dk-add-bd: rgba(111,177,255,.4); --dk-add-bg: rgba(111,177,255,.12); --dk-add-bg-h: rgba(111,177,255,.22); --dk-stage: #04060b;
+  --dk-go-bg: linear-gradient(160deg, #6fb1ff, #2f6bf0); --dk-go-fg: #05080f;
 }
 :root[data-theme="light"] {
-  --dk-bg: #F1EDE4; --dk-bd: rgba(24,24,27,.12); --dk-sep: rgba(24,24,27,.1); --dk-brand: #18181B; --dk-label: rgba(24,24,27,.55);
+  --dk-bg: #F1EDE4; --dk-bd: rgba(24,24,27,.12); --dk-sep: rgba(24,24,27,.1); --dk-brand: #18181B; --dk-label: rgba(24,24,27,.68);
   --dk-txt: rgba(24,24,27,.74); --dk-strong: #18181B; --dk-hov: rgba(24,24,27,.05); --dk-hov-2: rgba(24,24,27,.07); --dk-hov-3: rgba(24,24,27,.06);
   --dk-act-bg: rgba(41,86,176,.12); --dk-act-bd: rgba(41,86,176,.32); --dk-acc: #2956b0;
   --dk-btn-bd: rgba(24,24,27,.16); --dk-show-bg: #FBF9F5; --dk-show-bd: rgba(24,24,27,.2);
   --dk-add-bd: rgba(41,86,176,.4); --dk-add-bg: rgba(41,86,176,.1); --dk-add-bg-h: rgba(41,86,176,.18); --dk-stage: #F7F4EE;
+  --dk-go-bg: linear-gradient(160deg, #3b6fcf, #2956b0); --dk-go-fg: #fff;
 }
 /* a page that has not been given the beige look yet (dark-only Noche pages, the MediLyft tickets) keeps the dark bar and stage, in both themes */
 :root[data-theme="light"] body:has(.nx-root:not(.nx-themed):not(.embed), .tk-root:not(.tk-themed)) {
@@ -21,6 +23,7 @@
   --dk-act-bg: rgba(111,177,255,.16); --dk-act-bd: rgba(111,177,255,.35); --dk-acc: #6fb1ff;
   --dk-btn-bd: rgba(255,255,255,.1); --dk-show-bg: #0b101b; --dk-show-bd: rgba(255,255,255,.14);
   --dk-add-bd: rgba(111,177,255,.4); --dk-add-bg: rgba(111,177,255,.12); --dk-add-bg-h: rgba(111,177,255,.22); --dk-stage: #04060b;
+  --dk-go-bg: linear-gradient(160deg, #6fb1ff, #2f6bf0); --dk-go-fg: #05080f;
 }
 .dk-nav, .dk-show { display: none; }
 
