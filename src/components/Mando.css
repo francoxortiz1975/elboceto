@@ -264,15 +264,15 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 .wg-dl .wg-x { font-weight: 600; }
 .wg-more, .wg-free { border-left: 0 !important; padding-left: 0 !important; display: block !important; color: var(--mo-mu); font-size: .72rem !important; }
 
-/* ---- Beige look of the home map, IRIS control, Tempo window and the drawers (a page with .nx-themed) ---- */
-:root[data-theme="light"] .nx-root.mo-root.nx-themed {
+/* ---- Beige look of the home map, IRIS control, Tempo window and the drawers  ---- */
+:root[data-theme="light"] .nx-root.mo-root {
   --mo-line: rgba(24,24,27,.14); --mo-mu: rgba(24,24,27,.62); --mo-cy: #2956b0; --mo-or: #b4532a; --mo-gr: #166534; --mo-red: #c0332b; --mo-grey: #8a8f9c;
   --mo-panel: #FBF9F5; --mo-node: #FBF9F5; --mo-sheet: #FBF9F5; --mo-input: #fff; --mo-glow: rgba(111,177,255,.12);
 }
-:root[data-theme="light"] .nx-root.mo-root.nx-themed .mo-w { box-shadow: 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -20px rgba(24,24,27,.3); }
-:root[data-theme="light"] .nx-root.mo-root.nx-themed .mo-core { background: radial-gradient(circle, rgba(var(--nx-cy),.14), var(--mo-node) 70%); }
-:root[data-theme="light"] .nx-root.mo-root.nx-themed .mo-day.blanco i, :root[data-theme="light"] .nx-root.mo-root.nx-themed .ph-c i.blanco { box-shadow: none; }
-:root[data-theme="light"] .nx-root.mo-root.nx-themed .wg-day.past { opacity: 1; }
-:root[data-theme="light"] .nx-themed .hd .md-area { color: color-mix(in srgb, var(--c) 52%, #18181B); }
-:root[data-theme="light"] .nx-root.mo-root.nx-themed :is(.ph-node b, .mo-node em, .mo-tlname small, .mo-node small.mo-goal, .ph-prices b, .mo-week tbody th, .mo-left strong, .mo-left .mo-price, .mo-day strong) { color: color-mix(in srgb, var(--c) 55%, #18181B); }
-:root[data-theme="light"] .nx-root.mo-root.nx-themed .ph-prices span.blanco { --c: var(--tp-blanco-soft); }
+:root[data-theme="light"] .nx-root.mo-root .mo-w { box-shadow: 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -20px rgba(24,24,27,.3); }
+:root[data-theme="light"] .nx-root.mo-root .mo-core { background: radial-gradient(circle, rgba(var(--nx-cy),.14), var(--mo-node) 70%); }
+:root[data-theme="light"] .nx-root.mo-root .mo-day.blanco i, :root[data-theme="light"] .nx-root.mo-root .ph-c i.blanco { box-shadow: none; }
+:root[data-theme="light"] .nx-root.mo-root .wg-day.past { opacity: 1; }
+:root[data-theme="light"] .nx-root .hd .md-area { color: color-mix(in srgb, var(--c) 52%, #18181B); }
+:root[data-theme="light"] .nx-root.mo-root :is(.ph-node b, .mo-node em, .mo-tlname small, .mo-node small.mo-goal, .ph-prices b, .mo-week tbody th, .mo-left strong, .mo-left .mo-price, .mo-day strong) { color: color-mix(in srgb, var(--c) 55%, #18181B); }
+:root[data-theme="light"] .nx-root.mo-root .ph-prices span.blanco { --c: var(--tp-blanco-soft); }

@@ -114,7 +114,7 @@ export function TripsPage({ plan, onChange }) {
   }
 
   return (
-    <div className="nx-root mo-root nx-themed"><div className="mo-hud mo-iris tp">
+    <div className="nx-root mo-root"><div className="mo-hud mo-iris tp">
       <header className="mo-top"><a className="gp-back" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Viajes</h1><span className="mo-mu">{trips.fromName} ⇄ {trips.toName}</span></header>
       <p className="mo-mu tp-note">Trenes directos con plaza MAX Jeune según los datos públicos de SNCF (se actualizan más o menos una vez al día). Reservas tú en SNCF y aquí lo marcas.</p>
       <a className="mo-btn go tp-book" href={T.BOOK_URL} target="_blank" rel="noopener noreferrer">Reservar en SNCF <ExternalLink size={14} /></a>

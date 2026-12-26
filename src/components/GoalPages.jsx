@@ -18,7 +18,7 @@ const Num = ({ label, value, onChange, wide }) => (
 
 function Page({ title, back, children, aside }) {
   return (
-    <div className="nx-root mo-root nx-themed"><div className="mo-hud mo-iris gp">
+    <div className="nx-root mo-root"><div className="mo-hud mo-iris gp">
       <header className="mo-top">
         <a className="gp-back" href={back}><ArrowLeft size={15} /> {back === '/objetivos' ? 'Objetivos' : 'Inicio'}</a>
         <h1>{title}</h1>

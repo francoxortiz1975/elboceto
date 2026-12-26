@@ -62,7 +62,7 @@ export function IrisView({ plan, onChange }) {
 
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={false}>
-      <div className="nx-root nx-themed embed mo-root">
+      <div className="nx-root embed mo-root">
         <div className="mo-hud mo-iris">
           <header className="mo-top">
             <h1>IRIS</h1>

@@ -54,7 +54,7 @@ export function AreasView({ plan, onChange, onOpenArea }) {
 
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={edit}>
-      <div className={`nx-root nx-themed embed${edit ? ' nx-edit' : ''}`}>
+      <div className={`nx-root embed${edit ? ' nx-edit' : ''}`}>
         <div className="nx-page av-page">
           <div className="nx-top">
             <div>

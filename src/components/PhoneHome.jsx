@@ -36,7 +36,7 @@ const when = (i, today) => `${i.day === today ? 'hoy' : dayLabel(i.day)}${typeof
 // A panel that comes up from the bottom. On <body>, so it sits over the header and the dock.
 export function Sheet({ title, color, note, onClose, children }) {
   return createPortal(
-    <div className="nx-root mo-root nx-themed ph-back" onClick={onClose}>
+    <div className="nx-root mo-root ph-back" onClick={onClose}>
       <div className="ph-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         <div className="ph-sheethead"><h2 style={color ? { color } : undefined}>{title}</h2>{note && <span className="mo-mu">{note}</span>}<button type="button" className="ph-x" aria-label="Cerrar" onClick={onClose}><X size={18} /></button></div>
         {children}
@@ -135,7 +135,7 @@ export function PhoneHome({ plan, onChange, onGo }) {
   const openArea = (n) => { if (n.href.startsWith('/?')) { setPicked(null); onGo('board'); } else window.location.href = n.href; };
 
   return (
-    <div className="nx-root mo-root nx-themed embed">
+    <div className="nx-root mo-root embed">
       <div className="mo-hud ph">
         <header className="ph-head">
           <div><div className="mo-mu">{DOW[now.getDay()]} {now.getDate()} de {MON[now.getMonth()]}</div><h1>Inicio</h1></div>

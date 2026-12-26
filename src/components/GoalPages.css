@@ -75,4 +75,4 @@
 }
 
 
-:root[data-theme="light"] .nx-root.nx-themed .gp-area { color: color-mix(in srgb, var(--c) 52%, #18181B) !important; }
+:root[data-theme="light"] .nx-root .gp-area { color: color-mix(in srgb, var(--c) 52%, #18181B) !important; }

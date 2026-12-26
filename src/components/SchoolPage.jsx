@@ -344,7 +344,7 @@ export function SchoolPage({ plan, onChange }) {
 
   return (
     <WidgetProvider plan={plan} onChange={onChange} edit={edit}>
-      <div className={`nx-root nx-themed${edit ? ' nx-edit' : ''}`}><div className="nx-page">
+      <div className={`nx-root${edit ? ' nx-edit' : ''}`}><div className="nx-page">
         <div className="nx-top">
           <a className="nx-iconbtn" href="/" aria-label="Volver"><ArrowLeft /></a>
           <h1>School</h1>

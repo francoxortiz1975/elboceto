@@ -5,7 +5,7 @@
 .nx-root {
   --a1: #6fb1ff; --a2: #2f6bf0; --g1: 111,177,255; --gl: 1; --ink: #04060b;
   --green: #4fd6a0; --red: #ff6b5e; --amber: #f2b84b; --t1: #eef2fa; --t2: #8391ad; --silver: #b4bcc9; --line: rgba(255,255,255,.07);
-  /* surface tokens: every colour below used to be written into the rules. A page that carries .nx-themed swaps them for the beige set (end of this block). */
+  /* surface tokens: every colour below used to be written into the rules. The light theme swaps them for the beige set (end of this file). */
   --nx-fill-0: rgba(255,255,255,.03); --nx-fill: rgba(255,255,255,.04); --nx-fill-2: rgba(255,255,255,.05); --nx-fill-sel: rgba(255,255,255,.08);
   --nx-bd: rgba(255,255,255,.14); --nx-bd-w: rgba(255,255,255,.075); --nx-bd-s: rgba(255,255,255,.1); --nx-bd-i: rgba(255,255,255,.12); --nx-bd-sel: rgba(255,255,255,.16);
   --nx-glass-1: rgba(255,255,255,.055); --nx-glass-2: rgba(255,255,255,.035); --nx-hi: rgba(255,255,255,.06); --nx-hi-2: rgba(255,255,255,.08);
@@ -150,9 +150,9 @@
 /* The save button of a sheet stays in sight, even when the phone leaves less height than the form needs. */
 .nx-sheet form > .nx-actions { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); margin: 0 -16px calc(-18px - env(safe-area-inset-bottom)); padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--nx-sheet); z-index: 2; }
 
-/* ---- Light (the original beige). A page opts in with the class .nx-themed on its .nx-root; until then it stays dark in both themes.
+/* ---- Light (the original beige). Every .nx-root and the tickets window (.tk-root) get it when the theme is light.
    Values come from the app's own beige tokens (index.css :root), so Noche pages and the planner share one paper. ---- */
-:root[data-theme="light"] :is(.nx-root, .tk-root).nx-themed {
+:root[data-theme="light"] :is(.nx-root, .tk-root) {
   color-scheme: light; --nx-w: 24,24,27; --nx-line: 24,24,27; --nx-cy: 41,86,176; --nx-scrim-rgb: 24,24,27; --nx-cs: light; --nx-sub: rgba(24,24,27,.68); --ch-in: #0f7a56; --ch-out: #b8431a; --ch-buy: #6256c4; --ch-blue: #2563eb; --nx-k: 24,24,27; --nx-k2: 24,24,27; --nx-ks: .14; --nx-gn: 21,128,61; --nx-am: 180,83,9; --nx-a2c: 41,86,176; --nx-pop: #FBF9F5; --nx-ok: #15803d; --nx-gr: 21,128,61; --nx-rd: 185,28,28; --nx-pn: 251,249,245;
   --tp-azul: #2563eb; --tp-blanco: #9aa3b5; --tp-blanco-ink: #1f2937; --tp-rojo: #d6342c; --tp-blanco-soft: #5f6b82;
   --text-muted: rgba(24,24,27,.66); --text-subtle: rgba(24,24,27,.5);
@@ -169,5 +169,5 @@
   --nx-amb-1: rgba(111,177,255,.2); --nx-amb-2: rgba(242,118,46,.1); --nx-amb-3: rgba(183,156,255,.12);
 }
 /* widgets carry their own colour as inline variables: the dark pair is tuned for black (light tones), so light mode takes the deeper pair that widgetStyle also writes */
-:root[data-theme="light"] .nx-themed [style*="--a1-lt"] { --a1: var(--a1-lt) !important; --a2: var(--a2-lt) !important; --g1: var(--g1-lt) !important; }
-:root[data-theme="light"] .nx-root.nx-themed .nx-w { box-shadow: inset 0 1px 0 var(--nx-hi), 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -18px var(--nx-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="light"] .nx-root [style*="--a1-lt"] { --a1: var(--a1-lt) !important; --a2: var(--a2-lt) !important; --g1: var(--g1-lt) !important; }
+:root[data-theme="light"] .nx-root .nx-w { box-shadow: inset 0 1px 0 var(--nx-hi), 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -18px var(--nx-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }

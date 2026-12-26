@@ -41,7 +41,7 @@ export function WeekPage({ plan }) {
   const chosen = week.items.find((i) => i.id === sel);
 
   return (
-    <div className="nx-root mo-root nx-themed"><div className="mo-hud mo-iris wk">
+    <div className="nx-root mo-root"><div className="mo-hud mo-iris wk">
       <header className="mo-top">
         <a className="gp-back" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Semana</h1>
         <span className="wk-nav"><button type="button" className="mo-btn" aria-label="Semana anterior" onClick={() => move(-1)}><ChevronLeft size={16} /></button>

@@ -38,7 +38,7 @@ export function FutureProjects({ plan, onChange }) {
   const add = () => { const id = uid(); onChange((p) => F.addProject(p, {}, id)); go(id); };
 
   return (
-    <div className="nx-root mo-root nx-themed"><div className={`mo-hud fp${current ? ' reading' : ''}`}>
+    <div className="nx-root mo-root"><div className={`mo-hud fp${current ? ' reading' : ''}`}>
       <header className="mo-top"><a className="fp-back fp-home" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Future projects</h1><span className="mo-mu">{list.length} en la pila</span></header>
 
       <aside className="mo-w fp-stack">

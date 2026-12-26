@@ -30,7 +30,7 @@ export function FoodPage({ plan, onChange }) {
   };
 
   return (
-    <div className="nx-root mo-root nx-themed"><div className="mo-hud mo-iris fd">
+    <div className="nx-root mo-root"><div className="mo-hud mo-iris fd">
       <header className="mo-top"><a className="gp-back" href="/inicio"><ArrowLeft size={15} /> Inicio</a><h1>Comida</h1><a className="mo-a" href="/super">Súper →</a></header>
 
       <section className="mo-w">

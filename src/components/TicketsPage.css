@@ -311,21 +311,21 @@
 .tk-views button.on { background: rgba(var(--nx-w),.16); border-color: rgba(var(--nx-w),.45); font-weight: 600; }
 .tk-work[hidden] { display: none !important; }
 
-/* ---- Beige look of the tickets window (a .tk-root that carries .nx-themed) ---- */
-:root[data-theme="light"] .tk-root.nx-themed {
+/* ---- Beige look of the tickets window  ---- */
+:root[data-theme="light"] .tk-root {
   --tk-bg: #F7F4EE; --tk-ink: #18181B; --tk-muted: rgba(24,24,27,.66); --tk-faint: rgba(24,24,27,.5); --tk-glass: rgba(24,24,27,.04); --tk-glass2: rgba(24,24,27,.075); --tk-edge: rgba(24,24,27,.14);
   --tk-gray: #6b6b73; --tk-black: #18181B; --tk-orange: #c2610f; --tk-red: #c0332b; --tk-green: #15803d;
   --tk-on-ink: #F7F4EE; --tk-scrim: 24,24,27; --tk-late: #b42318; --tk-link: #1d4ed8; --tk-amber: #b45309;
   --tk-p-gray: #4b4b52; --tk-p-black: #1d4ed8; --tk-p-orange: #92400e; --tk-p-red: #991b1b; --tk-p-green: #166534;
   --tk-amb-1: rgba(111,177,255,.2); --tk-amb-2: rgba(242,118,46,.1); --tk-amb-3: rgba(183,156,255,.12);
 }
-:root[data-theme="light"] .tk-root.nx-themed .tk-glass { background: linear-gradient(160deg, #FBF9F5, #F8F5EF); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -18px rgba(24,24,27,.25); -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root[data-theme="light"] .tk-root.nx-themed .tk-modal, :root[data-theme="light"] .tk-root.nx-themed .tk-modal.tk-glass { background: #FBF9F5; }
-:root[data-theme="light"] .tk-root.nx-themed .tk-btn.dark { background: linear-gradient(160deg, #3b6fcf, #2956b0); color: #fff; }
-:root[data-theme="light"] .tk-root.nx-themed .tk-input, :root[data-theme="light"] .tk-root.nx-themed .tk-new input, :root[data-theme="light"] .tk-root.nx-themed .tk-new select { background: #fff; }
-:root[data-theme="light"] .tk-root.nx-themed { --tk-faint: rgba(24,24,27,.6); }
-:root[data-theme="light"] .tk-root.nx-themed .tk-tag.none { opacity: 1; color: rgba(24,24,27,.8); }
-:root[data-theme="light"] .tk-root.nx-themed :is(.jn-chip.jn-who, .jn-entry .jn-meta b, .jn-readers .jn-who b) { color: color-mix(in srgb, rgb(var(--who)) 50%, #18181B); }
+:root[data-theme="light"] .tk-root .tk-glass { background: linear-gradient(160deg, #FBF9F5, #F8F5EF); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 2px rgba(24,24,27,.05), 0 10px 24px -18px rgba(24,24,27,.25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="light"] .tk-root .tk-modal, :root[data-theme="light"] .tk-root .tk-modal.tk-glass { background: #FBF9F5; }
+:root[data-theme="light"] .tk-root .tk-btn.dark { background: linear-gradient(160deg, #3b6fcf, #2956b0); color: #fff; }
+:root[data-theme="light"] .tk-root .tk-input, :root[data-theme="light"] .tk-root .tk-new input, :root[data-theme="light"] .tk-root .tk-new select { background: #fff; }
+:root[data-theme="light"] .tk-root { --tk-faint: rgba(24,24,27,.6); }
+:root[data-theme="light"] .tk-root .tk-tag.none { opacity: 1; color: rgba(24,24,27,.8); }
+:root[data-theme="light"] .tk-root :is(.jn-chip.jn-who, .jn-entry .jn-meta b, .jn-readers .jn-who b) { color: color-mix(in srgb, rgb(var(--who)) 50%, #18181B); }
 /* beige: the sheen, the lit rim and the refraction are for dark glass; on paper they read as dirty arcs */
-:root[data-theme="light"] .tk-root.nx-themed .tk-glass::before, :root[data-theme="light"] .tk-root.nx-themed .tk-glass::after { display: none; }
-:root[data-theme="light"] .tk-root.nx-themed .tk-glass { border: 1px solid rgba(24,24,27,.12); }
+:root[data-theme="light"] .tk-root .tk-glass::before, :root[data-theme="light"] .tk-root .tk-glass::after { display: none; }
+:root[data-theme="light"] .tk-root .tk-glass { border: 1px solid rgba(24,24,27,.12); }
