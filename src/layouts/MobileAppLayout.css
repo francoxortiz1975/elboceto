@@ -3,7 +3,7 @@
   border: var(--border-hairline); background: rgba(var(--book-rgb), .82); color: var(--text-ink); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .ml-menu.nx-dark { background: rgba(14, 20, 36, .78); border: 1px solid rgba(255,255,255,.12); color: #d5dbe8; }
 .ml-bare .nx-root.embed .mo-hud.ph { padding-top: 8px; }
-.ml-bare .ph-head, .ml-bare .nx-top { padding-right: 48px; }
+.ml-bare .ph-head, .ml-bare .nx-top, .ml-bare .ph-strip.two { padding-right: 48px; }
 .ml-bare .md-tabs, .ml-bare .pp-head > .ap-seg { margin-right: 46px; }
 .ml-bare .md-top { padding-top: 8px; }
 .ml-bare .ib-capture { padding-right: 58px; }

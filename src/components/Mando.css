@@ -349,3 +349,24 @@ body.has-desknav .nx-root.mo-root.embed, .nx-root.mo-root.embed { height: 100%; 
 
 /* NowStrip carries its own grid-area (now); inside the main column every block just stacks */
 .dh-main > .nw, .dh-main > * { grid-area: auto; }
+
+/* Phone Inicio: two glance tiles, the next-7-days row, the folded evaluations and the row of pills */
+.ph-strip.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ph-strip.two .ph-c { padding: 10px 12px; gap: 3px; }
+.ph-strip.two .ph-c small { font-size: .74rem; }
+.ph-strip.two .ph-c strong { font-size: 1.15rem; }
+.nx-root a.ws { display: grid; gap: 10px; color: inherit; text-decoration: none; }
+.ws-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ws-d { display: grid; justify-items: center; gap: 3px; }
+.ws-d small { font: 500 .66rem var(--mo-m); color: var(--mo-mu); }
+.ws-d b { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: .9rem; font-weight: 500; }
+.ws-d.now b { background: color-mix(in srgb, var(--mo-cy) 85%, transparent); color: var(--mo-panel); }
+.ws-dots { display: flex; gap: 3px; height: 6px; font-style: normal; }
+.ws-dots u { width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--mo-mu)); }
+.ws-dots u.exam { background: var(--mo-red); } .ws-dots u.other { background: var(--mo-or); }
+.nx-root section.mo-eval { display: grid; gap: 10px; }
+.nx-root a.mo-weekhead { color: inherit; text-decoration: none; }
+.ev-toggle { background: none; border: 0; padding: 8px 0 2px; min-height: 36px; text-align: left; color: var(--mo-mu); font: 500 .8rem var(--mo-m); cursor: pointer; }
+.ev-toggle:focus-visible { outline: 2px solid var(--mo-cy); outline-offset: 2px; }
+.tc-bare .tc-row { padding: 0 2px; }
+button.tc-chip { background: none; font: inherit; text-align: left; cursor: pointer; }
