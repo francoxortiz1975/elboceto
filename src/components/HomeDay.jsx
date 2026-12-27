@@ -1,11 +1,9 @@
 // Today on the home screens, drawn exactly like the Day view: the same rows, the same "⋯" sheet, and the automatic
-// and development-queue blocks folded under "Auto".
+// and development-queue blocks folded under "Auto". Meals are not shown here (they live in the Day view and /comida).
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AREA_COLORS } from '../lib/areaPlan';
 import { DayRow, ItemSheet, isBackstage } from './MobileDayView';
-import { MealRow } from './MealRow';
-import { mealRows, withMeals, mealAreaOf } from '../lib/food';
 import './HomeDay.css';
 
 export function HomeDay({ plan, onChange, list, current, today, hide }) {
@@ -23,7 +21,7 @@ export function HomeDay({ plan, onChange, list, current, today, hide }) {
   );
   return (
     <div className="hd">
-      <ul>{withMeals(mine, mealRows(plan, today)).map((it) => (it.meal ? <MealRow key={it.id} it={it} onChange={onChange} area={mealAreaOf(plan)} color={mealAreaOf(plan) ? colorOf(mealAreaOf(plan)) : undefined} /> : row(it)))}</ul>
+      <ul>{mine.map(row)}</ul>
       {auto.length > 0 && (
         <>
           <button type="button" className="md-autotoggle" aria-expanded={showAuto} onClick={() => setShowAuto((v) => !v)}>Auto <b>{auto.length}</b> <span aria-hidden="true">{showAuto ? '⌄' : '›'}</span></button>
