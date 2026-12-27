@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { fmtMin } from '../lib/areaPlan';
 import { codeOf } from '../lib/devCodes';
+import { ticketStatus, scheduledISO } from '../lib/devStacks';
 import { PROJECT_STATES, stateLabel, projectsOf, stacksOf, piecesOf, liveState, moveProject, editProject, setProjectStatus, addProject, DEFAULT_EST } from '../lib/projects';
 import { planProjects, applyPlan, describePlan, needsConfirm } from '../lib/projectPlan';
 import './ProjectsView.css';
@@ -10,7 +11,7 @@ const nextBlock = (plan, p) => stacksOf(plan, p).flatMap(piecesOf).filter((i) =>
 
 // The development of an area as a list of projects in priority order. The order is the order of development: dragging a card (or the arrows)
 // asks the agenda to place everything again, showing what changes before touching dates that were already set.
-export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect }) {
+export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect, onOpenTicket }) {
   const list = projectsOf(plan, areaId);
   const on = !!(plan.projectsCfg && plan.projectsCfg.on);
   const [drag, setDrag] = useState(null); // { id, from, to }
@@ -59,7 +60,8 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect }
       <ol className="pj-list" ref={box} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)}>
         {list.map((p, i) => {
           const st = liveState(plan, p); const nb = nextBlock(plan, p);
-          const codes = stacksOf(plan, p).map((s) => codeOf(s.main)).filter(Boolean);
+          const steps = stacksOf(plan, p);
+          const codes = steps.map((s) => codeOf(s.main)).filter(Boolean);
           const dragging = drag && drag.id === p.id;
           return (
             <li key={p.id} data-pj={p.id} aria-selected={selected === p.id} onClick={(e) => { if (!e.target.closest('input,select,button,label,textarea') && onSelect) onSelect(selected === p.id ? null : p.id); }} className={`pj-card s-${st}${selected === p.id ? ' sel' : ''}${dragging ? ' drag' : ''}${drag && !dragging && drag.to === i ? (drag.to > drag.from ? ' after' : ' before') : ''}`}>
@@ -77,6 +79,14 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect }
                   {codes.length > 0 && <span className="pj-codes">{codes.join(' · ')}</span>}
                   {nb ? <span className="pj-next">próximo: {dayText(nb.day)} {fmtMin(nb.at)}</span> : <span className="pj-next mu">sin fecha</span>}
                 </div>
+                {steps.length > 1 && (
+                  <div className="pj-steps" aria-label="Pasos del proyecto">
+                    {steps.map((s, k) => {
+                      const ts = ticketStatus(plan, s); const d = scheduledISO(s.main);
+                      return <button type="button" key={s.id} className={`tk-pill p-${ts.tone} pj-step`} title={s.main.text} onClick={() => onOpenTicket && onOpenTicket(s)}>{k + 1}/{steps.length} · {ts.label}{d && /^\d{4}-/.test(d) ? ` · ${dayText(d.slice(0, 10))}` : ''}</button>;
+                    })}
+                  </div>
+                )}
                 {st === 'blocked' && <input className="pj-why" value={p.blocked || ''} placeholder="Motivo del bloqueo" aria-label="Motivo del bloqueo" onChange={(e) => onChange((pl) => editProject(pl, p.id, { blocked: e.target.value }))} />}
               </div>
               <div className="pj-arrows">

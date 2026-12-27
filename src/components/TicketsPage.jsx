@@ -17,7 +17,6 @@ import { ProjectsView } from './ProjectsView';
 import { projectsOf, stacksOf, liveState, stateLabel } from '../lib/projects';
 
 const AREA_KEY = 'el_boceto_tickets_area_v1';
-const VIEW_KEY = 'el_boceto_dev_view_v1';
 const bucketOf = (tone) => ({ gray: 'pend', black: 'black', orange: 'wait', red: 'bad', green: 'ok' })[tone] || 'pend';
 
 // The tickets console, which is the MediLyft screen (/medilyft; /tickets still works): the same plan as the planner, shown as a frosted-glass dashboard for supervising IRIS work.
@@ -29,10 +28,8 @@ export function TicketsPage({ plan, onChange, user }) {
     return plan.areas.some((a) => a.id === saved) ? saved : ((plan.areas.find((a) => /medilyft/i.test(a.name)) || plan.areas[0] || {}).id || '');
   });
   const [unfold, setUnfold] = useState({});
-  const [view, setView] = useState(() => { if (window.location.pathname.split('/')[2]) return 'tickets'; try { return localStorage.getItem(VIEW_KEY) === 'tickets' ? 'tickets' : 'proyectos'; } catch { return 'proyectos'; } });
   const [selProj, setSelProj] = useState(null);
-  const showProj = view === 'proyectos' && projectsOf(plan, areaId).length > 0;
-  const pickView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ } };
+  const showProj = projectsOf(plan, areaId).length > 0; // one view: the projects, with their tickets as steps (areas without projects keep the ticket list)
   const [q, setQ] = useState('');
   const [ref, setRef] = useState(() => (window.location.pathname.split('/')[2] || '').toLowerCase()); // code or id from the URL
   const [mode, setMode] = useState(null); // null | 'correct' | 'schedule'
@@ -112,6 +109,8 @@ export function TicketsPage({ plan, onChange, user }) {
     return { ...n, all: all.length - n.ok };
   }, [all, plan]);
   const waiting = counts.wait;
+  // with projects, what waits is counted by project (a loose ticket counts as itself)
+  const waitingProj = new Set(all.filter((st) => bucketOf(ticketStatus(plan, st).tone) === 'wait').map((st) => st.main.proj || st.id)).size;
   // Execution order: what is running and what will start next (the same rule the launcher uses)
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNowMs(Date.now()), 30000); return () => clearInterval(t); }, []);
@@ -160,6 +159,11 @@ export function TicketsPage({ plan, onChange, user }) {
     ];
   })();
   const today = isoOf(new Date());
+  // tickets that belong to no project: the open ones in view, the closed ones folded as history
+  const looseAll = showProj ? all.filter((st) => !st.main.proj) : [];
+  const dayKey = (st) => `${st.main.day || ''} ${String(typeof st.main.at === 'number' ? st.main.at : 9999).padStart(4, '0')}`;
+  const looseOpen = looseAll.filter((st) => ticketStatus(plan, st).tone !== 'green').sort((x, y) => dayKey(x).localeCompare(dayKey(y)));
+  const looseDone = looseAll.filter((st) => ticketStatus(plan, st).tone === 'green').sort((x, y) => dayKey(y).localeCompare(dayKey(x)));
   const meetings = plan.items.filter((i) => i.area === areaId && !i.done && isMeetingBlock(i) && /^\d{4}/.test(i.day || '') && i.day >= today)
     .sort((a, b) => `${a.day}${a.at}`.localeCompare(`${b.day}${b.at}`)).slice(0, 3);
   // A project opened like a ticket: what it includes, why it waits (if it does) and its tickets, each of which opens as usual.
@@ -446,13 +450,13 @@ export function TicketsPage({ plan, onChange, user }) {
           <header className="tk-top">
             <div>
               <h1>{/medilyft/i.test(areaName) ? 'MediLyft' : `Tickets de ${areaName}`}</h1>
-              <p>{waiting ? `${waiting} ${waiting === 1 ? 'ticket espera' : 'tickets esperan'} tu revisión` : 'Nada espera tu revisión'} · {counts.black} {counts.black === 1 ? 'agendado' : 'agendados'}</p>
+              <p>{showProj ? (waitingProj ? `${waitingProj} ${waitingProj === 1 ? 'proyecto espera' : 'proyectos esperan'} tu revisión` : 'Nada espera tu revisión') : <>{waiting ? `${waiting} ${waiting === 1 ? 'ticket espera' : 'tickets esperan'} tu revisión` : 'Nada espera tu revisión'} · {counts.black} {counts.black === 1 ? 'agendado' : 'agendados'}</>}</p>
             </div>
             <div className="tk-tools">
               <select className="tk-glass tk-areasel" value={areaId} onChange={(e) => pickArea(e.target.value)} aria-label="Área">{plan.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-              {<label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>}
+              {!showProj && <label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>}
               {notifPerm === 'default' && <button className="tk-glass tk-add" title="Avisa cuando un ticket necesite tu respuesta" onClick={() => Notification.requestPermission().then(setNotifPerm)}>Activar avisos</button>}
-              {<button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>}
+              {!showProj && <button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>}
             </div>
           </header>
           {!user && <div className="tk-glass tk-note-bar">No has iniciado sesión: ves los tickets de este navegador. <a href="/">Inicia sesión en el planificador</a> para ver los de tu cuenta.</div>}
@@ -472,12 +476,20 @@ export function TicketsPage({ plan, onChange, user }) {
               <button type="submit" className="tk-btn dark">Crear</button>
             </form>
           )}
-          <div className="tk-views" role="tablist" aria-label="Vista">
-            {[['proyectos', 'Proyectos'], ['tickets', 'Tickets']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={`tk-glass${view === k ? ' on' : ''}`} onClick={() => pickView(k)}>{l}</button>)}
-          </div>
-          {view === 'proyectos' && !showProj && <div className="tk-glass tk-empty">Esta área aún no tiene proyectos. Cambia a Tickets o añade el primero por el asistente.</div>}
           <div className={`tk-work split${sel || (showProj && selProj) ? '' : ' journal'}`}>
-            {showProj && <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} selected={selProj} onSelect={(id) => { setSelProj(id); if (sel) open(null); }} />}
+            {showProj && (
+              <div className="pj-col">
+                <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} selected={selProj} onSelect={(id) => { setSelProj(id); if (sel) open(null); }} onOpenTicket={(st) => open(st)} />
+                {(looseOpen.length > 0 || looseDone.length > 0) && (
+                  <section className="tk-glass tk-list" aria-label="Tickets sin proyecto">
+                    {looseOpen.length > 0 && <div className="tk-group">Sin proyecto · {looseOpen.length}</div>}
+                    {looseOpen.map(row)}
+                    {looseDone.length > 0 && <button type="button" className="tk-group tk-fold" aria-expanded={!!unfold.hist} onClick={() => setUnfold((u) => ({ ...u, hist: !u.hist }))}>{unfold.hist ? '▾' : '▸'} Historial · {looseDone.length}</button>}
+                    {unfold.hist && looseDone.map(row)}
+                  </section>
+                )}
+              </div>
+            )}
             {!showProj && <section className="tk-glass tk-list" aria-label="Tickets">
               {meetings.map((i) => (
                 <div key={i.id} className="tk-meet"><span>{i.text}</span><small>{fmtWhen(i.day)}{typeof i.at === 'number' ? ` · ${fmtMin(i.at)}` : ''}</small></div>

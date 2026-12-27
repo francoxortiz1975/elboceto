@@ -329,3 +329,6 @@
 /* beige: the sheen, the lit rim and the refraction are for dark glass; on paper they read as dirty arcs */
 :root[data-theme="light"] .tk-root .tk-glass::before, :root[data-theme="light"] .tk-root .tk-glass::after { display: none; }
 :root[data-theme="light"] .tk-root .tk-glass { border: 1px solid rgba(24,24,27,.12); }
+
+/* projects on top, tickets without a project and the history under them */
+.pj-col { display: grid; gap: 18px; min-width: 0; align-content: start; }

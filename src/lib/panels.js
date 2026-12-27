@@ -22,7 +22,7 @@ export function ticketsOverview(plan, areaId) {
   // validated tickets only need attention when something is left to do (push to main)
   const attention = by('attention').filter((r) => r.status.key !== 'validated' || r.status.action === 'deploy');
   const closed = rows.filter((r) => r.group === 'closed' || (r.status.key === 'validated' && r.status.action !== 'deploy'));
-  return { total: rows.length, attention, active: by('active'), pending: by('pending'), closed, counts: { attention: attention.length, active: by('active').length, pending: by('pending').length, closed: closed.length } };
+  return { total: rows.length, attention, active: by('active'), pending: by('pending'), closed, attentionProjects: new Set(attention.map((r) => r.st.main.proj || r.id)).size, counts: { attention: attention.length, active: by('active').length, pending: by('pending').length, closed: closed.length } };
 }
 
 const pieceName = (plan, it) => { const r = plan.stacks && plan.stacks[it.stackId] && plan.stacks[it.stackId].reels && plan.stacks[it.stackId].reels[it.reel]; return (r && (r.short || r.hook || r.title)) || it.text; };
