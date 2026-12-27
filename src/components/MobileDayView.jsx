@@ -85,7 +85,7 @@ export function DayRow({ it, area, color, showDay, now, late, grip, drag, onTogg
       <button type="button" className="md-body" onClick={onOpen} aria-label={`Abrir: ${it.text || 'sin título'}`}>
         <span className="md-time">{showDay ? `${dayLabel(it.day)} · ` : ''}{timeLabel(it)}{timed ? ` · ${durLabel(durOf(it))}` : ''}{late ? ` · ${late}` : ''}</span>
         <span className="md-title">{it.text || '(sin título)'}</span>
-        <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.dev && !isBackstage(it) ? <em className="md-tag">Ticket</em> : null}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
+        <span className="md-area"><i />{area.name}{it.lock ? <LockIcon /> : null}{it.kind === 'meeting' ? ' · reunión' : ''}{it.dev && !isBackstage(it) ? <em className="md-tag">Proyecto</em> : null}{it.reel ? ' · reel' : ''}{it.iris && it.iris.launch ? ' · automática' : ''}</span>
       </button>
       {drag && drag.id === it.id && <output className="md-dragtime">{fmtMin(drag.at)}</output>}
       {grip && <button type="button" className="md-grip" aria-label={`Mover: ${it.text || 'sin título'} (arrastra)`} {...grip}><span aria-hidden="true">≡</span></button>}

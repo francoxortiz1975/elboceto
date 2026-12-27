@@ -64,7 +64,7 @@ export function assignCode(plan, stackId, tag = '') {
   if (!it || !isDev(it) || it.dev.r !== 'build') return { plan, error: 'No es un stack.' };
   if (codeOf(it)) return { plan, error: `Ya tiene el código ${codeOf(it)} (los códigos no cambian).` };
   const cfg = codeConfig(plan, it.area);
-  if (!cfg) return { plan, error: 'Esta área no tiene códigos de ticket.' };
+  if (!cfg) return { plan, error: 'Esta área no tiene códigos de proyecto.' };
   if (tag && !cfg.modules[tag]) return { plan, error: 'Esa etiqueta de producto no existe en esta área.' };
   const code = nextFeatureCode(plan, it.area);
   return { plan: { ...plan, items: plan.items.map((i) => (i.id === stackId ? { ...i, dev: { ...i.dev, code, ...(tag ? { mod: tag } : {}) } } : i)) }, code, error: '' };

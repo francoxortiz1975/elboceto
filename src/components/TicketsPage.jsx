@@ -95,7 +95,7 @@ export function TicketsPage({ plan, onChange, user }) {
   };
   const reportAsText = (st, rep) => {
     const part = (title, items, numbered) => (items.length ? `\n${title}\n${items.map((v, i) => (numbered ? `${i + 1}. ${v}` : `- ${v}`)).join('\n')}\n` : '');
-    return [`${codeOf(st.main) || 'Ticket'} · ${st.main.text}`, rep.summary ? `\n${rep.summary}` : '', part('Qué se hizo', rep.done), part('Cómo comprobarlo', rep.verify, true), part('Decisiones', rep.decisions), part('Pendiente', rep.pending), (rep.branch || rep.commit) ? `\n${rep.branch}${rep.commit ? ` · ${rep.commit}` : ''}` : ''].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return [`${codeOf(st.main) || 'Paso'} · ${st.main.text}`, rep.summary ? `\n${rep.summary}` : '', part('Qué se hizo', rep.done), part('Cómo comprobarlo', rep.verify, true), part('Decisiones', rep.decisions), part('Pendiente', rep.pending), (rep.branch || rep.commit) ? `\n${rep.branch}${rep.commit ? ` · ${rep.commit}` : ''}` : ''].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   };
   useEffect(() => { if (sel && isUnread(plan, sel)) onChange((p) => markSeen(p, sel.id)); }, [sel && sel.id, plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const say = (t) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 2400); };
@@ -130,7 +130,7 @@ export function TicketsPage({ plan, onChange, user }) {
   useEffect(() => {
     const ids = new Set(needing.map((st) => st.id));
     if (prevNeeding.current && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      needing.filter((st) => !prevNeeding.current.has(st.id)).slice(0, 3).forEach((st) => { try { new Notification(`${codeOf(st.main) || 'Ticket'} necesita tu respuesta`, { body: st.main.text }); } catch { /* notifications unavailable */ } });
+      needing.filter((st) => !prevNeeding.current.has(st.id)).slice(0, 3).forEach((st) => { try { new Notification(`${codeOf(st.main) || 'Paso'} necesita tu respuesta`, { body: st.main.text }); } catch { /* notifications unavailable */ } });
     }
     prevNeeding.current = ids;
   }, [needing]);
@@ -184,8 +184,8 @@ export function TicketsPage({ plan, onChange, user }) {
         {p.summary && <p className="pj-summary">{p.summary}</p>}
         {st === 'blocked' && <div className="pj-wait">Bloqueado{p.blocked ? `: ${p.blocked}` : ''}. Se salta: los de atrás siguen.</div>}
         {st !== 'blocked' && st !== 'done' && before && plan.projectsCfg && plan.projectsCfg.on && <div className="pj-wait">Espera a que se valide «{before.name}».</div>}
-        <div className="pj-panel-sec">Tickets del proyecto · {rows.length}</div>
-        {rows.length ? <div className="pj-sub">{rows.map(row)}</div> : <div className="tk-empty">Aún sin tickets: el motor crea el bloque al reagendar.</div>}
+        <div className="pj-panel-sec">Pasos del proyecto · {rows.length}</div>
+        {rows.length ? <div className="pj-sub">{rows.map(row)}</div> : <div className="tk-empty">Aún sin pasos: el motor crea el bloque al reagendar.</div>}
       </aside>
     );
   };
@@ -281,7 +281,7 @@ export function TicketsPage({ plan, onChange, user }) {
     if (ts.key === 'validated' && ts.action === 'deploy') return <div className="tk-act"><button className="tk-btn go" onClick={() => pushMain(st, false)}>Subir a main</button></div>;
     if (ts.key === 'pending' || ts.key === 'missed') return <div className="tk-act">{ts.key === 'missed' && <div className="tk-hint">No llegó a abrirse. Agéndalo de nuevo.</div>}{picker('Agendar', (w) => { mutate((p) => scheduleStack(p, st.id, w)); say('Agendado'); })}</div>;
     if (ts.key === 'scheduled') return <div className="tk-act"><div className="tk-two"><button className="tk-btn dark" onClick={() => { mutate((p) => launchNow(p, st.id)); say('Lanzado'); }}>Lanzar ahora</button><button className="tk-btn" onClick={() => setMode('schedule')}>Cambiar horario</button></div></div>;
-    if (ts.key === 'deployfail') return <div className="tk-act"><div className="tk-hint">La subida a main no terminó. Puedes reintentarla o cerrar el ticket sin subir nada.</div><button className="tk-btn dark" onClick={() => pushMain(st, true)}>Reintentar subida a main</button></div>;
+    if (ts.key === 'deployfail') return <div className="tk-act"><div className="tk-hint">La subida a main no terminó. Puedes reintentarla o cerrar el paso sin subir nada.</div><button className="tk-btn dark" onClick={() => pushMain(st, true)}>Reintentar subida a main</button></div>;
     if (ts.key === 'running') return <div className="tk-act"><div className="tk-hint">El agente está trabajando en esto.</div></div>;
     if (ts.key === 'deploying') return <div className="tk-act"><div className="tk-hint">{ts.label === 'En cola para subir a main' ? 'La subida espera su turno.' : 'Subiendo a main…'}</div></div>;
     return <div className="tk-act"><div className="tk-hint">Cerrado y en main.</div></div>;
@@ -334,7 +334,7 @@ export function TicketsPage({ plan, onChange, user }) {
     const mentioned = docPathsIn(`${raw}\n${m.note || ''}`);
     const sec = (title, items, ordered) => (items.length ? <><h4>{title}</h4>{ordered ? <ol>{items.map((v, i) => <li key={i}>{v}</li>)}</ol> : <ul>{items.map((v, i) => <li key={i}>{v}</li>)}</ul>}</> : null);
     return (
-      <aside className="tk-glass tk-panel" aria-label={`Ticket ${codeOf(m) || ''}`}>
+      <aside className="tk-glass tk-panel" aria-label={`Paso ${codeOf(m) || ''}`}>
         <div className="tk-hd">
           <span className="tk-code">{codeOf(m) || 'Sin código'}{(m.dev.rev || 1) > 1 && !parseCode(codeOf(m)) && <span className="tk-rev">v{m.dev.rev}</span>}</span>
           {m.dev.mod && cfg && cfg.modules[m.dev.mod] && <span className="tk-tag">{cfg.modules[m.dev.mod]}</span>}
@@ -346,10 +346,10 @@ export function TicketsPage({ plan, onChange, user }) {
         {actions(st, ts)}
         <AutoSwitch item={m} onPatch={(patch) => mutate((p) => ({ ...p, items: p.items.map((i) => (i.id === m.id ? { ...i, ...patch } : i)) }))} />
         {ts.key !== 'deployed' && !m.dev.deployed && !mode && (
-          <button className="tk-link tk-closeall" title="Úsalo si ya subiste este trabajo a main tú mismo: el ticket queda cerrado, validado y en main, y se cancela cualquier arranque automático pendiente." onClick={() => { if (window.confirm(`¿${codeOf(m) || m.text} ya está en main?\n\nQueda cerrado, validado y en main, y se cancela lo que tenga pendiente de ejecutarse.`)) alreadyInMain(st); }}>Ya está en main (lo subí yo)</button>
+          <button className="tk-link tk-closeall" title="Úsalo si ya subiste este trabajo a main tú mismo: el paso queda cerrado, validado y en main, y se cancela cualquier arranque automático pendiente." onClick={() => { if (window.confirm(`¿${codeOf(m) || m.text} ya está en main?\n\nQueda cerrado, validado y en main, y se cancela lo que tenga pendiente de ejecutarse.`)) alreadyInMain(st); }}>Ya está en main (lo subí yo)</button>
         )}
         {ts.tone !== 'green' && !mode && (
-          <button className="tk-link tk-closeall" title="Pasa el ticket a Cerrado ahora mismo. No sube nada y cancela cualquier subida en cola." onClick={() => { if (ts.key === 'running' && !(m.iris && m.iris.ended) && !window.confirm('El agente todavía está trabajando en esto. Cerrarlo no lo detiene. ¿Cerrar de todos modos?')) return; justClose(st); }}>Cerrar directamente, sin subir nada</button>
+          <button className="tk-link tk-closeall" title="Lo pasa a Cerrado ahora mismo. No sube nada y cancela cualquier subida en cola." onClick={() => { if (ts.key === 'running' && !(m.iris && m.iris.ended) && !window.confirm('El agente todavía está trabajando en esto. Cerrarlo no lo detiene. ¿Cerrar de todos modos?')) return; justClose(st); }}>Cerrar directamente, sin subir nada</button>
         )}
         {promptBox(st)}
         <div>
@@ -385,7 +385,7 @@ export function TicketsPage({ plan, onChange, user }) {
                     {(f.text || f.b64) && <button onClick={() => download(f)}>Descargar</button>}
                     <button onClick={() => copy(f.abs, 'Ruta')}>Copiar ruta</button>
                   </div>
-                  {f.missing && <small className="tk-fm">No se pudo leer: ¿está en la rama del ticket?</small>}
+                  {f.missing && <small className="tk-fm">No se pudo leer: ¿está en la rama del paso?</small>}
                   {f.tooBig && <small className="tk-fm">Pesa {Math.round((f.bytes || 0) / 1024)} KB: demasiado para guardarlo aquí. Copia la ruta y ábrelo en tu Mac.</small>}
                 </div>
               ))}
@@ -421,7 +421,7 @@ export function TicketsPage({ plan, onChange, user }) {
           </div>
           <div className="tk-advrow">
             {codeOf(m) && <button className="tk-link" onClick={() => { const name = window.prompt(`Nueva versión de ${codeOf(m)}: ¿qué cambia?`); if (!name) return; const out = addModification(plan, st.id, name, { day: m.day }); if (out.error) setMsg(out.error); else { setMsg(''); mutate(() => out.plan); say('Nueva versión creada'); } }}>+ Nueva versión</button>}
-            <button className="tk-link" onClick={() => { if (window.confirm('¿Quitar el ticket completo?')) { mutate((p) => removeDevItem(p, st.id)); open(null); } }}>Quitar ticket</button>
+            <button className="tk-link" onClick={() => { if (window.confirm('¿Quitar el paso completo?')) { mutate((p) => removeDevItem(p, st.id)); open(null); } }}>Quitar ticket</button>
           </div>
         </details>
       </aside>
@@ -429,7 +429,7 @@ export function TicketsPage({ plan, onChange, user }) {
   };
 
   const uncoded = cfg ? all.filter((st) => !codeOf(st.main)).length : 0;
-  const areaName = (plan.areas.find((a) => a.id === areaId) || {}).name || 'Tickets';
+  const areaName = (plan.areas.find((a) => a.id === areaId) || {}).name || 'Desarrollo';
 
 
   return (
@@ -449,17 +449,17 @@ export function TicketsPage({ plan, onChange, user }) {
         <div className="tk-main">
           <header className="tk-top">
             <div>
-              <h1>{/medilyft/i.test(areaName) ? 'MediLyft' : `Tickets de ${areaName}`}</h1>
-              <p>{showProj ? (waitingProj ? `${waitingProj} ${waitingProj === 1 ? 'proyecto espera' : 'proyectos esperan'} tu revisión` : 'Nada espera tu revisión') : <>{waiting ? `${waiting} ${waiting === 1 ? 'ticket espera' : 'tickets esperan'} tu revisión` : 'Nada espera tu revisión'} · {counts.black} {counts.black === 1 ? 'agendado' : 'agendados'}</>}</p>
+              <h1>{/medilyft/i.test(areaName) ? 'MediLyft' : `Desarrollo de ${areaName}`}</h1>
+              <p>{showProj ? (waitingProj ? `${waitingProj} ${waitingProj === 1 ? 'proyecto espera' : 'proyectos esperan'} tu revisión` : 'Nada espera tu revisión') : <>{waiting ? `${waiting} ${waiting === 1 ? 'espera' : 'esperan'} tu revisión` : 'Nada espera tu revisión'} · {counts.black} {counts.black === 1 ? 'agendado' : 'agendados'}</>}</p>
             </div>
             <div className="tk-tools">
               <select className="tk-glass tk-areasel" value={areaId} onChange={(e) => pickArea(e.target.value)} aria-label="Área">{plan.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
               {!showProj && <label className="tk-glass tk-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código o asunto" aria-label="Buscar" /></label>}
-              {notifPerm === 'default' && <button className="tk-glass tk-add" title="Avisa cuando un ticket necesite tu respuesta" onClick={() => Notification.requestPermission().then(setNotifPerm)}>Activar avisos</button>}
+              {notifPerm === 'default' && <button className="tk-glass tk-add" title="Avisa cuando un paso necesite tu respuesta" onClick={() => Notification.requestPermission().then(setNotifPerm)}>Activar avisos</button>}
               {!showProj && <button className="tk-glass tk-add" onClick={() => setNewOpen((v) => !v)}>+ Nuevo</button>}
             </div>
           </header>
-          {!user && <div className="tk-glass tk-note-bar">No has iniciado sesión: ves los tickets de este navegador. <a href="/">Inicia sesión en el planificador</a> para ver los de tu cuenta.</div>}
+          {!user && <div className="tk-glass tk-note-bar">No has iniciado sesión: ves lo de este navegador. <a href="/">Inicia sesión en el planificador</a> para ver los de tu cuenta.</div>}
           {newOpen && (
             <form className="tk-glass tk-new" onSubmit={(e) => {
               e.preventDefault();
@@ -467,11 +467,11 @@ export function TicketsPage({ plan, onChange, user }) {
               if (!out.id) return;
               let next = out.plan;
               { const c = assignCode(next, out.id, newMod || suggestModule(newName, areaId, next)); if (!c.error) next = c.plan; }
-              mutate(() => next); setNewName(''); setNewMod(''); setNewOpen(false); say('Ticket creado');
+              mutate(() => next); setNewName(''); setNewMod(''); setNewOpen(false); say('Creado');
               const made = devStacks(next, areaId).find((st) => st.id === out.id);
               if (made) open(made);
             }}>
-              <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="¿Qué hay que hacer?" aria-label="Nombre del ticket" />
+              <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="¿Qué hay que hacer?" aria-label="Nombre" />
               {cfg && <select value={newMod} onChange={(e) => setNewMod(e.target.value)} aria-label="Producto"><option value="">Producto (opcional)</option>{Object.entries(cfg.modules).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
               <button type="submit" className="tk-btn dark">Crear</button>
             </form>
@@ -481,7 +481,7 @@ export function TicketsPage({ plan, onChange, user }) {
               <div className="pj-col">
                 <ProjectsView plan={plan} onChange={onChange} areaId={areaId} say={say} selected={selProj} onSelect={(id) => { setSelProj(id); if (sel) open(null); }} onOpenTicket={(st) => open(st)} />
                 {(looseOpen.length > 0 || looseDone.length > 0) && (
-                  <section className="tk-glass tk-list" aria-label="Tickets sin proyecto">
+                  <section className="tk-glass tk-list" aria-label="Sin proyecto">
                     {looseOpen.length > 0 && <div className="tk-group">Sin proyecto · {looseOpen.length}</div>}
                     {looseOpen.map(row)}
                     {looseDone.length > 0 && <button type="button" className="tk-group tk-fold" aria-expanded={!!unfold.hist} onClick={() => setUnfold((u) => ({ ...u, hist: !u.hist }))}>{unfold.hist ? '▾' : '▸'} Historial · {looseDone.length}</button>}
@@ -490,12 +490,12 @@ export function TicketsPage({ plan, onChange, user }) {
                 )}
               </div>
             )}
-            {!showProj && <section className="tk-glass tk-list" aria-label="Tickets">
+            {!showProj && <section className="tk-glass tk-list" aria-label="Lista">
               {meetings.map((i) => (
                 <div key={i.id} className="tk-meet"><span>{i.text}</span><small>{fmtWhen(i.day)}{typeof i.at === 'number' ? ` · ${fmtMin(i.at)}` : ''}</small></div>
               ))}
-              {uncoded > 0 && <div className="tk-listbar"><button className="tk-link" title="Da a cada ticket sin código su número de pedido (M0012.1), con el producto sugerido por su título como etiqueta" onClick={() => { if (window.confirm(`Dar código a ${uncoded} tickets?\nLos códigos no cambian después; el producto es solo una etiqueta.`)) { mutate((p) => bulkAssign(p, areaId).plan); say('Códigos asignados'); } }}>Asignar {uncoded} códigos</button></div>}
-              {!groups.some((g) => g.rows.length) && <div className="tk-empty">{q.trim() ? 'Nada con esa búsqueda.' : 'No hay tickets.'}</div>}
+              {uncoded > 0 && <div className="tk-listbar"><button className="tk-link" title="Da a cada paso sin código su número de pedido (M0012.1), con el producto sugerido por su título como etiqueta" onClick={() => { if (window.confirm(`Dar código a ${uncoded} pasos?\nLos códigos no cambian después; el producto es solo una etiqueta.`)) { mutate((p) => bulkAssign(p, areaId).plan); say('Códigos asignados'); } }}>Asignar {uncoded} códigos</button></div>}
+              {!groups.some((g) => g.rows.length) && <div className="tk-empty">{q.trim() ? 'Nada con esa búsqueda.' : 'Nada por aquí.'}</div>}
               {groups.filter((g) => g.rows.length).map((g) => {
                 const shown = !g.fold || unfold[g.key] || q.trim();
                 return (

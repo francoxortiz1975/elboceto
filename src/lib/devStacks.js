@@ -456,7 +456,7 @@ export function scheduleStack(plan, stackId, { day, at }, now = new Date()) {
 // The ticket closes as validated and in main, and any launch still waiting (a block that would open the conversation again) is cancelled.
 export function markDeployed(plan, stackId, now = new Date().toISOString()) {
   const main = plan.items.find((i) => i.id === stackId);
-  if (!main || !isDev(main) || main.dev.r !== 'build') return { plan, error: 'No es un ticket.' };
+  if (!main || !isDev(main) || main.dev.r !== 'build') return { plan, error: 'No es un paso de proyecto.' };
   if (main.dev.deployed) return { plan, error: 'Ya está marcado como subido a main.' };
   const items = plan.items.map((i) => {
     if (i.id === stackId) {
@@ -474,7 +474,7 @@ export function markDeployed(plan, stackId, now = new Date().toISOString()) {
 export function requestCorrection(plan, stackId, { text, day, at }, now = new Date()) {
   const main = plan.items.find((i) => i.id === stackId);
   const comment = String(text || '').trim();
-  if (!main || !isDev(main) || main.dev.r !== 'build') return { plan, error: 'No es un ticket.' };
+  if (!main || !isDev(main) || main.dev.r !== 'build') return { plan, error: 'No es un paso de proyecto.' };
   if (!comment) return { plan, error: 'Escribe qué hay que corregir.' };
   if (at !== 'now' && (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || typeof at !== 'number')) return { plan, error: 'Elige cuándo.' };
   // New-style code (M0012.1): the correction is the next version of the same order, so the code changes its suffix (M0012.2) and the old code keeps working as a reference.

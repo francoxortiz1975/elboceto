@@ -220,7 +220,7 @@ export async function tick({ now = new Date(), dry = false } = {}) {
         for (const n of notify.slice(0, 3)) {
           await exec('osascript', notifyArgs(`IRIS · ${nameOf(n.area)}`, `${n.code ? `${n.code} ` : ''}${n.why}: ${n.text}`.slice(0, 140), conf.notifySound)).catch(() => {});
         }
-        if (notify.length > 3) await exec('osascript', notifyArgs('IRIS', `y ${notify.length - 3} tickets más esperan algo de ti`, conf.notifySound)).catch(() => {});
+        if (notify.length > 3) await exec('osascript', notifyArgs('IRIS', `y ${notify.length - 3} más esperan algo de ti`, conf.notifySound)).catch(() => {});
         await mutatePlan(cfg, (p) => ({ plan: markAlerted(p, [...notify, ...silent]), result: null }));
         if (notify.length) log(`aviso: ${notify.map((n) => n.code || n.text).join(', ')}`);
       }

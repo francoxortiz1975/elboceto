@@ -36,7 +36,7 @@ export function DecisionsModal({ code, title, qs, onCancel, onSend, onValidate }
     <div className="tk-modalback" role="dialog" aria-modal="true" aria-label="Decisiones" onClick={onCancel}>
       <div className="tk-glass tk-modal" onClick={(e) => e.stopPropagation()}>
         <div className="tk-mh">
-          <span className="tk-code">{code || 'Ticket'}</span>
+          <span className="tk-code">{code || 'Paso'}</span>
           <span className="tk-mstep">{review ? 'Resumen' : `Decisión ${idx + 1} de ${qs.length}`}</span>
           <button className="tk-x" aria-label="Cerrar" onClick={onCancel}>×</button>
         </div>
