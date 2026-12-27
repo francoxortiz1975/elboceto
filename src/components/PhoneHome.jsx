@@ -89,7 +89,7 @@ function Strip({ plan, now }) {
   const use = (label, d) => {
     const reset = d ? resetDate(d.reset, now) : null;
     const pct = d && reset && reset > now ? d.pct : null;
-    return <a className="ph-c" href={USAGE_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong>{pct !== null && <small>{untilReset(reset, now)}</small>}<i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></a>;
+    return <a className="ph-c" href={USAGE_URL} target="_blank" rel="noopener noreferrer"><small>{label}</small><strong>{pct === null ? '—' : `${pct}%`}</strong>{pct !== null ? <small>{untilReset(reset, now)}</small> : <small>{mac && mac.t ? `lectura del ${new Date(mac.t).getDate()} ${MON[new Date(mac.t).getMonth()].slice(0, 3)}` : 'sin lectura'}</small>}<i><u style={{ width: `${pct || 0}%`, background: pct >= 85 ? 'var(--mo-red)' : pct >= 60 ? 'var(--mo-or)' : 'var(--mo-cy)' }} /></i></a>;
   };
   const day = (label, color, empty) => <a className="ph-c" href={TEMPO_URL} onClick={(e) => { e.preventDefault(); setWeek(true); }}><small>{label}</small><strong className="cap">{color || empty}</strong><i className={color || ''} /></a>;
   const usage = mac && mac.usage;

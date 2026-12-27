@@ -22,6 +22,21 @@ export function parseUsage(text) {
   return session || week ? { session, week } : null;
 }
 
+// The reading the Claude Code status line leaves in ~/.fldsmdfr/usage.json (mcp/scripts/statusline-usage.py):
+// { t: epoch s, session: { pct, resetsAt: epoch s }, week: {...} } -> { usage: { session, week }, at: ISO } in the same shape parseUsage gives.
+// Null when it is missing, unreadable or older than maxAgeMs (default 36 h).
+export function usageFromStatusline(raw, now = Date.now(), maxAgeMs = 36 * 3600000) {
+  if (!raw || typeof raw.t !== 'number' || now - raw.t * 1000 > maxAgeMs) return null;
+  const win = (w) => {
+    if (!w || typeof w.pct !== 'number' || typeof w.resetsAt !== 'number') return null;
+    const d = new Date(w.resetsAt * 1000);
+    return { pct: Math.round(w.pct), reset: { mon: d.getMonth(), d: d.getDate(), min: d.getHours() * 60 + d.getMinutes() } };
+  };
+  const session = win(raw.session);
+  const week = win(raw.week);
+  return session || week ? { usage: { session, week }, at: new Date(raw.t * 1000).toISOString() } : null;
+}
+
 // The reset as a Date in the viewer's clock (the Mac and the phone are the same person, in the same time zone).
 export function resetDate(reset, now = new Date()) {
   if (!reset) return null;

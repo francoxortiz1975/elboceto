@@ -26,7 +26,7 @@ import { addWin, loadWins, saveWins, windowsToClose, closeWindow, screenHash } f
 import { sessionFile } from './irisResume.mjs';
 import { addNotes, notesOf, markRead } from '../../src/lib/iris';
 import { promptFor } from '../../src/lib/irisPrompt';
-import { parseUsage, withUsage } from '../../src/lib/macStatus';
+import { parseUsage, withUsage, usageFromStatusline } from '../../src/lib/macStatus';
 import { backupPlan } from './planBackup.mjs';
 import { ensureVoice } from './irisVoiceAuto.mjs';
 import { watchTrips } from './tripsWatch.mjs';
@@ -34,6 +34,7 @@ import { runTrips, rehearse, note } from './tripsRun.mjs';
 import { bringForward } from '../../src/lib/nightPlan';
 
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+let lastUsageNote = ''; // last thing said about the Claude usage reading (so the log does not repeat it every 5 minutes)
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString('es-ES')}]`, ...a);
 
 // What happens when a block with an order starts, per area (see irisResume.mjs):
@@ -241,12 +242,30 @@ export async function tick({ now = new Date(), dry = false } = {}) {
       }
     } catch (e) { log(`archivos md: ${e.message}`); }
   }
-  // Every 5 minutes: the Claude plan usage goes into the plan for the home screen (IRIS_AREAS = a test run: never calls the real CLI)
+  // Every 5 minutes: the Claude plan usage goes into the plan for the home screen (IRIS_AREAS = a test run: never calls the real CLI).
+  // `claude -p /usage` is tried first; newer CLIs print only the cost summary there, so the last reading the Claude Code status
+  // line left in ~/.fldsmdfr/usage.json (mcp/scripts/statusline-usage.py) is the fallback, stamped with the time it was really read.
   if (!dry && now.getMinutes() % 5 === 0 && conf.claudeBin && !process.env.IRIS_AREAS) {
+    let usage = null;
+    let at = now.toISOString();
+    let note = '';
     try {
-      const usage = await readUsage(conf.claudeBin);
-      if (usage && withUsage(plan, usage, now.toISOString()) !== plan) await mutatePlan(cfg, (p) => ({ plan: withUsage(p, usage, now.toISOString()), result: null }));
-    } catch (e) { log(`uso de Claude: ${String(e.message).split('\n')[0].slice(0, 160)}`); }
+      usage = await readUsage(conf.claudeBin);
+      if (!usage) note = '/usage ya no trae los porcentajes del plan';
+    } catch (e) { note = String(e.message).split('\n')[0].slice(0, 160); }
+    let source = '/usage';
+    if (!usage) {
+      try {
+        const s = usageFromStatusline(JSON.parse(fs.readFileSync(path.join(os.homedir(), '.fldsmdfr', 'usage.json'), 'utf8')), now.getTime());
+        if (s) { usage = s.usage; at = s.at; source = 'línea de estado'; }
+      } catch { /* no file yet */ }
+    }
+    // said once per change, not every 5 minutes
+    const said = usage ? (note ? `${note}; leo la línea de estado (${at})` : '') : `${note || 'sin lectura'}; sin lectura de la línea de estado: abre una sesión de Claude Code para que la escriba`;
+    if (said !== lastUsageNote) { lastUsageNote = said; if (said) log(`uso de Claude: ${said}`); }
+    try {
+      if (usage && withUsage(plan, usage, at) !== plan) await mutatePlan(cfg, (p) => ({ plan: withUsage(p, usage, at), result: null }));
+    } catch (e) { log(`uso de Claude (${source}): ${String(e.message).split('\n')[0].slice(0, 160)}`); }
   }
   // Every 10 minutes: the project's own rules (CLAUDE.md, the El Boceto part) go into the plan, so the page shows what else the agent receives
   if (!dry && now.getMinutes() % 10 === 0) {
