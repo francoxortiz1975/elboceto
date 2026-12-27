@@ -38,3 +38,4 @@
 /* the steps (tickets) of a project, one pill each: 1/3 · estado · fecha */
 .pj-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .pj-step { cursor: pointer; font: inherit; font-size: .72rem; border: 0; }
+.pj-barbtns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }

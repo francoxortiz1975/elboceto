@@ -6,6 +6,7 @@ import { PROJECT_STATES, stateLabel, projectsOf, stacksOf, piecesOf, liveState, 
 import { planProjects, applyPlan, describePlan, needsConfirm } from '../lib/projectPlan';
 import './ProjectsView.css';
 
+const HIDE_KEY = 'el_boceto_pj_hidedone_v1';
 const dayText = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 const nextBlock = (plan, p) => stacksOf(plan, p).flatMap(piecesOf).filter((i) => !i.done && typeof i.at === 'number' && /^\d{4}-/.test(i.day || '')).sort((a, b) => `${a.day}${String(a.at).padStart(5, '0')}`.localeCompare(`${b.day}${String(b.at).padStart(5, '0')}`))[0];
 
@@ -17,6 +18,10 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect, 
   const [drag, setDrag] = useState(null); // { id, from, to }
   const [pending, setPending] = useState(null); // { text, apply }
   const [name, setName] = useState('');
+  // done projects can be folded away (kept by default: the list is for what is still to do); the numbers stay the real positions
+  const [hideDone, setHideDone] = useState(() => { try { return localStorage.getItem(HIDE_KEY) !== '0'; } catch { return true; } });
+  const toggleHide = () => setHideDone((v) => { const n = !v; try { localStorage.setItem(HIDE_KEY, n ? '1' : '0'); } catch { /* storage unavailable */ } return n; });
+  const doneCount = list.filter((p) => liveState(plan, p) === 'done').length;
   const box = useRef(null);
   const now = () => new Date();
 
@@ -38,8 +43,9 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect, 
   const move = (e) => {
     if (!drag || !box.current) return;
     const rows = [...box.current.querySelectorAll('[data-pj]')];
-    let to = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
-    if (to < 0) to = rows.length - 1;
+    let k = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    if (k < 0) k = rows.length - 1;
+    const to = list.findIndex((x) => x.id === rows[k].getAttribute('data-pj'));
     if (to !== drag.to) setDrag({ ...drag, to });
   };
   const up = () => { const d = drag; setDrag(null); if (d && d.to !== d.from) propose(d.id, d.to + 1, `Mover "${list[d.from].name}" a la posición ${d.to + 1}`); };
@@ -54,8 +60,11 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect, 
         <button type="button" className="tk-btn" onClick={() => { if (!window.confirm(on ? '¿Pasar la lista de proyectos a vista previa?\n\nEl orden deja de mandar: las fechas no se reajustan solas y un proyecto se abre aunque el anterior no esté validado. Nada se borra.' : '¿Activar la lista de proyectos?\n\nEl orden pasa a mandar: las fechas se reajustan solas y un proyecto no se abre hasta que el anterior esté validado. Nada se borra.')) return; onChange((p) => ({ ...p, projectsCfg: { ...(p.projectsCfg || {}), on: !on } })); }}>{on ? 'Pasar a vista previa' : 'Activar'}</button>
       </div>
       <div className="pj-bar">
-        <span>{list.length} proyectos · el de arriba va primero</span>
-        <button type="button" className="tk-link" onClick={rescheduleAll}>Recalcular la agenda</button>
+        <span>{hideDone && doneCount ? `${list.length - doneCount} de ${list.length}` : list.length} proyectos · el de arriba va primero</span>
+        <span className="pj-barbtns">
+          {doneCount > 0 && <button type="button" className="tk-link" aria-pressed={hideDone} onClick={toggleHide}>{hideDone ? `Mostrar hechos (${doneCount})` : 'Ocultar hechos'}</button>}
+          <button type="button" className="tk-link" onClick={rescheduleAll}>Recalcular la agenda</button>
+        </span>
       </div>
       <ol className="pj-list" ref={box} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)}>
         {list.map((p, i) => {
@@ -63,6 +72,7 @@ export function ProjectsView({ plan, onChange, areaId, say, selected, onSelect, 
           const steps = stacksOf(plan, p);
           const codes = steps.map((s) => codeOf(s.main)).filter(Boolean);
           const dragging = drag && drag.id === p.id;
+          if (hideDone && st === 'done' && !dragging) return null;
           return (
             <li key={p.id} data-pj={p.id} aria-selected={selected === p.id} onClick={(e) => { if (!e.target.closest('input,select,button,label,textarea') && onSelect) onSelect(selected === p.id ? null : p.id); }} className={`pj-card s-${st}${selected === p.id ? ' sel' : ''}${dragging ? ' drag' : ''}${drag && !dragging && drag.to === i ? (drag.to > drag.from ? ' after' : ' before') : ''}`}>
               <span className="pj-n">{i + 1}</span>
